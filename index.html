@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Business & Production Tracker</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row pb-20 md:pb-0">
+
+  <!-- DESKTOP SIDEBAR -->
+  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 border-r border-slate-800 p-5">
+    <div class="flex items-center gap-3 mb-8">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-lg">BT</div>
+      <div>
+        <h1 class="font-bold text-lg tracking-tight text-white">BizTracker</h1>
+        <p class="text-xs text-slate-400">Live Supabase Sync</p>
+      </div>
+    </div>
+
+    <nav class="flex-1 space-y-2">
+      <button onclick="switchTab('dashboard')" id="desk-nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+      </button>
+      <button onclick="switchTab('orders')" id="desk-nav-orders" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
+        <i data-lucide="clipboard-list" class="w-5 h-5"></i> Orders & Tasks
+      </button>
+      <button onclick="openAddModal()" class="w-full flex items-center gap-3 px-4 py-3 mt-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition">
+        <i data-lucide="plus-circle" class="w-5 h-5"></i> New Entry
+      </button>
+    </nav>
+
+    <div class="pt-4 border-t border-slate-800 text-xs text-slate-500 flex items-center justify-between">
+      <span>Status: <strong class="text-emerald-400" id="conn-status">Connected</strong></span>
+      <button onclick="fetchOrders()" class="text-slate-400 hover:text-white" title="Refresh">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOP HEADER -->
+  <header class="md:hidden sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-sm">BT</div>
+      <h1 class="font-bold text-base text-white">BizTracker</h1>
+    </div>
+    <button onclick="fetchOrders()" class="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition">
+      <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+    </button>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 md:pl-64 p-4 md:p-8 max-w-7xl mx-auto w-full">
+    <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 transition-all">
+      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+      <span id="toast-msg">Saved!</span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-white">Overview</h2>
+          <p class="text-xs md:text-sm text-slate-400">Real-time sales & production summary</p>
+        </div>
+        <button onclick="openAddModal()" class="hidden md:flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Order
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400 font-medium uppercase">Total Sales</p>
+          <p class="text-xl md:text-2xl font-bold text-white mt-1" id="kpi-sales">₱0.00</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400 font-medium uppercase">Total Orders</p>
+          <p class="text-xl md:text-2xl font-bold text-indigo-400 mt-1" id="kpi-count">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400 font-medium uppercase">In Progress</p>
+          <p class="text-xl md:text-2xl font-bold text-amber-400 mt-1" id="kpi-pending">0</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+          <p class="text-xs text-slate-400 font-medium uppercase">Completed</p>
+          <p class="text-xl md:text-2xl font-bold text-emerald-400 mt-1" id="kpi-done">0</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-semibold text-base md:text-lg text-white">Recent Entries</h3>
+          <button onclick="switchTab('orders')" class="text-xs md:text-sm text-indigo-400 hover:underline">View all →</button>
+        </div>
+        <div id="recent-list" class="space-y-3">
+          <p class="text-sm text-slate-500">Loading data...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="tab-orders" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl md:text-2xl font-bold text-white">Orders & Logbook</h2>
+          <p class="text-xs md:text-sm text-slate-400">Tap status badge to update instantly</p>
+        </div>
+        <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, item, or artist..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-64" />
+      </div>
+
+      <div id="orders-container" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex items-center justify-around py-2 px-4">
+    <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-btn flex flex-col items-center gap-1 text-indigo-400 py-1 px-3">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Dashboard</span>
+    </button>
+
+    <button onclick="openAddModal()" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 active:scale-95 transition">
+      <i data-lucide="plus" class="w-6 h-6"></i>
+    </button>
+
+    <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-btn flex flex-col items-center gap-1 text-slate-400 py-1 px-3">
+      <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+      <span class="text-[11px] font-medium">Orders</span>
+    </button>
+  </nav>
+
+  <!-- ADD MODAL -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">New Order / Entry</h3>
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="order-form" onsubmit="saveOrder(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Client / Team Name</label>
+          <input type="text" id="f-client" required placeholder="e.g. Barangay Hoopsters" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Item / Job Details</label>
+          <input type="text" id="f-item" required placeholder="e.g. 15 pcs Full Sublimation Jersey" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Amount (₱)</label>
+            <input type="number" id="f-amount" required step="0.01" placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Assigned Staff</label>
+            <input type="text" id="f-staff" placeholder="e.g. Dave" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+          <select id="f-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
+            <option value="Pending">Pending</option>
+            <option value="Layout">Layout</option>
+            <option value="Printing">Printing</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+
+        <button type="submit" id="save-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition mt-2">
+          Save Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://lgqnnbygrmrpajuzcikp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_KHIavzwSE6HjAS6Vvvls-Q_SiOhVHC8';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let allOrders = [];
+
+    lucide.createIcons();
+    window.addEventListener('DOMContentLoaded', fetchOrders);
+
+    async function fetchOrders() {
+      const { data, error } = await db
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error fetching:', error);
+        document.getElementById('conn-status').textContent = 'Error';
+        document.getElementById('conn-status').className = 'text-rose-400';
+        return;
+      }
+
+      allOrders = data || [];
+      updateKPIs();
+      renderOrders();
+    }
+
+    async function saveOrder(e) {
+      e.preventDefault();
+      const btn = document.getElementById('save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const newEntry = {
+        client_name: document.getElementById('f-client').value.trim(),
+        item_desc: document.getElementById('f-item').value.trim(),
+        amount: parseFloat(document.getElementById('f-amount').value) || 0,
+        assigned_to: document.getElementById('f-staff').value.trim() || 'Unassigned',
+        status: document.getElementById('f-status').value
+      };
+
+      const { data, error } = await db.from('orders').insert([newEntry]).select();
+
+      btn.disabled = false;
+      btn.textContent = 'Save Entry';
+
+      if (error) {
+        alert('Save failed: ' + error.message);
+        return;
+      }
+
+      if (data && data.length > 0) {
+        allOrders.unshift(data[0]);
+        updateKPIs();
+        renderOrders();
+      }
+
+      document.getElementById('order-form').reset();
+      closeAddModal();
+      showToast('Saved in <1s!');
+    }
+
+    async function cycleStatus(id, currentStatus) {
+      const flow = ['Pending', 'Layout', 'Printing', 'Completed'];
+      const nextStatus = flow[(flow.indexOf(currentStatus) + 1) % flow.length];
+
+      const item = allOrders.find(o => o.id === id);
+      if (item) item.status = nextStatus;
+      updateKPIs();
+      renderOrders();
+
+      const { error } = await db.from('orders').update({ status: nextStatus }).eq('id', id);
+      if (error) {
+        alert('Update failed: ' + error.message);
+        fetchOrders();
+      } else {
+        showToast(`Status → ${nextStatus}`);
+      }
+    }
+
+    function updateKPIs() {
+      const totalSales = allOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+      const pendingCount = allOrders.filter(o => o.status !== 'Completed').length;
+      const doneCount = allOrders.filter(o => o.status === 'Completed').length;
+
+      document.getElementById('kpi-sales').textContent = '₱' + totalSales.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+      document.getElementById('kpi-count').textContent = allOrders.length;
+      document.getElementById('kpi-pending').textContent = pendingCount;
+      document.getElementById('kpi-done').textContent = doneCount;
+    }
+
+    function getStatusBadge(status) {
+      const styles = {
+        'Pending': 'bg-slate-800 text-slate-300 border-slate-700',
+        'Layout': 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+        'Printing': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        'Completed': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+      };
+      return styles[status] || styles['Pending'];
+    }
+
+    function renderOrders() {
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+      const filtered = allOrders.filter(o =>
+        o.client_name.toLowerCase().includes(query) ||
+        o.item_desc.toLowerCase().includes(query) ||
+        (o.assigned_to || '').toLowerCase().includes(query)
+      );
+
+      const recentEl = document.getElementById('recent-list');
+      recentEl.innerHTML = allOrders.slice(0, 5).map(o => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
+          <div class="min-w-0 pr-3">
+            <p class="font-semibold text-sm text-white truncate">${o.client_name}</p>
+            <p class="text-xs text-slate-400 truncate">${o.item_desc} • <span class="text-indigo-400">${o.assigned_to}</span></p>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="font-bold text-sm text-white">₱${Number(o.amount).toLocaleString()}</p>
+            <button onclick="cycleStatus(${o.id}, '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${getStatusBadge(o.status)}">
+              ${o.status}
+            </button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-500">No entries yet. Tap + to add.</p>';
+
+      const container = document.getElementById('orders-container');
+      container.innerHTML = filtered.map(o => `
+        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-base text-white">${o.client_name}</span>
+              <span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${o.assigned_to}</span>
+            </div>
+            <p class="text-sm text-slate-400">${o.item_desc}</p>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+            <span class="font-bold text-base text-white">₱${Number(o.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+            <button onclick="cycleStatus(${o.id}, '${o.status}')" class="px-3 py-1.5 text-xs font-semibold rounded-full border ${getStatusBadge(o.status)} active:scale-95 transition">
+              ${o.status} ↻
+            </button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-500">No matching orders found.</p>';
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tab-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+      document.getElementById('tab-orders').classList.toggle('hidden', tab !== 'orders');
+
+      document.getElementById('mob-nav-dashboard').className = `mob-btn flex flex-col items-center gap-1 py-1 px-3 ${tab === 'dashboard' ? 'text-indigo-400' : 'text-slate-400'}`;
+      document.getElementById('mob-nav-orders').className = `mob-btn flex flex-col items-center gap-1 py-1 px-3 ${tab === 'orders' ? 'text-indigo-400' : 'text-slate-400'}`;
+
+      document.getElementById('desk-nav-dashboard').className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${tab === 'dashboard' ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`;
+      document.getElementById('desk-nav-orders').className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium ${tab === 'orders' ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`;
+    }
+
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+  </script>
+</body>
+</html>
