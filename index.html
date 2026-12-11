@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>BizTracker — Sales, Logbook, Cash Flow & Gift Hub</title>
+  <title>BMI — Sales, Logbook, Cash Flow & Gift Hub</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -31,9 +31,9 @@
   <div id="auth-gate" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-lg">BT</div>
+        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-sm tracking-tight">BMI</div>
         <div>
-          <h1 class="text-xl font-bold text-white">BizTracker Sign In</h1>
+          <h1 class="text-xl font-bold text-white">BMI Sign In</h1>
           <p class="text-xs text-slate-400">PC & Mobile • BMI Tracker</p>
         </div>
       </div>
@@ -78,9 +78,9 @@
   <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 border-r border-slate-800 p-5 justify-between">
     <div>
       <div class="flex items-center gap-3 mb-7">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-lg">BT</div>
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-sm tracking-tight">BMI</div>
         <div>
-          <h1 class="font-bold text-lg tracking-tight text-white">BizTracker</h1>
+          <h1 class="font-bold text-lg tracking-tight text-white">BMI</h1>
           <p class="text-xs text-slate-400">BMI Tracker</p>
         </div>
       </div>
@@ -125,9 +125,9 @@
   <!-- MOBILE TOP HEADER -->
   <header class="md:hidden sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-sm">BT</div>
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-xs tracking-tight">BMI</div>
       <div>
-        <h1 class="font-bold text-base text-white leading-tight">BizTracker</h1>
+        <h1 class="font-bold text-base text-white leading-tight">BMI</h1>
         <p id="signed-user-mob" class="text-[10px] text-slate-400 truncate max-w-[160px]">Guest</p>
       </div>
     </div>
@@ -287,7 +287,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="text-xl md:text-2xl font-bold text-white">Logbook & Orders</h2>
-          <p class="text-xs md:text-sm text-slate-400">Click team/order row to view details • Tap status badge to cycle status</p>
+          <p class="text-xs md:text-sm text-slate-400">Click team/order row for details & edit • Tap status badge to cycle status</p>
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto">
           <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, INV, platform, or staff..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-72" />
@@ -344,7 +344,7 @@
 
   <!-- ORDER / TEAM DETAILS MODAL -->
   <div id="details-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 my-auto">
+    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Team & Order Breakdown</span>
@@ -356,7 +356,7 @@
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm">
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
           <div class="flex justify-between text-slate-400">
             <span>Assigned Staff</span>
             <span id="det-staff" class="font-semibold text-white">—</span>
@@ -371,9 +371,14 @@
           </div>
         </div>
 
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-1">
-          <div class="text-[11px] font-semibold uppercase text-slate-400">Order / Invoice Details</div>
-          <p id="det-desc" class="text-slate-200 break-words leading-relaxed">—</p>
+        <!-- CLEAN FORMATTED ORDER / INVOICE DETAILS -->
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase text-slate-400">Order / Invoice Details</span>
+            <div id="det-meta-chips" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+          <div id="det-items-list" class="space-y-1.5 text-xs text-slate-200"></div>
+          <div id="det-notes-box" class="hidden text-xs text-slate-400 pt-1.5 border-t border-slate-800/80"></div>
         </div>
 
         <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
@@ -402,7 +407,10 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 pt-2">
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="editCurrentDetailOrder()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white transition">
+          <i data-lucide="pencil" class="w-4 h-4"></i> Edit Order / Add Items
+        </button>
         <button type="button" onclick="closeDetailsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-200">
           Close
         </button>
@@ -410,13 +418,13 @@
     </div>
   </div>
 
-  <!-- SALES INVOICE / ORDER LOGBOOK MODAL -->
+  <!-- SALES INVOICE / ORDER LOGBOOK MODAL (CREATE & EDIT) -->
   <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5 my-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Log the Order Details per Client</span>
-          <h3 class="text-lg sm:text-xl font-bold text-white">Sales Invoice & Order Builder</h3>
+          <span id="builder-eyebrow" class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Log the Order Details per Client</span>
+          <h3 id="builder-title" class="text-lg sm:text-xl font-bold text-white">Sales Invoice & Order Builder</h3>
         </div>
         <button onclick="closeAddModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -424,6 +432,8 @@
       </div>
 
       <form id="order-form" onsubmit="saveOrder(event)" class="space-y-5">
+        <input type="hidden" id="f-edit-id" value="" />
+
         <!-- HEADER REF + DATE + CLIENT + POS PLATFORM -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
           <div>
@@ -613,10 +623,10 @@
 
     function quickDemoSignIn() {
       localStorage.setItem('biztracker_session_v1', JSON.stringify({
-        email: 'owner@biztracker.local',
+        email: 'owner@bmi.local',
         role: 'Owner • Admin'
       }));
-      applyUserSession('owner@biztracker.local', 'Owner • Admin');
+      applyUserSession('owner@bmi.local', 'Owner • Admin');
       showToast('Demo Owner signed in');
     }
 
@@ -649,10 +659,50 @@
           paid_amount: row.paid_amount ?? meta.paid_amount ?? row.amount,
           expense_amount: row.expense_amount ?? meta.expense_amount ?? 0,
           invoice_no: row.invoice_no ?? meta.invoice_no ?? '',
-          platform: row.platform ?? meta.platform ?? 'Walk-in'
+          platform: row.platform ?? meta.platform ?? 'Walk-in',
+          items_data: meta.items_data || null,
+          addons_data: meta.addons_data || [],
+          deductions_data: meta.deductions_data || [],
+          discount_pct: meta.discount_pct ?? 0,
+          contact_info: meta.contact_info || ''
         };
       });
       applyFiltersAndRender();
+    }
+
+    function parseLegacyDescription(descStr = '') {
+      let invoiceNo = '';
+      let platform = '';
+      let payStatus = '';
+      let notes = '';
+      let bodyText = String(descStr || '').trim();
+
+      const bracketMatch = bodyText.match(/^\[([^\]]+)\]\s*(.*)$/);
+      if (bracketMatch) {
+        const metaParts = bracketMatch[1].split('•').map(s => s.trim()).filter(Boolean);
+        invoiceNo = metaParts[0] || '';
+        platform = metaParts[1] || '';
+        payStatus = metaParts[2] || '';
+        bodyText = (bracketMatch[2] || '').trim();
+      }
+
+      const parenMatch = bodyText.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+      if (parenMatch) {
+        bodyText = (parenMatch[1] || '').trim();
+        notes = (parenMatch[2] || '').trim();
+      }
+
+      const parsedItems = [];
+      const itemRegex = /(\d+)\s*[×x]\s*([^@,]+?)\s*@\s*₱?\s*([\d,]+(?:\.\d+)?)/gi;
+      let match;
+      while ((match = itemRegex.exec(bodyText)) !== null) {
+        const qty = Math.max(1, parseInt(match[1], 10) || 1);
+        const desc = (match[2] || '').trim();
+        const price = parseFloat((match[3] || '0').replace(/,/g, '')) || 0;
+        parsedItems.push({ desc, qty, price });
+      }
+
+      return { invoiceNo, platform, payStatus, notes, bodyText, parsedItems };
     }
 
     function getOrderAmounts(o) {
@@ -696,25 +746,80 @@
       };
     }
 
-    function resetInvoiceBuilder() {
-      const { inv, po } = generateNextInvoiceNumber();
-      document.getElementById('f-invoice').value = inv;
-      document.getElementById('f-po').value = po;
-      document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
-      document.getElementById('f-client').value = '';
-      document.getElementById('f-platform').value = 'Walk-in';
-      document.getElementById('f-contact').value = '';
-      document.getElementById('f-staff').value = '';
-      document.getElementById('f-status').value = 'Pending';
-      document.getElementById('f-discount').value = 0;
-      document.getElementById('f-cost').value = 0;
-      document.getElementById('f-paid').value = 0;
-
+    function resetInvoiceBuilder(existingOrder = null) {
       document.getElementById('line-items-container').innerHTML = '';
       document.getElementById('addons-container').innerHTML = '';
       document.getElementById('deductions-container').innerHTML = '';
 
-      addLineItemRow();
+      if (!existingOrder) {
+        const { inv, po } = generateNextInvoiceNumber();
+        document.getElementById('f-edit-id').value = '';
+        document.getElementById('builder-eyebrow').textContent = 'Log the Order Details per Client';
+        document.getElementById('builder-title').textContent = 'Sales Invoice & Order Builder';
+        document.getElementById('save-btn').textContent = 'Save Invoice & Order';
+
+        document.getElementById('f-invoice').value = inv;
+        document.getElementById('f-po').value = po;
+        document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('f-client').value = '';
+        document.getElementById('f-platform').value = 'Walk-in';
+        document.getElementById('f-contact').value = '';
+        document.getElementById('f-staff').value = '';
+        document.getElementById('f-status').value = 'Pending';
+        document.getElementById('f-discount').value = 0;
+        document.getElementById('f-cost').value = 0;
+        document.getElementById('f-paid').value = 0;
+
+        addLineItemRow();
+        recalcInvoiceSummary();
+        return;
+      }
+
+      const parsed = parseLegacyDescription(existingOrder.item_desc || '');
+      const { total, paid, expense } = getOrderAmounts(existingOrder);
+      const invCode = existingOrder.invoice_no || parsed.invoiceNo || generateNextInvoiceNumber().inv;
+      const poCode = invCode.replace(/^INV-/, 'PO-');
+
+      document.getElementById('f-edit-id').value = existingOrder.id;
+      document.getElementById('builder-eyebrow').textContent = 'Update Existing Client Order / Add Items';
+      document.getElementById('builder-title').textContent = `Edit Order • ${existingOrder.client_name || 'Client'}`;
+      document.getElementById('save-btn').textContent = 'Update Invoice & Order';
+
+      document.getElementById('f-invoice').value = invCode;
+      document.getElementById('f-po').value = poCode;
+      const dt = existingOrder.created_at ? new Date(existingOrder.created_at) : new Date();
+      document.getElementById('f-date').value = !isNaN(dt.getTime())
+        ? dt.toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0];
+      document.getElementById('f-client').value = existingOrder.client_name || '';
+
+      const platSelect = document.getElementById('f-platform');
+      const platVal = existingOrder.platform || parsed.platform || 'Walk-in';
+      const hasPlat = Array.from(platSelect.options).some(opt => opt.value === platVal);
+      platSelect.value = hasPlat ? platVal : 'Walk-in';
+
+      document.getElementById('f-contact').value = existingOrder.contact_info || parsed.notes || '';
+      document.getElementById('f-staff').value = existingOrder.assigned_to || '';
+      document.getElementById('f-status').value = existingOrder.status || 'Pending';
+      document.getElementById('f-discount').value = existingOrder.discount_pct ?? 0;
+      document.getElementById('f-cost').value = expense;
+      document.getElementById('f-paid').value = paid;
+
+      const itemsToLoad = (Array.isArray(existingOrder.items_data) && existingOrder.items_data.length)
+        ? existingOrder.items_data
+        : (parsed.parsedItems.length
+            ? parsed.parsedItems
+            : [{ desc: parsed.bodyText || existingOrder.item_desc || '', qty: 1, price: total }]);
+
+      itemsToLoad.forEach(it => addLineItemRow(it.desc || '', it.qty || 1, it.price || 0));
+
+      if (Array.isArray(existingOrder.addons_data)) {
+        existingOrder.addons_data.forEach(a => addChargeRow('addon', a.label || '', a.amt || 0));
+      }
+      if (Array.isArray(existingOrder.deductions_data)) {
+        existingOrder.deductions_data.forEach(d => addChargeRow('deduction', d.label || '', d.amt || 0));
+      }
+
       recalcInvoiceSummary();
     }
 
@@ -753,6 +858,7 @@
     function computeBuilderTotals() {
       let subtotal = 0;
       const itemsSummary = [];
+      const itemsData = [];
 
       document.querySelectorAll('.line-item-row').forEach(row => {
         const desc = (row.querySelector('.li-desc')?.value || '').trim();
@@ -760,8 +866,9 @@
         const price = Number(row.querySelector('.li-price')?.value || 0);
         const lineAmt = qty * price;
         subtotal += lineAmt;
-        if (desc || qty > 0) {
-          itemsSummary.push(`${qty}× ${desc || 'Item'} @ ₱${price.toLocaleString()}`);
+        if (desc || qty > 0 || price > 0) {
+          itemsData.push({ desc: desc || 'Item', qty: qty || 1, price });
+          itemsSummary.push(`${qty || 1}× ${desc || 'Item'} @ ₱${price.toLocaleString()}`);
         }
       });
 
@@ -769,13 +876,21 @@
       const discountAmt = subtotal * (discountPct / 100);
 
       let addonsTotal = 0;
-      document.querySelectorAll('.addon-amt').forEach(el => {
-        addonsTotal += Number(el.value || 0);
+      const addonsData = [];
+      document.querySelectorAll('#addons-container > div').forEach(row => {
+        const label = (row.querySelector('.addon-lbl')?.value || '').trim();
+        const amt = Number(row.querySelector('.addon-amt')?.value || 0);
+        addonsTotal += amt;
+        if (label || amt > 0) addonsData.push({ label, amt });
       });
 
       let deductionsTotal = 0;
-      document.querySelectorAll('.ded-amt').forEach(el => {
-        deductionsTotal += Number(el.value || 0);
+      const deductionsData = [];
+      document.querySelectorAll('#deductions-container > div').forEach(row => {
+        const label = (row.querySelector('.ded-lbl')?.value || '').trim();
+        const amt = Number(row.querySelector('.ded-amt')?.value || 0);
+        deductionsTotal += amt;
+        if (label || amt > 0) deductionsData.push({ label, amt });
       });
 
       const total = Math.max(0, subtotal - discountAmt + addonsTotal - deductionsTotal);
@@ -786,7 +901,21 @@
       if (total > 0 && paid >= total) payStatus = 'Paid';
       else if (paid > 0 && paid < total) payStatus = 'Partial';
 
-      return { subtotal, discountAmt, addonsTotal, deductionsTotal, total, paid, balance, payStatus, itemsSummary };
+      return {
+        subtotal,
+        discountPct,
+        discountAmt,
+        addonsTotal,
+        addonsData,
+        deductionsTotal,
+        deductionsData,
+        total,
+        paid,
+        balance,
+        payStatus,
+        itemsSummary,
+        itemsData
+      };
     }
 
     function recalcInvoiceSummary() {
@@ -814,6 +943,7 @@
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
+      const editId = document.getElementById('f-edit-id').value.trim();
       const t = computeBuilderTotals();
       const invNo = document.getElementById('f-invoice').value.trim();
       const platform = document.getElementById('f-platform').value;
@@ -823,7 +953,7 @@
       const itemsText = t.itemsSummary.length ? t.itemsSummary.join(', ') : 'Order Entry';
       const combinedDesc = `[${invNo} • ${platform} • ${t.payStatus}] ${itemsText}${contact ? ' (' + contact + ')' : ''}`;
 
-      const newEntry = {
+      const payload = {
         client_name: document.getElementById('f-client').value.trim(),
         item_desc: combinedDesc,
         amount: t.total,
@@ -831,7 +961,50 @@
         status: document.getElementById('f-status').value
       };
 
-      const { data, error } = await db.from('orders').insert([newEntry]).select();
+      if (editId) {
+        const { data, error } = await db
+          .from('orders')
+          .update(payload)
+          .eq('id', editId)
+          .select();
+
+        btn.disabled = false;
+        btn.textContent = 'Update Invoice & Order';
+
+        if (error) {
+          alert('Update failed: ' + error.message);
+          return;
+        }
+
+        const updatedRow = (data && data[0]) ? data[0] : { id: editId, ...payload };
+        const metaObj = {
+          paid_amount: t.paid,
+          expense_amount: costVal,
+          invoice_no: invNo,
+          platform,
+          items_data: t.itemsData,
+          addons_data: t.addonsData,
+          deductions_data: t.deductionsData,
+          discount_pct: t.discountPct,
+          contact_info: contact
+        };
+        orderMetaMap[updatedRow.id] = metaObj;
+        localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
+
+        allOrders = allOrders.map(o => String(o.id) === String(editId)
+          ? { ...o, ...updatedRow, ...metaObj }
+          : o
+        );
+        applyFiltersAndRender();
+        closeAddModal();
+        if (String(activeDetailId) === String(editId)) {
+          openOrderDetails(editId);
+        }
+        showToast(`${invNo} updated!`);
+        return;
+      }
+
+      const { data, error } = await db.from('orders').insert([payload]).select();
 
       btn.disabled = false;
       btn.textContent = 'Save Invoice & Order';
@@ -843,20 +1016,23 @@
 
       if (data && data.length > 0) {
         const savedRow = data[0];
-        orderMetaMap[savedRow.id] = {
+        const metaObj = {
           paid_amount: t.paid,
           expense_amount: costVal,
           invoice_no: invNo,
-          platform
+          platform,
+          items_data: t.itemsData,
+          addons_data: t.addonsData,
+          deductions_data: t.deductionsData,
+          discount_pct: t.discountPct,
+          contact_info: contact
         };
+        orderMetaMap[savedRow.id] = metaObj;
         localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
 
         allOrders.unshift({
           ...savedRow,
-          paid_amount: t.paid,
-          expense_amount: costVal,
-          invoice_no: invNo,
-          platform
+          ...metaObj
         });
         applyFiltersAndRender();
       }
@@ -872,6 +1048,12 @@
       activeDetailId = order.id;
       const { total, paid } = getOrderAmounts(order);
       const balance = Math.max(0, total - paid);
+      const parsed = parseLegacyDescription(order.item_desc || '');
+      const invCode = order.invoice_no || parsed.invoiceNo;
+      const platCode = order.platform || parsed.platform;
+      const payLabel = parsed.payStatus || (balance <= 0 && total > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid'));
+      const notesText = order.contact_info || parsed.notes || '';
+
       const dateStr = order.created_at
         ? new Date(order.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
         : '—';
@@ -880,7 +1062,48 @@
       document.getElementById('det-staff').textContent = order.assigned_to || 'Unassigned';
       document.getElementById('det-status').textContent = order.status || 'Pending';
       document.getElementById('det-date').textContent = dateStr;
-      document.getElementById('det-desc').textContent = order.item_desc || 'No details provided.';
+
+      const chipsEl = document.getElementById('det-meta-chips');
+      const chips = [];
+      if (invCode) chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${invCode}</span>`);
+      if (platCode) chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${platCode}</span>`);
+      const payChipClass = payLabel === 'Paid'
+        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        : (payLabel === 'Partial' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30');
+      chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${payChipClass}">${payLabel}</span>`);
+      chipsEl.innerHTML = chips.join('');
+
+      const itemsListEl = document.getElementById('det-items-list');
+      const lineRows = (Array.isArray(order.items_data) && order.items_data.length)
+        ? order.items_data
+        : parsed.parsedItems;
+
+      if (lineRows.length) {
+        itemsListEl.innerHTML = lineRows.map(it => {
+          const lineSum = (Number(it.qty || 1) * Number(it.price || 0));
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800/80 rounded-lg px-3 py-2">
+              <div class="min-w-0">
+                <div class="font-semibold text-white truncate">${it.desc || 'Item'}</div>
+                <div class="text-[11px] text-slate-400">${it.qty || 1} × ${formatPeso(it.price || 0)}</div>
+              </div>
+              <div class="font-bold text-slate-100 shrink-0">${formatPeso(lineSum)}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        itemsListEl.innerHTML = `<div class="bg-slate-900/90 border border-slate-800/80 rounded-lg px-3 py-2 text-slate-200">${parsed.bodyText || order.item_desc || 'No details provided.'}</div>`;
+      }
+
+      const notesBox = document.getElementById('det-notes-box');
+      if (notesText) {
+        notesBox.textContent = `Notes / Location: ${notesText}`;
+        notesBox.classList.remove('hidden');
+      } else {
+        notesBox.textContent = '';
+        notesBox.classList.add('hidden');
+      }
+
       document.getElementById('det-total').textContent = formatPeso(total);
       document.getElementById('det-paid').textContent = formatPeso(paid);
       document.getElementById('det-balance').textContent = formatPeso(balance);
@@ -892,6 +1115,15 @@
     function closeDetailsModal() {
       activeDetailId = null;
       document.getElementById('details-modal').classList.add('hidden');
+    }
+
+    function editCurrentDetailOrder() {
+      if (activeDetailId === null) return;
+      const order = allOrders.find(o => String(o.id) === String(activeDetailId));
+      if (!order) return;
+      document.getElementById('details-modal').classList.add('hidden');
+      resetInvoiceBuilder(order);
+      document.getElementById('add-modal').classList.remove('hidden');
     }
 
     function saveDetailPaidAmount() {
@@ -1078,37 +1310,48 @@
       );
 
       const recentEl = document.getElementById('recent-list');
-      recentEl.innerHTML = filteredOrders.slice(0, 5).map(o => `
-        <div onclick="openOrderDetails('${o.id}')" class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/50 cursor-pointer transition">
-          <div class="min-w-0 pr-3">
-            <p class="font-semibold text-sm text-white truncate">${o.client_name}</p>
-            <p class="text-xs text-slate-400 truncate">${o.item_desc} • <span class="text-indigo-400">${o.assigned_to}</span></p>
+      recentEl.innerHTML = filteredOrders.slice(0, 5).map(o => {
+        const parsed = parseLegacyDescription(o.item_desc || '');
+        const cleanSummary = parsed.bodyText || o.item_desc || '';
+        return `
+          <div onclick="openOrderDetails('${o.id}')" class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/50 cursor-pointer transition">
+            <div class="min-w-0 pr-3">
+              <p class="font-semibold text-sm text-white truncate">${o.client_name}</p>
+              <p class="text-xs text-slate-400 truncate">${cleanSummary} • <span class="text-indigo-400">${o.assigned_to}</span></p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-bold text-sm text-white">₱${Number(o.amount).toLocaleString()}</p>
+              <button onclick="cycleStatus(event, '${o.id}', '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${getStatusBadge(o.status)}">
+                ${o.status}
+              </button>
+            </div>
           </div>
-          <div class="text-right shrink-0">
-            <p class="font-bold text-sm text-white">₱${Number(o.amount).toLocaleString()}</p>
-            <button onclick="cycleStatus(event, '${o.id}', '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${getStatusBadge(o.status)}">
-              ${o.status}
-            </button>
-          </div>
-        </div>
-      `).join('') || '<p class="text-sm text-slate-500">No entries in selected period. Tap + to add.</p>';
+        `;
+      }).join('') || '<p class="text-sm text-slate-500">No entries in selected period. Tap + to add.</p>';
 
       const container = document.getElementById('orders-container');
       container.innerHTML = filtered.map(o => {
         const { total, paid } = getOrderAmounts(o);
         const bal = Math.max(0, total - paid);
+        const parsed = parseLegacyDescription(o.item_desc || '');
+        const invBadge = o.invoice_no || parsed.invoiceNo;
+        const platBadge = o.platform || parsed.platform;
+        const cleanLine = parsed.bodyText || o.item_desc || '';
+
         return `
           <div onclick="openOrderDetails('${o.id}')" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition">
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-base text-white">${o.client_name}</span>
+                ${invBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${invBadge}</span>` : ''}
+                ${platBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${platBadge}</span>` : ''}
                 <span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${o.assigned_to}</span>
                 ${bal > 0
                   ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">Bal: ${formatPeso(bal)}</span>`
                   : `<span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">Settled</span>`
                 }
               </div>
-              <p class="text-xs sm:text-sm text-slate-400 break-words">${o.item_desc}</p>
+              <p class="text-xs sm:text-sm text-slate-400 break-words">${cleanLine}</p>
             </div>
             <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800 shrink-0">
               <span class="font-bold text-base text-white">${formatPeso(total)}</span>
@@ -1186,7 +1429,7 @@
     }
 
     function openAddModal() {
-      resetInvoiceBuilder();
+      resetInvoiceBuilder(null);
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
