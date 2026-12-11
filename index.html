@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>BizTracker — Sales, Cash Flow & Gift Hub</title>
+  <title>BizTracker — Sales, Logbook, Cash Flow & Gift Hub</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -90,13 +90,13 @@
           <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
         </button>
         <button onclick="switchTab('orders')" id="desk-nav-orders" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
-          <i data-lucide="clipboard-list" class="w-5 h-5"></i> Orders & Logbook
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i> Logbook & Orders
         </button>
         <button onclick="switchTab('gifthub')" id="desk-nav-gifthub" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
           <i data-lucide="gift" class="w-5 h-5"></i> Gift Hub
         </button>
         <button onclick="openAddModal()" class="w-full flex items-center gap-3 px-4 py-3 mt-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition">
-          <i data-lucide="plus-circle" class="w-5 h-5"></i> New Entry
+          <i data-lucide="plus-circle" class="w-5 h-5"></i> New Invoice / Entry
         </button>
       </nav>
     </div>
@@ -176,7 +176,7 @@
           <option value="11">December</option>
         </select>
         <button onclick="openAddModal()" class="hidden md:inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> Add Order
+          <i data-lucide="plus" class="w-4 h-4"></i> New Invoice
         </button>
       </div>
     </div>
@@ -273,7 +273,7 @@
       <!-- RECENT ENTRIES -->
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6">
         <div class="flex items-center justify-between mb-4">
-          <h3 class="font-semibold text-base md:text-lg text-white">Recent Entries</h3>
+          <h3 class="font-semibold text-base md:text-lg text-white">Recent Invoices & Entries</h3>
           <button onclick="switchTab('orders')" class="text-xs md:text-sm text-indigo-400 hover:underline">View all →</button>
         </div>
         <div id="recent-list" class="space-y-3">
@@ -282,14 +282,17 @@
       </div>
     </section>
 
-    <!-- ORDERS TAB -->
+    <!-- ORDERS / LOGBOOK TAB -->
     <section id="tab-orders" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl md:text-2xl font-bold text-white">Orders & Logbook</h2>
-          <p class="text-xs md:text-sm text-slate-400">Tap status badge to update instantly</p>
+          <h2 class="text-xl md:text-2xl font-bold text-white">Logbook & Orders</h2>
+          <p class="text-xs md:text-sm text-slate-400">Tap production badge to cycle status or open invoice summary</p>
         </div>
-        <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, item, or artist..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-64" />
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, INV, platform, or staff..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-72" />
+          <button onclick="openAddModal()" class="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2.5 rounded-xl text-sm font-semibold">+ New</button>
+        </div>
       </div>
 
       <div id="orders-container" class="space-y-3"></div>
@@ -298,11 +301,9 @@
     <!-- GIFT HUB TAB -->
     <section id="tab-gifthub" class="hidden space-y-4">
       <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-xl font-bold text-white">Gift Hub</h2>
-            <p class="text-xs md:text-sm text-slate-400">Client giveaways, promo tokens & gift allocations</p>
-          </div>
+        <div>
+          <h2 class="text-xl font-bold text-white">Gift Hub</h2>
+          <p class="text-xs md:text-sm text-slate-400">Client giveaways, promo tokens & gift allocations</p>
         </div>
 
         <form onsubmit="addGiftItem(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -328,7 +329,7 @@
 
     <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-btn flex flex-col items-center gap-1 text-slate-400 py-1 px-2">
       <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Orders</span>
+      <span class="text-[10px] font-medium">Logbook</span>
     </button>
 
     <button onclick="openAddModal()" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 active:scale-95 transition">
@@ -341,57 +342,147 @@
     </button>
   </nav>
 
-  <!-- ADD MODAL -->
-  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-white">New Order / Entry</h3>
+  <!-- SALES INVOICE / ORDER LOGBOOK MODAL -->
+  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Log the Order Details per Client</span>
+          <h3 class="text-lg sm:text-xl font-bold text-white">Sales Invoice & Order Builder</h3>
+        </div>
         <button onclick="closeAddModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <form id="order-form" onsubmit="saveOrder(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Client / Team Name</label>
-          <input type="text" id="f-client" required placeholder="e.g. Barangay Hoopsters" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Item / Job Details</label>
-          <input type="text" id="f-item" required placeholder="e.g. 15 pcs Full Sublimation Jersey" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <form id="order-form" onsubmit="saveOrder(event)" class="space-y-5">
+        <!-- HEADER REF + DATE + CLIENT + POS PLATFORM -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Total Amount (₱)</label>
-            <input type="number" id="f-amount" required step="0.01" placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Sales Invoice / PO</label>
+            <input type="text" id="f-invoice" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-indigo-400" />
+            <input type="text" id="f-po" readonly class="w-full bg-transparent text-[11px] text-slate-500 mt-1 px-1" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Paid / Collected (₱)</label>
-            <input type="number" id="f-paid" step="0.01" placeholder="Same as amount if blank" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Expense / Cost (₱)</label>
-            <input type="number" id="f-cost" step="0.01" placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Order Date</label>
+            <input type="date" id="f-date" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Assigned Staff</label>
-            <input type="text" id="f-staff" placeholder="e.g. Dave" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Client / Team *</label>
+            <input type="text" id="f-client" required placeholder="e.g. Barangay Hoopsters" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
           </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
-          <select id="f-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
-            <option value="Pending">Pending</option>
-            <option value="Layout">Layout</option>
-            <option value="Printing">Printing</option>
-            <option value="Completed">Completed</option>
-          </select>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">POS / Platform</label>
+            <select id="f-platform" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="Walk-in" selected>Walk-in</option>
+              <option value="Direct / B2B">Direct / B2B</option>
+              <option value="Shopee">Shopee</option>
+              <option value="Lazada">Lazada</option>
+              <option value="TikTok Shop">TikTok Shop</option>
+              <option value="Facebook">Facebook</option>
+              <option value="Website">Website</option>
+            </select>
+          </div>
         </div>
 
-        <button type="submit" id="save-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition mt-2">
-          Save Entry
+        <!-- CLIENT CONTACT & STAFF / PRODUCTION STATUS -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Contact / Address / Notes</label>
+            <input type="text" id="f-contact" placeholder="e.g. 0917... / Binangonan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Assigned Staff / Artist</label>
+            <input type="text" id="f-staff" placeholder="e.g. Dave" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Production Status</label>
+            <select id="f-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+              <option value="Pending">Pending</option>
+              <option value="Layout">Layout</option>
+              <option value="Printing">Printing</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- MULTI-LINE ORDERS -->
+        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Orders / Line Items</span>
+            <button type="button" onclick="addLineItemRow()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">+ Add item</button>
+          </div>
+          <div id="line-items-container" class="space-y-2"></div>
+        </div>
+
+        <!-- ADD-ONS, DEDUCTIONS & SUMMARY -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-3">
+            <!-- ADD-ONS -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">Add-ons <span class="text-slate-500 font-normal">(delivery, rush fee)</span></span>
+                <button type="button" onclick="addChargeRow('addon')" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ Add charge</button>
+              </div>
+              <div id="addons-container" class="space-y-1.5"></div>
+            </div>
+
+            <!-- DEDUCTIONS -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-300">Deductions <span class="text-slate-500 font-normal">(refunds, adjustments)</span></span>
+                <button type="button" onclick="addChargeRow('deduction')" class="text-xs font-semibold text-rose-400 hover:text-rose-300">+ Add deduction</button>
+              </div>
+              <div id="deductions-container" class="space-y-1.5"></div>
+            </div>
+
+            <!-- EXPENSE / COST -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Production / Item Expense (₱)</label>
+              <input type="number" id="f-cost" step="0.01" min="0" value="0" oninput="recalcInvoiceSummary()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- SUMMARY BOX -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="font-bold text-sm text-white border-b border-slate-800 pb-2">Summary</div>
+            <div class="flex justify-between text-slate-400">
+              <span>Subtotal</span>
+              <span id="sum-subtotal" class="font-semibold text-white">₱0.00</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-400 gap-2">
+              <span>Discount (%)</span>
+              <input type="number" id="f-discount" min="0" max="100" step="0.5" value="0" oninput="recalcInvoiceSummary()" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-right text-white" />
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>Add-ons</span>
+              <span id="sum-addons" class="font-semibold text-emerald-400">+₱0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-400">
+              <span>Deductions</span>
+              <span id="sum-deductions" class="font-semibold text-rose-400">-₱0.00</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold text-white border-t border-slate-800 pt-2">
+              <span>Total</span>
+              <span id="sum-total" class="text-indigo-400">₱0.00</span>
+            </div>
+            <div class="flex items-center justify-between text-slate-300 gap-2 pt-1">
+              <span>Paid (₱)</span>
+              <input type="number" id="f-paid" min="0" step="0.01" value="0" oninput="recalcInvoiceSummary()" class="w-28 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-right font-semibold text-emerald-400" />
+            </div>
+            <div class="flex justify-between font-bold pt-1">
+              <span class="text-slate-400">Balance</span>
+              <span id="sum-balance" class="text-amber-400">₱0.00</span>
+            </div>
+            <div class="flex justify-between items-center pt-1">
+              <span class="text-slate-400">Payment Status</span>
+              <span id="sum-pay-status" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">Unpaid</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="save-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition">
+          Save Invoice & Order
         </button>
       </form>
     </div>
@@ -406,6 +497,7 @@
     let filteredOrders = [];
     let chartInstance = null;
     let giftItems = JSON.parse(localStorage.getItem('biztracker_gifts_v1') || '[]');
+    let orderMetaMap = JSON.parse(localStorage.getItem('biztracker_order_meta_v1') || '{}');
 
     lucide.createIcons();
 
@@ -481,7 +573,16 @@
 
       document.getElementById('conn-status').textContent = 'Connected';
       document.getElementById('conn-status').className = 'text-emerald-400';
-      allOrders = data || [];
+      allOrders = (data || []).map(row => {
+        const meta = orderMetaMap[row.id] || {};
+        return {
+          ...row,
+          paid_amount: row.paid_amount ?? meta.paid_amount ?? row.amount,
+          expense_amount: row.expense_amount ?? meta.expense_amount ?? 0,
+          invoice_no: row.invoice_no ?? meta.invoice_no ?? '',
+          platform: row.platform ?? meta.platform ?? 'Walk-in'
+        };
+      });
       applyFiltersAndRender();
     }
 
@@ -489,7 +590,7 @@
       const total = Number(o.amount || 0);
       const paid = (o.paid_amount !== undefined && o.paid_amount !== null && o.paid_amount !== '')
         ? Number(o.paid_amount)
-        : (o.status === 'Completed' ? total : total);
+        : total;
       const expense = Number(o.expense_amount ?? o.cost ?? 0);
       return { total, paid, expense };
     }
@@ -517,21 +618,146 @@
       renderOrders();
     }
 
+    function generateNextInvoiceNumber() {
+      const yr = new Date().getFullYear();
+      const seq = String(allOrders.length + 1).padStart(4, '0');
+      return {
+        inv: `INV-${yr}-${seq}`,
+        po: `PO-${yr}-${seq}`
+      };
+    }
+
+    function resetInvoiceBuilder() {
+      const { inv, po } = generateNextInvoiceNumber();
+      document.getElementById('f-invoice').value = inv;
+      document.getElementById('f-po').value = po;
+      document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('f-client').value = '';
+      document.getElementById('f-platform').value = 'Walk-in';
+      document.getElementById('f-contact').value = '';
+      document.getElementById('f-staff').value = '';
+      document.getElementById('f-status').value = 'Pending';
+      document.getElementById('f-discount').value = 0;
+      document.getElementById('f-cost').value = 0;
+      document.getElementById('f-paid').value = 0;
+
+      document.getElementById('line-items-container').innerHTML = '';
+      document.getElementById('addons-container').innerHTML = '';
+      document.getElementById('deductions-container').innerHTML = '';
+
+      addLineItemRow();
+      recalcInvoiceSummary();
+    }
+
+    function addLineItemRow(desc = '', qty = 1, price = 0) {
+      const container = document.getElementById('line-items-container');
+      const idx = container.children.length + 1;
+      const row = document.createElement('div');
+      row.className = 'line-item-row grid grid-cols-12 gap-2 items-center';
+      row.innerHTML = `
+        <span class="col-span-1 text-[11px] font-bold text-slate-500">#${idx}</span>
+        <input type="text" placeholder="Item / description" value="${desc}" oninput="recalcInvoiceSummary()" class="li-desc col-span-5 sm:col-span-5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+        <input type="number" min="1" step="1" value="${qty}" oninput="recalcInvoiceSummary()" class="li-qty col-span-2 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
+        <input type="number" min="0" step="0.01" value="${price}" oninput="recalcInvoiceSummary()" class="li-price col-span-3 sm:col-span-3 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
+        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="col-span-1 text-center text-slate-500 hover:text-rose-400 text-xs">✕</button>
+      `;
+      container.appendChild(row);
+      recalcInvoiceSummary();
+    }
+
+    function addChargeRow(type, label = '', amt = 0) {
+      const containerId = type === 'addon' ? 'addons-container' : 'deductions-container';
+      const cls = type === 'addon' ? 'addon-amt' : 'ded-amt';
+      const lblCls = type === 'addon' ? 'addon-lbl' : 'ded-lbl';
+      const container = document.getElementById(containerId);
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.innerHTML = `
+        <input type="text" placeholder="${type === 'addon' ? 'e.g. Delivery / Rush' : 'e.g. Refund / Promo'}" value="${label}" class="${lblCls} flex-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+        <input type="number" min="0" step="0.01" value="${amt}" oninput="recalcInvoiceSummary()" class="${cls} w-24 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
+        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+      `;
+      container.appendChild(row);
+      recalcInvoiceSummary();
+    }
+
+    function computeBuilderTotals() {
+      let subtotal = 0;
+      const itemsSummary = [];
+
+      document.querySelectorAll('.line-item-row').forEach(row => {
+        const desc = (row.querySelector('.li-desc')?.value || '').trim();
+        const qty = Number(row.querySelector('.li-qty')?.value || 0);
+        const price = Number(row.querySelector('.li-price')?.value || 0);
+        const lineAmt = qty * price;
+        subtotal += lineAmt;
+        if (desc || qty > 0) {
+          itemsSummary.push(`${qty}× ${desc || 'Item'} @ ₱${price.toLocaleString()}`);
+        }
+      });
+
+      const discountPct = Math.min(100, Math.max(0, Number(document.getElementById('f-discount')?.value || 0)));
+      const discountAmt = subtotal * (discountPct / 100);
+
+      let addonsTotal = 0;
+      document.querySelectorAll('.addon-amt').forEach(el => {
+        addonsTotal += Number(el.value || 0);
+      });
+
+      let deductionsTotal = 0;
+      document.querySelectorAll('.ded-amt').forEach(el => {
+        deductionsTotal += Number(el.value || 0);
+      });
+
+      const total = Math.max(0, subtotal - discountAmt + addonsTotal - deductionsTotal);
+      const paid = Math.max(0, Number(document.getElementById('f-paid')?.value || 0));
+      const balance = Math.max(0, total - paid);
+
+      let payStatus = 'Unpaid';
+      if (total > 0 && paid >= total) payStatus = 'Paid';
+      else if (paid > 0 && paid < total) payStatus = 'Partial';
+
+      return { subtotal, discountAmt, addonsTotal, deductionsTotal, total, paid, balance, payStatus, itemsSummary };
+    }
+
+    function recalcInvoiceSummary() {
+      const t = computeBuilderTotals();
+      document.getElementById('sum-subtotal').textContent = formatPeso(t.subtotal);
+      document.getElementById('sum-addons').textContent = '+' + formatPeso(t.addonsTotal);
+      document.getElementById('sum-deductions').textContent = '-' + formatPeso(t.deductionsTotal);
+      document.getElementById('sum-total').textContent = formatPeso(t.total);
+      document.getElementById('sum-balance').textContent = formatPeso(t.balance);
+
+      const badge = document.getElementById('sum-pay-status');
+      badge.textContent = t.payStatus;
+      if (t.payStatus === 'Paid') {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else if (t.payStatus === 'Partial') {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30';
+      }
+    }
+
     async function saveOrder(e) {
       e.preventDefault();
       const btn = document.getElementById('save-btn');
       btn.disabled = true;
       btn.textContent = 'Saving...';
 
-      const amountVal = parseFloat(document.getElementById('f-amount').value) || 0;
-      const paidRaw = document.getElementById('f-paid').value;
-      const paidVal = paidRaw !== '' ? parseFloat(paidRaw) : amountVal;
+      const t = computeBuilderTotals();
+      const invNo = document.getElementById('f-invoice').value.trim();
+      const platform = document.getElementById('f-platform').value;
+      const contact = document.getElementById('f-contact').value.trim();
       const costVal = parseFloat(document.getElementById('f-cost').value) || 0;
+
+      const itemsText = t.itemsSummary.length ? t.itemsSummary.join(', ') : 'Order Entry';
+      const combinedDesc = `[${invNo} • ${platform} • ${t.payStatus}] ${itemsText}${contact ? ' (' + contact + ')' : ''}`;
 
       const newEntry = {
         client_name: document.getElementById('f-client').value.trim(),
-        item_desc: document.getElementById('f-item').value.trim(),
-        amount: amountVal,
+        item_desc: combinedDesc,
+        amount: t.total,
         assigned_to: document.getElementById('f-staff').value.trim() || 'Unassigned',
         status: document.getElementById('f-status').value
       };
@@ -539,7 +765,7 @@
       const { data, error } = await db.from('orders').insert([newEntry]).select();
 
       btn.disabled = false;
-      btn.textContent = 'Save Entry';
+      btn.textContent = 'Save Invoice & Order';
 
       if (error) {
         alert('Save failed: ' + error.message);
@@ -547,18 +773,27 @@
       }
 
       if (data && data.length > 0) {
-        const enriched = {
-          ...data[0],
-          paid_amount: paidVal,
-          expense_amount: costVal
+        const savedRow = data[0];
+        orderMetaMap[savedRow.id] = {
+          paid_amount: t.paid,
+          expense_amount: costVal,
+          invoice_no: invNo,
+          platform
         };
-        allOrders.unshift(enriched);
+        localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
+
+        allOrders.unshift({
+          ...savedRow,
+          paid_amount: t.paid,
+          expense_amount: costVal,
+          invoice_no: invNo,
+          platform
+        });
         applyFiltersAndRender();
       }
 
-      document.getElementById('order-form').reset();
       closeAddModal();
-      showToast('Saved in <1s!');
+      showToast(`${invNo} saved!`);
     }
 
     async function cycleStatus(id, currentStatus) {
@@ -732,7 +967,7 @@
             <p class="text-xs text-slate-400 truncate">${o.item_desc} • <span class="text-indigo-400">${o.assigned_to}</span></p>
           </div>
           <div class="text-right shrink-0">
-            <p class="font-bold text-sm text-white">₱${Number(o.amount).toLocaleString()}</p>
+            <p class="font-bold text-sm text-white">${formatPeso(o.amount)}</p>
             <button onclick="cycleStatus(${o.id}, '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${getStatusBadge(o.status)}">
               ${o.status}
             </button>
@@ -741,23 +976,31 @@
       `).join('') || '<p class="text-sm text-slate-500">No entries in selected period. Tap + to add.</p>';
 
       const container = document.getElementById('orders-container');
-      container.innerHTML = filtered.map(o => `
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-base text-white">${o.client_name}</span>
-              <span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${o.assigned_to}</span>
+      container.innerHTML = filtered.map(o => {
+        const { total, paid } = getOrderAmounts(o);
+        const bal = Math.max(0, total - paid);
+        return `
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-base text-white">${o.client_name}</span>
+                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${o.assigned_to}</span>
+                ${bal > 0
+                  ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">Bal: ${formatPeso(bal)}</span>`
+                  : `<span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">Settled</span>`
+                }
+              </div>
+              <p class="text-xs sm:text-sm text-slate-400 break-words">${o.item_desc}</p>
             </div>
-            <p class="text-sm text-slate-400">${o.item_desc}</p>
+            <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800 shrink-0">
+              <span class="font-bold text-base text-white">${formatPeso(total)}</span>
+              <button onclick="cycleStatus(${o.id}, '${o.status}')" class="px-3 py-1.5 text-xs font-semibold rounded-full border ${getStatusBadge(o.status)} active:scale-95 transition">
+                ${o.status} ↻
+              </button>
+            </div>
           </div>
-          <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
-            <span class="font-bold text-base text-white">${formatPeso(o.amount)}</span>
-            <button onclick="cycleStatus(${o.id}, '${o.status}')" class="px-3 py-1.5 text-xs font-semibold rounded-full border ${getStatusBadge(o.status)} active:scale-95 transition">
-              ${o.status} ↻
-            </button>
-          </div>
-        </div>
-      `).join('') || '<p class="text-sm text-slate-500">No matching orders found.</p>';
+        `;
+      }).join('') || '<p class="text-sm text-slate-500">No matching orders found.</p>';
     }
 
     function addGiftItem(e) {
@@ -825,6 +1068,7 @@
     }
 
     function openAddModal() {
+      resetInvoiceBuilder();
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
