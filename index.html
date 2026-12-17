@@ -1,432 +1,1076 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <title>BMI — Sales, Logbook, Cash Flow & Gift Hub</title>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMI — Sales, Logbook, Cash Flow & Operations</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-
   <style>
     body {
-      background-color: #090d16;
-      color: #f1f5f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
+      background-color: #f4f2ed;
+      color: #1e293b;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print,
+      header,
+      aside,
+      nav,
+      #toast,
+      #auth-gate {
+        display: none !important;
+      }
+      main {
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+      #details-modal {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #details-modal > div {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      #printable-invoice-area {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 18px !important;
+      }
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col md:flex-row pb-20 md:pb-0">
+<body class="min-h-screen bg-[#f4f2ed] text-slate-800 pb-24 md:pb-10">
 
-  <!-- SIGN IN GATE -->
-  <div id="auth-gate" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-2xl">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-sm tracking-tight">BMI</div>
-        <div>
-          <h1 class="text-xl font-bold text-white">BMI Sign In</h1>
-          <p class="text-xs text-slate-400">PC & Mobile • BMI Tracker</p>
-        </div>
+  <!-- SIGN-IN GATE -->
+  <div id="auth-gate" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl">
+      <div class="space-y-1">
+        <span class="text-xs font-bold uppercase tracking-widest text-[#1f5c52]">BMI Apparel • Workspace Access</span>
+        <h2 class="text-2xl font-bold text-slate-900">Sign in to Operations</h2>
+        <p class="text-xs text-slate-500">Access sales, logbook, invoices, expenses, clients, attendance & payroll.</p>
       </div>
 
       <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Email or User Name</label>
-          <input type="text" id="auth-email" required placeholder="e.g. jrj.owner@gmail.com"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email or Username</label>
+          <input type="text" id="auth-email" required placeholder="owner@bmi.local"
+            class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Password / Passkey</label>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
           <input type="password" id="auth-password" required placeholder="••••••••"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
+            class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Signed in Role</label>
-          <select id="auth-role"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
-            <option value="Owner • Admin">Owner • Admin</option>
-            <option value="Layout / Production">Layout / Production</option>
-            <option value="Staff / Viewer">Staff / Viewer</option>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Role Access</label>
+          <select id="auth-role" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+            <option value="Owner • Admin" selected>Owner • Admin (Full Access + Payroll Rates)</option>
+            <option value="Layout / Production Staff">Layout / Production Staff (Attendance View Only)</option>
           </select>
         </div>
-        <p id="auth-error" class="hidden text-xs text-rose-400 bg-rose-950/50 border border-rose-800/60 rounded-xl px-3 py-2"></p>
-        <button type="submit" id="auth-submit-btn"
-          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition">
+        <p id="auth-error" class="text-xs text-rose-600 hidden"></p>
+        <button type="submit" class="w-full bg-[#1f5c52] hover:bg-[#17473f] text-white font-semibold py-2.5 rounded-xl transition">
           Sign In
         </button>
       </form>
 
-      <div class="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-        <span>Mabilisang pasok para sa testing:</span>
-        <button type="button" onclick="quickDemoSignIn()" class="text-indigo-400 hover:text-indigo-300 font-semibold underline">
-          Demo Owner Login
+      <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" onclick="quickDemoSignIn('Owner • Admin')" class="text-xs font-semibold text-[#1f5c52] hover:underline">
+          Demo: Owner
+        </button>
+        <button type="button" onclick="quickDemoSignIn('Layout / Production Staff')" class="text-xs font-semibold text-slate-500 hover:underline">
+          Demo: Staff
         </button>
       </div>
     </div>
   </div>
 
-  <!-- DESKTOP SIDEBAR -->
-  <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-slate-900 border-r border-slate-800 p-5 justify-between">
-    <div>
-      <div class="flex items-center gap-3 mb-7">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white text-sm tracking-tight">BMI</div>
-        <div>
-          <h1 class="font-bold text-lg tracking-tight text-white">BMI</h1>
-          <p class="text-xs text-slate-400">BMI Tracker</p>
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-sm font-medium">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Saved!</span>
+  </div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-[#ebe7df]/95 backdrop-blur-md border-b border-[#dcd5c7]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#1f5c52] flex items-center justify-center font-bold text-white shadow-sm shrink-0">
+          BMI
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none text-slate-900 truncate">BMI Apparel</h1>
+          <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+            <span id="conn-status" class="text-amber-600">Connecting...</span> • <span id="signed-user-mob">Guest</span>
+          </p>
         </div>
       </div>
 
-      <nav class="space-y-1.5">
-        <button onclick="switchTab('dashboard')" id="desk-nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+      <div class="flex items-center gap-2">
+        <button onclick="openAddModal()" class="bg-[#1f5c52] hover:bg-[#17473f] active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New Invoice</span>
         </button>
-        <button onclick="switchTab('orders')" id="desk-nav-orders" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
-          <i data-lucide="clipboard-list" class="w-5 h-5"></i> Logbook & Orders
+        <button onclick="signOutApp()" title="Sign out / Switch user" class="p-2 rounded-xl bg-[#e2ddd3] hover:bg-[#d5cfc3] text-slate-700 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
         </button>
-        <button onclick="switchTab('gifthub')" id="desk-nav-gifthub" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-white">
-          <i data-lucide="gift" class="w-5 h-5"></i> Gift Hub
-        </button>
-        <button onclick="openAddModal()" class="w-full flex items-center gap-3 px-4 py-3 mt-4 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/20 transition">
-          <i data-lucide="plus-circle" class="w-5 h-5"></i> New Invoice / Entry
-        </button>
-      </nav>
-    </div>
-
-    <div class="space-y-3 pt-4 border-t border-slate-800">
-      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-        <div class="text-[10px] uppercase tracking-wider text-slate-400">Signed in as</div>
-        <div id="signed-user-desk" class="text-xs font-semibold text-white truncate mt-0.5">Not signed in</div>
-        <div id="signed-role-desk" class="text-[11px] text-indigo-400">Owner • Admin</div>
       </div>
-
-      <div class="text-xs text-slate-500 flex items-center justify-between px-1">
-        <span>Status: <strong class="text-emerald-400" id="conn-status">Connected</strong></span>
-        <div class="flex items-center gap-2">
-          <button onclick="fetchOrders()" class="text-slate-400 hover:text-white" title="Refresh">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          </button>
-          <button onclick="signOutApp()" class="text-rose-400 hover:text-rose-300" title="Sign Out">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- MOBILE TOP HEADER -->
-  <header class="md:hidden sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white text-xs tracking-tight">BMI</div>
-      <div>
-        <h1 class="font-bold text-base text-white leading-tight">BMI</h1>
-        <p id="signed-user-mob" class="text-[10px] text-slate-400 truncate max-w-[160px]">Guest</p>
-      </div>
-    </div>
-    <div class="flex items-center gap-2">
-      <button onclick="fetchOrders()" class="p-2 rounded-lg bg-slate-800 text-slate-300 active:scale-95 transition" title="Refresh">
-        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-      </button>
-      <button onclick="signOutApp()" class="p-2 rounded-lg bg-slate-800 text-rose-400 active:scale-95 transition" title="Sign Out">
-        <i data-lucide="log-out" class="w-4 h-4"></i>
-      </button>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
-  <main class="flex-1 md:pl-64 p-4 md:p-8 max-w-7xl mx-auto w-full space-y-6">
-    <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 transition-all">
-      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-      <span id="toast-msg">Saved!</span>
+  <!-- LEFT SIDEBAR NAVIGATION (DESKTOP) -->
+  <aside class="hidden md:flex fixed top-16 left-0 bottom-0 w-60 bg-[#ebe7df] border-r border-[#dcd5c7] flex-col justify-between p-4 z-20">
+    <div class="space-y-1">
+      <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Workspace</p>
+
+      <button onclick="switchTab('dashboard')" id="desk-nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#d6e4df] text-[#15443c] transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <span>Dashboard</span>
+      </button>
+
+      <button onclick="switchTab('orders')" id="desk-nav-orders" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+        <span>Logbook</span>
+      </button>
+
+      <button onclick="switchTab('invoices')" id="desk-nav-invoices" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Invoices</span>
+      </button>
+
+      <button onclick="switchTab('expenses')" id="desk-nav-expenses" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        <span>Expenses</span>
+      </button>
+
+      <button onclick="switchTab('clients')" id="desk-nav-clients" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="users" class="w-4 h-4"></i>
+        <span>Clients</span>
+      </button>
+
+      <button onclick="switchTab('attendance')" id="desk-nav-attendance" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="user-check" class="w-4 h-4"></i>
+        <span>Attendance & Pay</span>
+      </button>
+
+      <button onclick="switchTab('activity')" id="desk-nav-activity" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900 transition">
+        <i data-lucide="activity" class="w-4 h-4"></i>
+        <span>Activity</span>
+      </button>
     </div>
 
-    <!-- PERIOD FILTER BAR -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
-      <div class="flex items-center gap-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Period:</span>
-        <span id="period-label" class="text-sm font-bold text-white">2026 • All months</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="filter-year" onchange="applyFiltersAndRender()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-indigo-500 focus:outline-none">
-          <option value="2026" selected>2026</option>
-          <option value="2025">2025</option>
-          <option value="ALL">All Years</option>
-        </select>
-        <select id="filter-month" onchange="applyFiltersAndRender()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-indigo-500 focus:outline-none">
-          <option value="ALL" selected>All months</option>
-          <option value="0">January</option>
-          <option value="1">February</option>
-          <option value="2">March</option>
-          <option value="3">April</option>
-          <option value="4">May</option>
-          <option value="5">June</option>
-          <option value="6">July</option>
-          <option value="7">August</option>
-          <option value="8">September</option>
-          <option value="9">October</option>
-          <option value="10">November</option>
-          <option value="11">December</option>
-        </select>
-        <button onclick="openAddModal()" class="hidden md:inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> New Invoice
-        </button>
-      </div>
+    <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-xl p-3 text-xs space-y-1">
+      <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Signed in as</p>
+      <p id="signed-user-desk" class="font-semibold text-slate-800 truncate">Not signed in</p>
+      <p id="signed-role-desk" class="text-[11px] text-[#1f5c52] font-medium truncate">Owner • Admin</p>
     </div>
+  </aside>
+  <!-- MAIN CONTENT AREA -->
+  <main class="md:ml-60 max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
 
     <!-- DASHBOARD TAB -->
     <section id="tab-dashboard" class="space-y-6">
-      <!-- 6 KPI CARDS -->
-      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Total Sales</p>
-          <p class="text-lg md:text-xl font-bold text-white mt-1" id="kpi-sales">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5" id="kpi-sales-sub">0 entries</p>
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-[#1f5c52]">Operations Overview</span>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-0.5">Dashboard &amp; Cash Flow</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Period: <strong id="period-label" class="text-slate-700">All Years • All months</strong> • Click a card to jump to details
+          </p>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Collected</p>
-          <p class="text-lg md:text-xl font-bold text-emerald-400 mt-1" id="kpi-collected">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Cash received</p>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-year" onchange="applyFiltersAndRender()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#1f5c52] focus:outline-none">
+            <option value="ALL">All Years</option>
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+          </select>
+          <select id="filter-month" onchange="applyFiltersAndRender()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:border-[#1f5c52] focus:outline-none">
+            <option value="ALL">All months</option>
+            <option value="0">January</option>
+            <option value="1">February</option>
+            <option value="2">March</option>
+            <option value="3">April</option>
+            <option value="4">May</option>
+            <option value="5">June</option>
+            <option value="6">July</option>
+            <option value="7">August</option>
+            <option value="8">September</option>
+            <option value="9">October</option>
+            <option value="10">November</option>
+            <option value="11">December</option>
+          </select>
+          <button onclick="fetchOrders()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI CARDS GRID -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div onclick="switchTab('orders')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Total Sales</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-[#1f5c52]"></i>
+          </div>
+          <p id="kpi-sales" class="text-2xl font-bold text-slate-900 mt-2">₱0.00</p>
+          <p id="kpi-sales-sub" class="text-xs text-slate-500 mt-1">0 entries</p>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Receivables</p>
-          <p class="text-lg md:text-xl font-bold text-amber-400 mt-1" id="kpi-receivables">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5" id="kpi-unpaid-sub">0 unpaid</p>
+        <div onclick="switchTab('invoices')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Collected Cash</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <p id="kpi-collected" class="text-2xl font-bold text-emerald-700 mt-2">₱0.00</p>
+          <p class="text-xs text-slate-500 mt-1">Actual payments received</p>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Gross Profit</p>
-          <p class="text-lg md:text-xl font-bold text-indigo-400 mt-1" id="kpi-gross">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5" id="kpi-margin-sub">0% margin</p>
+        <div onclick="switchTab('invoices')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Receivables</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <p id="kpi-receivables" class="text-2xl font-bold text-amber-700 mt-2">₱0.00</p>
+          <p id="kpi-unpaid-sub" class="text-xs text-slate-500 mt-1">0 unpaid</p>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Expenses</p>
-          <p class="text-lg md:text-xl font-bold text-rose-400 mt-1" id="kpi-expenses">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Production / costs</p>
+        <div onclick="switchTab('orders')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Gross Profit</span>
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-600"></i>
+          </div>
+          <p id="kpi-gross" class="text-2xl font-bold text-slate-900 mt-2">₱0.00</p>
+          <p id="kpi-margin-sub" class="text-xs text-slate-500 mt-1">0% margin</p>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <p class="text-[11px] text-slate-400 font-semibold uppercase">Net Income</p>
-          <p class="text-lg md:text-xl font-bold text-cyan-400 mt-1" id="kpi-net">₱0.00</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Gross less expenses</p>
+        <div onclick="switchTab('expenses')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Expenses</span>
+            <i data-lucide="receipt" class="w-4 h-4 text-rose-600"></i>
+          </div>
+          <p id="kpi-expenses" class="text-2xl font-bold text-rose-700 mt-2">₱0.00</p>
+          <p class="text-xs text-slate-500 mt-1">Order cost + shop expenses</p>
+        </div>
+
+        <div onclick="switchTab('dashboard')" class="bg-white hover:border-[#1f5c52] border border-[#dcd5c7] rounded-2xl p-4 cursor-pointer transition shadow-sm">
+          <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400">
+            <span>Net Income</span>
+            <i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-700"></i>
+          </div>
+          <p id="kpi-net" class="text-2xl font-bold text-emerald-800 mt-2">₱0.00</p>
+          <p class="text-xs text-slate-500 mt-1">Sales minus all expenses</p>
         </div>
       </div>
 
       <!-- MONTHLY CHART -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 class="font-bold text-base md:text-lg text-white">Sales & Income by Month</h3>
-            <p class="text-xs text-slate-400">Sales & Net Income bars vs. Expenses line</p>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Monthly Sales, Expenses &amp; Net Income</h3>
+            <p class="text-xs text-slate-500">Jan–Dec performance overview</p>
           </div>
-          <div class="flex items-center gap-4 text-xs">
-            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Sales</span>
-            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400"></span>Net Income</span>
-            <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Expenses</span>
+          <div class="flex items-center gap-4 text-xs font-medium">
+            <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-[#1f5c52]"></span>Sales</span>
+            <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Net</span>
+            <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Expenses</span>
           </div>
         </div>
-        <div class="relative h-64 md:h-72 w-full">
+        <div class="h-64 sm:h-72 w-full">
           <canvas id="monthlyChart"></canvas>
         </div>
       </div>
 
-      <!-- ANNUAL CASH FLOW STRIP -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6">
-        <div class="mb-3">
-          <h3 class="font-bold text-base text-white">Annual Cash Flow</h3>
-          <p class="text-xs text-slate-400">Collected cash / income across January – December</p>
+      <!-- CASH FLOW TABLE -->
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Cash Flow Statement</h3>
+            <p class="text-xs text-slate-500">Actual collected cash per month</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-lg bg-[#f2efe9] text-slate-600 font-medium">Cash Basis</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[780px]">
             <thead>
-              <tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400">
-                <th class="py-2 pr-3">Cash Flow</th>
-                <th class="py-2 px-2">Jan</th>
-                <th class="py-2 px-2">Feb</th>
-                <th class="py-2 px-2">Mar</th>
-                <th class="py-2 px-2">Apr</th>
-                <th class="py-2 px-2">May</th>
-                <th class="py-2 px-2">Jun</th>
-                <th class="py-2 px-2">Jul</th>
-                <th class="py-2 px-2">Aug</th>
-                <th class="py-2 px-2">Sep</th>
-                <th class="py-2 px-2">Oct</th>
-                <th class="py-2 px-2">Nov</th>
-                <th class="py-2 pl-2">Dec</th>
+              <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-400">
+                <th class="py-2.5 px-3">Category</th>
+                <th class="py-2.5 px-2">Jan</th>
+                <th class="py-2.5 px-2">Feb</th>
+                <th class="py-2.5 px-2">Mar</th>
+                <th class="py-2.5 px-2">Apr</th>
+                <th class="py-2.5 px-2">May</th>
+                <th class="py-2.5 px-2">Jun</th>
+                <th class="py-2.5 px-2">Jul</th>
+                <th class="py-2.5 px-2">Aug</th>
+                <th class="py-2.5 px-2">Sep</th>
+                <th class="py-2.5 px-2">Oct</th>
+                <th class="py-2.5 px-2">Nov</th>
+                <th class="py-2.5 px-2">Dec</th>
               </tr>
             </thead>
-            <tbody id="cashflow-tbody" class="text-xs font-semibold text-emerald-400"></tbody>
+            <tbody id="cashflow-tbody" class="divide-y divide-slate-200 text-xs font-semibold"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- RECENT ENTRIES -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="font-semibold text-base md:text-lg text-white">Recent Invoices & Entries</h3>
-          <button onclick="switchTab('orders')" class="text-xs md:text-sm text-indigo-400 hover:underline">View all →</button>
+      <!-- RECENT LOGBOOK PREVIEW -->
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-base sm:text-lg text-slate-900">Recent Logbook Entries</h3>
+          <button onclick="switchTab('orders')" class="text-xs text-[#1f5c52] hover:underline font-semibold">View all →</button>
         </div>
-        <div id="recent-list" class="space-y-3">
-          <p class="text-sm text-slate-500">Loading data...</p>
-        </div>
+        <div id="recent-list" class="space-y-2.5"></div>
       </div>
     </section>
 
-    <!-- ORDERS / LOGBOOK TAB -->
+    <!-- LOGBOOK TAB -->
     <section id="tab-orders" class="hidden space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl md:text-2xl font-bold text-white">Logbook & Orders</h2>
-          <p class="text-xs md:text-sm text-slate-400">Click team/order row for details & edit • Tap status badge to cycle status</p>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Order &amp; Production Logbook</h2>
+          <p class="text-xs text-slate-500">Tap status badge to cycle • Tap card for invoice &amp; payment details</p>
         </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, INV, platform, or staff..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 w-full sm:w-72" />
-          <button onclick="openAddModal()" class="shrink-0 bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-2.5 rounded-xl text-sm font-semibold">+ New</button>
-        </div>
+        <input type="text" id="search-input" oninput="renderOrders()" placeholder="Search client, team, item, staff..."
+          class="bg-white border border-slate-300 rounded-xl px-4 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none w-full sm:w-72" />
       </div>
 
       <div id="orders-container" class="space-y-3"></div>
     </section>
 
-    <!-- GIFT HUB TAB -->
-    <section id="tab-gifthub" class="hidden space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 md:p-6 space-y-4">
+    <!-- INVOICES TAB -->
+    <section id="tab-invoices" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-white">Gift Hub</h2>
-          <p class="text-xs md:text-sm text-slate-400">Client giveaways, promo tokens & gift allocations</p>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 uppercase">Invoices</h2>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sales invoices, payments &amp; balances</p>
         </div>
-
-        <form onsubmit="addGiftItem(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input type="text" id="g-recipient" required placeholder="Recipient / Client" class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-          <input type="text" id="g-item" required placeholder="Gift / Promo item (e.g. Lanyard / Jersey)" class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-          <input type="number" id="g-qty" min="1" value="1" required class="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-          <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl px-4 py-2.5 text-sm transition">
-            + Add Gift Entry
-          </button>
-        </form>
-
-        <div id="gifthub-list" class="space-y-2.5 pt-2"></div>
-      </div>
-    </section>
-  </main>
-
-  <!-- MOBILE BOTTOM NAV -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 flex items-center justify-around py-2 px-2">
-    <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-btn flex flex-col items-center gap-1 text-indigo-400 py-1 px-2">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Dashboard</span>
-    </button>
-
-    <button onclick="switchTab('orders')" id="mob-nav-orders" class="mob-btn flex flex-col items-center gap-1 text-slate-400 py-1 px-2">
-      <i data-lucide="clipboard-list" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Logbook</span>
-    </button>
-
-    <button onclick="openAddModal()" class="flex items-center justify-center w-12 h-12 -mt-6 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/40 active:scale-95 transition">
-      <i data-lucide="plus" class="w-6 h-6"></i>
-    </button>
-
-    <button onclick="switchTab('gifthub')" id="mob-nav-gifthub" class="mob-btn flex flex-col items-center gap-1 text-slate-400 py-1 px-2">
-      <i data-lucide="gift" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Gift Hub</span>
-    </button>
-  </nav>
-
-  <!-- ORDER / TEAM DETAILS MODAL -->
-  <div id="details-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-4 my-auto">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div>
-          <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Team & Order Breakdown</span>
-          <h3 id="det-client" class="text-lg sm:text-xl font-bold text-white">Client / Team Name</h3>
-        </div>
-        <button onclick="closeDetailsModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" onclick="openAddModal()" class="bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>New invoice</span>
         </button>
       </div>
 
-      <div class="space-y-3 text-xs sm:text-sm">
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div class="flex justify-between text-slate-400">
-            <span>Assigned Staff</span>
-            <span id="det-staff" class="font-semibold text-white">—</span>
+      <div class="flex items-center gap-6 border-b border-[#dcd5c7] text-xs font-bold">
+        <button type="button" id="inv-subtab-active" onclick="setInvoiceArchiveMode(false)" class="pb-2 border-b-2 border-[#1f5c52] text-slate-900">
+          Active (<span id="inv-count-active">0</span>)
+        </button>
+        <button type="button" id="inv-subtab-archive" onclick="setInvoiceArchiveMode(true)" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700">
+          Archive (<span id="inv-count-archive">0</span>)
+        </button>
+      </div>
+
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="text" id="inv-search" oninput="renderInvoiceTracker()" placeholder="Search invoice #, PO #, client or team..."
+            class="flex-1 min-w-[210px] bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
+          <select id="inv-client-filter" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All clients</option>
+          </select>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>FROM</span>
+            <input type="date" id="inv-from" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-800" />
           </div>
-          <div class="flex justify-between text-slate-400">
-            <span>Production Status</span>
-            <span id="det-status" class="font-semibold text-indigo-400">—</span>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>TO</span>
+            <input type="date" id="inv-to" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-800" />
           </div>
-          <div class="flex justify-between text-slate-400">
-            <span>Date Logged</span>
-            <span id="det-date" class="font-semibold text-slate-200">—</span>
+          <select id="inv-status-filter" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All statuses</option>
+            <option value="Paid">Paid</option>
+            <option value="Partial">Partial</option>
+            <option value="Unpaid">Unpaid</option>
+          </select>
+          <button type="button" onclick="clearInvoiceFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            Clear
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total</p>
+            <p id="inv-kpi-total" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">₱0.00</p>
+          </div>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid</p>
+            <p id="inv-kpi-paid" class="text-lg sm:text-xl font-bold text-emerald-700 mt-0.5">₱0.00</p>
+          </div>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending</p>
+            <p id="inv-kpi-pending" class="text-lg sm:text-xl font-bold text-rose-700 mt-0.5">₱0.00</p>
+          </div>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Invoices</p>
+            <p id="inv-kpi-count" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">0</p>
           </div>
         </div>
 
-        <!-- CLEAN FORMATTED ORDER / INVOICE DETAILS -->
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] font-semibold uppercase text-slate-400">Order / Invoice Details</span>
-            <div id="det-meta-chips" class="flex flex-wrap items-center gap-1.5"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[980px]">
+            <thead>
+              <tr class="bg-[#f2efe9] border-y border-[#e2dcd0] text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-3 rounded-tl-xl">Invoice #</th>
+                <th class="py-3 px-3">PO #</th>
+                <th class="py-3 px-3">Date</th>
+                <th class="py-3 px-3">Client</th>
+                <th class="py-3 px-3">Team</th>
+                <th class="py-3 px-3">POS / Platform</th>
+                <th class="py-3 px-3">Total</th>
+                <th class="py-3 px-3">Paid</th>
+                <th class="py-3 px-3">Balance</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3 text-right rounded-tr-xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="invoice-tracker-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- EXPENSES TAB -->
+    <section id="tab-expenses" class="hidden space-y-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 uppercase">Expenses</h2>
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Business &amp; operating expenses</p>
+      </div>
+
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <form id="expense-form" onsubmit="addExpenseEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <input type="hidden" id="exp-edit-id" value="" />
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Date</label>
+            <input type="date" id="exp-date" required class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
           </div>
-          <div id="det-items-list" class="space-y-1.5 text-xs text-slate-200"></div>
-          <div id="det-notes-box" class="hidden text-xs text-slate-400 pt-1.5 border-t border-slate-800/80"></div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Category</label>
+            <select id="exp-category" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+              <option value="Fabrics & Materials">Fabrics &amp; Materials</option>
+              <option value="Ink & Paper">Ink &amp; Paper</option>
+              <option value="Equipment & Maintenance">Equipment &amp; Maintenance</option>
+              <option value="Shipping & Courier">Shipping &amp; Courier</option>
+              <option value="Rent & Utilities">Rent &amp; Utilities</option>
+              <option value="Marketing & Ads">Marketing &amp; Ads</option>
+              <option value="Salaries & Wages">Salaries &amp; Wages</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Description *</label>
+            <input type="text" id="exp-desc" required placeholder="e.g. Sublimation ink / Drifit roll" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payee / Supplier</label>
+            <input type="text" id="exp-payee" placeholder="Optional" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Method</label>
+            <select id="exp-mop" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+              <option value="Cash">Cash</option>
+              <option value="GCash">GCash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Maya">Maya</option>
+              <option value="Credit Card">Credit Card</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Amount (₱) *</label>
+            <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Receipt / Reference #</label>
+            <input type="text" id="exp-ref" placeholder="Optional OR # / GCash ref" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-2 flex items-end gap-2">
+            <button type="submit" id="exp-submit-btn" class="flex-1 bg-[#1f5c52] hover:bg-[#17473f] text-white font-semibold py-2 px-4 rounded-xl text-xs transition">
+              Add expense
+            </button>
+            <button type="button" id="exp-cancel-edit" onclick="resetExpenseForm()" class="hidden px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="exp-filter-year" onchange="renderExpenses()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All years</option>
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+          </select>
+          <select id="exp-filter-month" onchange="renderExpenses()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All months</option>
+            <option value="0">January</option>
+            <option value="1">February</option>
+            <option value="2">March</option>
+            <option value="3">April</option>
+            <option value="4">May</option>
+            <option value="5">June</option>
+            <option value="6">July</option>
+            <option value="7">August</option>
+            <option value="8">September</option>
+            <option value="9">October</option>
+            <option value="10">November</option>
+            <option value="11">December</option>
+          </select>
+          <select id="exp-filter-cat" onchange="renderExpenses()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All categories</option>
+            <option value="Fabrics & Materials">Fabrics &amp; Materials</option>
+            <option value="Ink & Paper">Ink &amp; Paper</option>
+            <option value="Equipment & Maintenance">Equipment &amp; Maintenance</option>
+            <option value="Shipping & Courier">Shipping &amp; Courier</option>
+            <option value="Rent & Utilities">Rent &amp; Utilities</option>
+            <option value="Marketing & Ads">Marketing &amp; Ads</option>
+            <option value="Salaries & Wages">Salaries &amp; Wages</option>
+            <option value="Other">Other</option>
+          </select>
+          <input type="text" id="exp-search" oninput="renderExpenses()" placeholder="Search description or payee..."
+            class="flex-1 min-w-[200px] bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
         </div>
 
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <div class="flex justify-between text-slate-400">
-            <span>Total Amount</span>
-            <span id="det-total" class="font-bold text-white">₱0.00</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total expenses</p>
+            <p id="exp-kpi-total" class="text-xl font-bold text-slate-900 mt-0.5">₱0.00</p>
           </div>
-          <div class="flex justify-between text-slate-400">
-            <span>Paid / Collected</span>
-            <span id="det-paid" class="font-bold text-emerald-400">₱0.00</span>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Entries</p>
+            <p id="exp-kpi-count" class="text-xl font-bold text-slate-900 mt-0.5">0</p>
           </div>
-          <div class="flex justify-between text-slate-400 border-t border-slate-800 pt-2">
-            <span>Remaining Balance</span>
-            <span id="det-balance" class="font-bold text-amber-400">₱0.00</span>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Biggest category</p>
+            <p id="exp-kpi-topcat" class="text-base font-bold text-[#1f5c52] mt-1 truncate">—</p>
           </div>
         </div>
 
-        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 space-y-2">
-          <label class="block text-xs font-medium text-slate-400">Update Paid Amount (₱)</label>
-          <div class="flex items-center gap-2">
-            <input type="number" id="det-paid-input" min="0" step="0.01" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none" />
-            <button type="button" onclick="saveDetailPaidAmount()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition">
-              Update Paid
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[820px]">
+            <thead>
+              <tr class="bg-[#f2efe9] border-y border-[#e2dcd0] text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-3 rounded-tl-xl">Date</th>
+                <th class="py-3 px-3">Category</th>
+                <th class="py-3 px-3">Description</th>
+                <th class="py-3 px-3">Payee</th>
+                <th class="py-3 px-3">MOP</th>
+                <th class="py-3 px-3">Ref</th>
+                <th class="py-3 px-3">Amount</th>
+                <th class="py-3 px-3 text-right rounded-tr-xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS TAB -->
+    <section id="tab-clients" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 uppercase">Clients</h2>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Client directory, purchases &amp; balances</p>
+        </div>
+        <button type="button" onclick="openClientModal()" class="bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Add client</span>
+        </button>
+      </div>
+
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <input type="text" id="client-search" oninput="renderClients()" placeholder="Search name, contact, team, email or address..."
+            class="w-full sm:w-80 bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
+          <span class="text-xs font-semibold text-slate-500">Total clients: <strong id="client-total-count" class="text-slate-900">0</strong></span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[920px]">
+            <thead>
+              <tr class="bg-[#f2efe9] border-y border-[#e2dcd0] text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-3 rounded-tl-xl">ID</th>
+                <th class="py-3 px-3">Client / Team</th>
+                <th class="py-3 px-3">Address</th>
+                <th class="py-3 px-3">Contact</th>
+                <th class="py-3 px-3">Email</th>
+                <th class="py-3 px-3">TIN</th>
+                <th class="py-3 px-3 text-center">Orders</th>
+                <th class="py-3 px-3 text-right">Purchases</th>
+                <th class="py-3 px-3 text-right">Balance</th>
+                <th class="py-3 px-3 text-right rounded-tr-xl">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="clients-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- ATTENDANCE & PAYROLL TAB -->
+    <section id="tab-attendance" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Attendance &amp; Weekly Payroll</h2>
+          <p class="text-xs text-slate-500">Isang tap lang sa Time In / Time Out • Mon–Sat payroll compute</p>
+        </div>
+        <div class="bg-white border border-[#dcd5c7] rounded-xl px-4 py-2 text-right self-start sm:self-auto shadow-sm">
+          <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Live Time</p>
+          <p id="att-live-clock" class="text-sm font-bold text-[#1f5c52] font-mono">--:--:--</p>
+        </div>
+      </div>
+
+      <!-- ONE-TAP ATTENDANCE CARD -->
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-base text-slate-900">Quick Time In / Time Out</h3>
+          <span id="att-today-label" class="text-xs text-slate-500 font-medium"></span>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Quick Select Staff</span>
+          <div id="quick-staff-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Staff Name</label>
+            <input type="text" id="att-staff-name" list="staff-datalist" placeholder="Piliin o i-type pangalan..."
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
+            <datalist id="staff-datalist"></datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Role / Station</label>
+            <select id="att-role" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+              <option value="Layout Artist">Layout Artist</option>
+              <option value="Sublimation / Press">Sublimation / Press</option>
+              <option value="DTF / Cutter">DTF / Cutter</option>
+              <option value="Order / Admin">Order / Admin</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="att-status" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+              <option value="On Time">On Time</option>
+              <option value="Late">Late</option>
+              <option value="Half Day">Half Day</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Note (Optional)</label>
+            <input type="text" id="att-note" placeholder="e.g. Morning shift / OT"
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <button type="button" onclick="quickAttendanceAction('in')"
+            class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition text-sm">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>TIME IN NOW</span>
+          </button>
+
+          <button type="button" onclick="quickAttendanceAction('out')"
+            class="bg-[#1f5c52] hover:bg-[#17473f] active:scale-[0.99] text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition text-sm">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>TIME OUT NOW</span>
+          </button>
+
+          <button type="button" onclick="addStaffPreset()"
+            class="bg-[#f2efe9] hover:bg-[#e5dfd3] text-slate-700 font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-2 border border-slate-300 transition text-xs sm:text-sm">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Save Staff Name</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TODAY ATTENDANCE SUMMARY -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-3.5 shadow-sm">
+          <p class="text-[11px] text-slate-400 font-semibold">Present Today</p>
+          <p id="att-stat-present" class="text-xl font-bold text-emerald-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-3.5 shadow-sm">
+          <p class="text-[11px] text-slate-400 font-semibold">Timed Out</p>
+          <p id="att-stat-out" class="text-xl font-bold text-[#1f5c52] mt-1">0</p>
+        </div>
+        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-3.5 shadow-sm">
+          <p class="text-[11px] text-slate-400 font-semibold">Late / Half Day</p>
+          <p id="att-stat-late" class="text-xl font-bold text-amber-700 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-3.5 shadow-sm">
+          <p class="text-[11px] text-slate-400 font-semibold">Total Hours Today</p>
+          <p id="att-stat-hours" class="text-xl font-bold text-slate-900 mt-1">0.0h</p>
+        </div>
+      </div>
+
+      <!-- WEEKLY PAYROLL SUMMARY (MON–SAT) -->
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Weekly Attendance &amp; Payroll (Mon–Sat)</h3>
+            <p id="payroll-access-note" class="text-xs text-slate-500">
+              Awtomatikong binibilang ang araw at oras mula Lunes hanggang Sabado.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="payroll-week-start" onchange="renderWeeklyPayroll()"
+              class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-[#1f5c52] focus:outline-none" />
+            <button type="button" onclick="jumpToCurrentWeekMonday()"
+              class="bg-[#f2efe9] hover:bg-[#e5dfd3] text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold border border-slate-300">
+              This Week
             </button>
           </div>
         </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="bg-[#f2efe9] border-y border-[#e2dcd0] text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-2.5 px-3 rounded-tl-xl">Staff</th>
+                <th class="py-2.5 px-2 text-center">Mon</th>
+                <th class="py-2.5 px-2 text-center">Tue</th>
+                <th class="py-2.5 px-2 text-center">Wed</th>
+                <th class="py-2.5 px-2 text-center">Thu</th>
+                <th class="py-2.5 px-2 text-center">Fri</th>
+                <th class="py-2.5 px-2 text-center">Sat</th>
+                <th class="py-2.5 px-2 text-center">Days / Hrs</th>
+                <th class="py-2.5 px-3 text-right payroll-rate-col">Daily Rate (₱)</th>
+                <th class="py-2.5 px-3 text-right rounded-tr-xl payroll-rate-col">Est. Weekly Pay</th>
+              </tr>
+            </thead>
+            <tbody id="weekly-payroll-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 pt-2">
-        <button type="button" onclick="editCurrentDetailOrder()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-semibold text-white transition">
-          <i data-lucide="pencil" class="w-4 h-4"></i> Edit Order / Add Items
+      <!-- ATTENDANCE LOGS -->
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Attendance Logs</h3>
+            <p class="text-xs text-slate-500">I-filter ayon sa petsa o pangalan ng staff</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="date" id="att-filter-date" onchange="renderAttendance()"
+              class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:border-[#1f5c52] focus:outline-none" />
+            <button type="button" onclick="document.getElementById('att-filter-date').value=''; renderAttendance();"
+              class="bg-[#f2efe9] hover:bg-[#e5dfd3] text-slate-700 px-3 py-2 rounded-xl text-xs font-semibold">
+              All Dates
+            </button>
+            <input type="text" id="att-search" oninput="renderAttendance()" placeholder="Search staff..."
+              class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none w-36 sm:w-44" />
+          </div>
+        </div>
+
+        <div id="attendance-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY TAB -->
+    <section id="tab-activity" class="hidden space-y-5">
+      <div>
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 uppercase">Activity</h2>
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Every action, who did it and when</p>
+      </div>
+
+      <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+        <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-xl px-3.5 py-2.5 text-xs text-slate-500">
+          Activity entries are permanent log records of system actions across Logbook, Invoices, Expenses, Clients, and Attendance.
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input type="text" id="act-search" oninput="renderActivity()" placeholder="Search activity, invoice #, client or user..."
+            class="flex-1 min-w-[220px] bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-[#1f5c52] focus:outline-none" />
+          <select id="act-user-filter" onchange="renderActivity()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All users</option>
+          </select>
+          <select id="act-section-filter" onchange="renderActivity()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800">
+            <option value="ALL">All sections</option>
+            <option value="Logbook">Logbook</option>
+            <option value="Invoices">Invoices</option>
+            <option value="Expenses">Expenses</option>
+            <option value="Clients">Clients</option>
+            <option value="Attendance">Attendance</option>
+          </select>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>FROM</span>
+            <input type="date" id="act-from" onchange="renderActivity()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-800" />
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span>TO</span>
+            <input type="date" id="act-to" onchange="renderActivity()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-800" />
+          </div>
+          <button type="button" onclick="clearActivityFilters()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            Clear
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-xl">
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Entries</p>
+            <p id="act-kpi-entries" class="text-xl font-bold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Users</p>
+            <p id="act-kpi-users" class="text-xl font-bold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Today</p>
+            <p id="act-kpi-today" class="text-xl font-bold text-[#1f5c52] mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="bg-[#f2efe9] border-y border-[#e2dcd0] text-[11px] font-bold uppercase text-slate-600">
+                <th class="py-3 px-3 rounded-tl-xl">Date &amp; time</th>
+                <th class="py-3 px-3">User</th>
+                <th class="py-3 px-3">Activity</th>
+                <th class="py-3 px-3 text-right rounded-tr-xl">Section</th>
+              </tr>
+            </thead>
+            <tbody id="activity-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#ebe7df]/95 backdrop-blur-md border-t border-[#dcd5c7] flex items-center justify-around py-2 px-1">
+    <button onclick="switchTab('dashboard')" id="mob-nav-dashboard" class="mob-btn flex flex-col items-center gap-1 text-[#1f5c52] py-1 px-1.5">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <span class="text-[10px] font-semibold">Dash</span>
+    </button>
+
+    <button onclick="switchTab('invoices')" id="mob-nav-invoices" class="mob-btn flex flex-col items-center gap-1 text-slate-500 py-1 px-1.5">
+      <i data-lucide="file-text" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium">Invoices</span>
+    </button>
+
+    <button onclick="switchTab('clients')" id="mob-nav-clients" class="mob-btn flex flex-col items-center gap-1 text-slate-500 py-1 px-1.5">
+      <i data-lucide="users" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium">Clients</span>
+    </button>
+
+    <button onclick="switchTab('attendance')" id="mob-nav-attendance" class="mob-btn flex flex-col items-center gap-1 text-slate-500 py-1 px-1.5">
+      <i data-lucide="user-check" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium">Pay/Att</span>
+    </button>
+
+    <button onclick="switchTab('activity')" id="mob-nav-activity" class="mob-btn flex flex-col items-center gap-1 text-slate-500 py-1 px-1.5">
+      <i data-lucide="activity" class="w-4 h-4"></i>
+      <span class="text-[10px] font-medium">Activity</span>
+    </button>
+  </nav>
+
+  <!-- ADD / EDIT CLIENT MODAL -->
+  <div id="client-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 id="client-modal-title" class="text-lg font-bold text-slate-900">Add client</h3>
+        <button onclick="closeClientModal()" class="p-1.5 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-900">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="closeDetailsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-200">
-          Close
-        </button>
+      </div>
+      <form id="client-form" onsubmit="saveClientEntry(event)" class="space-y-3.5 text-xs sm:text-sm">
+        <input type="hidden" id="c-edit-id" value="" />
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Client / Business Name *</label>
+          <input type="text" id="c-name" required placeholder="e.g. Boss Marco / JRJ Garments"
+            class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Contact Person</label>
+            <input type="text" id="c-contact-person" placeholder="e.g. Marco Reyes"
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Contact No.</label>
+            <input type="text" id="c-phone" placeholder="e.g. 0917 123 4567"
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Address</label>
+          <input type="text" id="c-address" placeholder="e.g. Binangonan, Rizal"
+            class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Email</label>
+            <input type="email" id="c-email" placeholder="client@email.com"
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">TIN</label>
+            <input type="text" id="c-tin" placeholder="Optional TIN"
+              class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2 text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeClientModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#1f5c52] hover:bg-[#17473f] text-xs font-semibold text-white">
+            Save
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRINTABLE SALES INVOICE / DETAILS MODAL -->
+  <div id="details-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-[#faf9f6] border border-slate-200 w-full sm:max-w-3xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-4 sm:p-6 space-y-4 my-auto shadow-2xl">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div class="flex items-center gap-2.5">
+          <h3 id="det-modal-inv" class="text-base sm:text-lg font-bold text-slate-900">INV-2026-0001</h3>
+          <span id="det-modal-paybadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Partial</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="focusRecordPaymentInput()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            Record payment
+          </button>
+          <button type="button" onclick="editCurrentDetailOrder()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+            Edit
+          </button>
+          <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-[#1f5c52] hover:bg-[#17473f] text-xs font-semibold text-white">
+            Print (A4)
+          </button>
+          <button onclick="closeDetailsModal()" class="p-1.5 rounded-lg text-slate-500 hover:text-slate-900">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="printable-invoice-area" class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <h2 class="text-xl font-bold text-slate-900">BMI Apparel &amp; Print Hub</h2>
+            <p class="text-xs text-slate-500 mt-1">Binangonan, Rizal, Philippines</p>
+            <p class="text-xs text-slate-500">Sublimation • DTF Printing • Custom Sportswear</p>
+          </div>
+          <div class="sm:text-right space-y-1">
+            <div class="text-xl font-extrabold tracking-wide text-[#1f5c52]">SALES INVOICE</div>
+            <div class="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+              <span class="text-slate-400">Invoice #</span>
+              <span id="sheet-inv" class="font-bold text-slate-900">INV-2026-0001</span>
+              <span class="text-slate-400">PO #</span>
+              <span id="sheet-po" class="font-semibold text-slate-700">PO-2026-0001</span>
+              <span class="text-slate-400">Date</span>
+              <span id="sheet-date" class="font-semibold text-slate-700">—</span>
+              <span class="text-slate-400">POS / Platform</span>
+              <span id="sheet-platform" class="font-semibold text-slate-700">Walk-in</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Bill To</p>
+            <p id="det-client" class="text-sm font-bold text-slate-900">Client Name</p>
+            <p class="text-slate-600 mt-0.5">Team: <strong id="det-team" class="text-[#1f5c52]">—</strong></p>
+            <p id="det-notes-box" class="text-slate-500 mt-0.5">—</p>
+          </div>
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Production Details</p>
+            <p class="text-slate-600">Assigned Artist: <strong id="det-staff" class="text-slate-900">—</strong></p>
+            <p class="text-slate-600">Stage: <strong id="det-status" class="text-[#1f5c52]">—</strong></p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600">
+                <th class="py-2 px-3 rounded-l-lg">#</th>
+                <th class="py-2 px-3">Description</th>
+                <th class="py-2 px-3 text-right">Qty</th>
+                <th class="py-2 px-3 text-right">Unit Price</th>
+                <th class="py-2 px-3 text-right rounded-r-lg">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="det-items-list" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2 border-t border-slate-200 text-xs">
+          <div class="space-y-3" id="sheet-adjustments-col"></div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal</span>
+              <span id="sheet-subtotal" class="font-semibold text-slate-800">₱0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Discount</span>
+              <span id="sheet-discount" class="font-semibold text-slate-800">-₱0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Add-ons</span>
+              <span id="sheet-addons" class="font-semibold text-emerald-700">+₱0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Less: deductions</span>
+              <span id="sheet-deductions" class="font-semibold text-rose-700">-₱0.00</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold text-slate-900 border-t border-slate-200 pt-2">
+              <span>Total amount due</span>
+              <span id="det-total">₱0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>Payments received</span>
+              <span id="det-paid" class="font-bold text-emerald-700">₱0.00</span>
+            </div>
+            <div class="flex justify-between text-sm font-bold text-[#1f5c52] pt-1">
+              <span>Balance</span>
+              <span id="det-balance">₱0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <label class="text-xs font-semibold text-slate-600">Update Paid Amount (₱):</label>
+        <div class="flex items-center gap-2">
+          <input type="number" id="det-paid-input" min="0" step="0.01" class="w-40 bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          <button type="button" onclick="saveDetailPaidAmount()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition">
+            Save Payment
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- SALES INVOICE / ORDER LOGBOOK MODAL (CREATE & EDIT) -->
-  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5 my-auto">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+  <div id="add-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 w-full sm:max-w-3xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 space-y-5 my-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <span id="builder-eyebrow" class="text-[10px] font-bold uppercase tracking-widest text-indigo-400">Log the Order Details per Client</span>
-          <h3 id="builder-title" class="text-lg sm:text-xl font-bold text-white">Sales Invoice & Order Builder</h3>
+          <span id="builder-eyebrow" class="text-[10px] font-bold uppercase tracking-widest text-[#1f5c52]">Log the Order Details per Client &amp; Team</span>
+          <h3 id="builder-title" class="text-lg sm:text-xl font-bold text-slate-900">Sales Invoice &amp; Order Builder</h3>
         </div>
-        <button onclick="closeAddModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+        <button onclick="closeAddModal()" class="p-1.5 rounded-lg bg-slate-100 text-slate-500 hover:text-slate-900">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -434,24 +1078,30 @@
       <form id="order-form" onsubmit="saveOrder(event)" class="space-y-5">
         <input type="hidden" id="f-edit-id" value="" />
 
-        <!-- HEADER REF + DATE + CLIENT + POS PLATFORM -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-3.5">
           <div>
-            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Sales Invoice / PO</label>
-            <input type="text" id="f-invoice" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-indigo-400" />
-            <input type="text" id="f-po" readonly class="w-full bg-transparent text-[11px] text-slate-500 mt-1 px-1" />
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Invoice / PO</label>
+            <input type="text" id="f-invoice" readonly class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-[#1f5c52]" />
+            <input type="text" id="f-po" readonly class="w-full bg-transparent text-[11px] text-slate-400 mt-1 px-1" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Order Date</label>
-            <input type="date" id="f-date" required class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Order Date</label>
+            <input type="date" id="f-date" required class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Client / Team *</label>
-            <input type="text" id="f-client" required placeholder="e.g. Barangay Hoopsters" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Client Name *</label>
+            <input type="text" id="f-client" list="client-datalist" required placeholder="e.g. Boss Marco"
+              class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+            <datalist id="client-datalist"></datalist>
           </div>
           <div>
-            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">POS / Platform</label>
-            <select id="f-platform" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Team Name</label>
+            <input type="text" id="f-team" placeholder="e.g. Team Alpha / Eagles"
+              class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">POS / Platform</label>
+            <select id="f-platform" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none">
               <option value="Walk-in" selected>Walk-in</option>
               <option value="Direct / B2B">Direct / B2B</option>
               <option value="Shopee">Shopee</option>
@@ -463,19 +1113,18 @@
           </div>
         </div>
 
-        <!-- CLIENT CONTACT & STAFF / PRODUCTION STATUS -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Contact / Address / Notes</label>
-            <input type="text" id="f-contact" placeholder="e.g. 0917... / Binangonan" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Contact / Address / Notes</label>
+            <input type="text" id="f-contact" placeholder="e.g. 0917... / Binangonan" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Assigned Staff / Artist</label>
-            <input type="text" id="f-staff" placeholder="e.g. Dave" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Assigned Staff / Artist</label>
+            <input type="text" id="f-staff" placeholder="e.g. Dave" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Production Status</label>
-            <select id="f-status" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Production Status</label>
+            <select id="f-status" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none">
               <option value="Pending">Pending</option>
               <option value="Layout">Layout</option>
               <option value="Printing">Printing</option>
@@ -484,83 +1133,77 @@
           </div>
         </div>
 
-        <!-- MULTI-LINE ORDERS -->
-        <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-3">
+        <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Orders / Line Items</span>
-            <button type="button" onclick="addLineItemRow()" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300">+ Add item</button>
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Orders / Line Items</span>
+            <button type="button" onclick="addLineItemRow()" class="text-xs font-bold text-[#1f5c52] hover:underline">+ Add item</button>
           </div>
           <div id="line-items-container" class="space-y-2"></div>
         </div>
 
-        <!-- ADD-ONS, DEDUCTIONS & SUMMARY -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div class="space-y-3">
-            <!-- ADD-ONS -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-3.5 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300">Add-ons <span class="text-slate-500 font-normal">(delivery, rush fee)</span></span>
-                <button type="button" onclick="addChargeRow('addon')" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">+ Add charge</button>
+                <span class="text-xs font-bold text-slate-700">Add-ons <span class="text-slate-400 font-normal">(delivery, rush fee)</span></span>
+                <button type="button" onclick="addChargeRow('addon')" class="text-xs font-bold text-emerald-700 hover:underline">+ Add charge</button>
               </div>
               <div id="addons-container" class="space-y-1.5"></div>
             </div>
 
-            <!-- DEDUCTIONS -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+            <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-3.5 space-y-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300">Deductions <span class="text-slate-500 font-normal">(refunds, adjustments)</span></span>
-                <button type="button" onclick="addChargeRow('deduction')" class="text-xs font-semibold text-rose-400 hover:text-rose-300">+ Add deduction</button>
+                <span class="text-xs font-bold text-slate-700">Deductions <span class="text-slate-400 font-normal">(refunds, adjustments)</span></span>
+                <button type="button" onclick="addChargeRow('deduction')" class="text-xs font-bold text-rose-700 hover:underline">+ Add deduction</button>
               </div>
               <div id="deductions-container" class="space-y-1.5"></div>
             </div>
 
-            <!-- EXPENSE / COST -->
-            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Production / Item Expense (₱)</label>
-              <input type="number" id="f-cost" step="0.01" min="0" value="0" oninput="recalcInvoiceSummary()" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none" />
+            <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-3.5">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Order Production Cost (₱)</label>
+              <input type="number" id="f-cost" step="0.01" min="0" value="0" oninput="recalcInvoiceSummary()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
             </div>
           </div>
 
-          <!-- SUMMARY BOX -->
-          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
-            <div class="font-bold text-sm text-white border-b border-slate-800 pb-2">Summary</div>
-            <div class="flex justify-between text-slate-400">
+          <div class="bg-[#faf9f6] border border-[#dcd5c7] rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">Summary</div>
+            <div class="flex justify-between text-slate-500">
               <span>Subtotal</span>
-              <span id="sum-subtotal" class="font-semibold text-white">₱0.00</span>
+              <span id="sum-subtotal" class="font-bold text-slate-900">₱0.00</span>
             </div>
-            <div class="flex items-center justify-between text-slate-400 gap-2">
+            <div class="flex items-center justify-between text-slate-500 gap-2">
               <span>Discount (%)</span>
-              <input type="number" id="f-discount" min="0" max="100" step="0.5" value="0" oninput="recalcInvoiceSummary()" class="w-20 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-right text-white" />
+              <input type="number" id="f-discount" min="0" max="100" step="0.5" value="0" oninput="recalcInvoiceSummary()" class="w-20 bg-white border border-slate-300 rounded-lg px-2 py-1 text-right text-slate-900" />
             </div>
-            <div class="flex justify-between text-slate-400">
+            <div class="flex justify-between text-slate-500">
               <span>Add-ons</span>
-              <span id="sum-addons" class="font-semibold text-emerald-400">+₱0.00</span>
+              <span id="sum-addons" class="font-bold text-emerald-700">+₱0.00</span>
             </div>
-            <div class="flex justify-between text-slate-400">
+            <div class="flex justify-between text-slate-500">
               <span>Deductions</span>
-              <span id="sum-deductions" class="font-semibold text-rose-400">-₱0.00</span>
+              <span id="sum-deductions" class="font-bold text-rose-700">-₱0.00</span>
             </div>
-            <div class="flex justify-between text-sm font-bold text-white border-t border-slate-800 pt-2">
+            <div class="flex justify-between text-sm font-bold text-slate-900 border-t border-slate-200 pt-2">
               <span>Total</span>
-              <span id="sum-total" class="text-indigo-400">₱0.00</span>
+              <span id="sum-total" class="text-[#1f5c52]">₱0.00</span>
             </div>
-            <div class="flex items-center justify-between text-slate-300 gap-2 pt-1">
+            <div class="flex items-center justify-between text-slate-700 gap-2 pt-1">
               <span>Paid (₱)</span>
-              <input type="number" id="f-paid" min="0" step="0.01" value="0" oninput="recalcInvoiceSummary()" class="w-28 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1 text-right font-semibold text-emerald-400" />
+              <input type="number" id="f-paid" min="0" step="0.01" value="0" oninput="recalcInvoiceSummary()" class="w-28 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-right font-bold text-emerald-700" />
             </div>
             <div class="flex justify-between font-bold pt-1">
-              <span class="text-slate-400">Balance</span>
-              <span id="sum-balance" class="text-amber-400">₱0.00</span>
+              <span class="text-slate-500">Balance</span>
+              <span id="sum-balance" class="text-amber-700">₱0.00</span>
             </div>
             <div class="flex justify-between items-center pt-1">
-              <span class="text-slate-400">Payment Status</span>
-              <span id="sum-pay-status" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">Unpaid</span>
+              <span class="text-slate-500">Payment Status</span>
+              <span id="sum-pay-status" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Unpaid</span>
             </div>
           </div>
         </div>
 
-        <button type="submit" id="save-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl shadow-lg shadow-indigo-600/20 transition">
-          Save Invoice & Order
+        <button type="submit" id="save-btn" class="w-full bg-[#1f5c52] hover:bg-[#17473f] text-white font-semibold py-3 rounded-xl shadow-md transition">
+          Save Invoice &amp; Order
         </button>
       </form>
     </div>
@@ -570,24 +1213,103 @@
     const SUPABASE_URL = 'https://lgqnnbygrmrpajuzcikp.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_KHIavzwSE6HjAS6Vvvls-Q_SiOhVHC8';
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let db = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase init warning:', e);
+    }
+
     let allOrders = [];
     let filteredOrders = [];
     let chartInstance = null;
     let activeDetailId = null;
-    let giftItems = JSON.parse(localStorage.getItem('biztracker_gifts_v1') || '[]');
-    let orderMetaMap = JSON.parse(localStorage.getItem('biztracker_order_meta_v1') || '{}');
+    let invoiceArchiveMode = false;
+
+    let orderMetaMap = JSON.parse(localStorage.getItem('biztracker_order_meta_v2') || '{}');
+    let cachedOrders = JSON.parse(localStorage.getItem('biztracker_orders_cache_v2') || '[]');
+    let archivedInvoiceIds = JSON.parse(localStorage.getItem('biztracker_archived_invoices_v2') || '[]');
+
+    let expenseEntries = JSON.parse(localStorage.getItem('biztracker_expenses_v2') || '[]');
+    let attendanceLogs = JSON.parse(localStorage.getItem('biztracker_attendance_v2') || '[]');
+    let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v2') || '["Dave", "EJ"]');
+    let staffRatesMap = JSON.parse(localStorage.getItem('biztracker_staff_rates_v2') || '{"Dave": 650, "EJ": 600}');
+    let clientRecords = JSON.parse(localStorage.getItem('biztracker_clients_v2') || '[]');
+    let activityLogs = JSON.parse(localStorage.getItem('biztracker_activity_v2') || '[]');
 
     lucide.createIcons();
 
     window.addEventListener('DOMContentLoaded', () => {
       initAuthSession();
-      renderGifts();
+      initExpensesUI();
+      initAttendanceUI();
+      renderClients();
+      renderActivity();
       fetchOrders();
+      startLiveClock();
     });
 
+    function getCurrentSession() {
+      return JSON.parse(localStorage.getItem('biztracker_session_v2') || 'null') || {
+        email: 'Guest',
+        role: 'Owner • Admin'
+      };
+    }
+
+    function canViewPayrollRates() {
+      const sess = getCurrentSession();
+      const r = (sess.role || '').toLowerCase();
+      return r.includes('owner') || r.includes('admin');
+    }
+
+    function logActivity(actionText, sectionName = 'Logbook') {
+      const sess = getCurrentSession();
+      const userLabel = sess.role && sess.role.toLowerCase().includes('owner')
+        ? 'Owner'
+        : (sess.email && sess.email !== 'Guest' ? sess.email : (sess.role || 'Staff'));
+
+      const now = new Date();
+      const dateISO = getTodayISO();
+      const formattedDateTime = now.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      }) + ' • ' + now.toLocaleTimeString('en-PH', {
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+
+      activityLogs.unshift({
+        id: 'ACT-' + Date.now() + '-' + Math.floor(Math.random() * 100),
+        dateISO,
+        dateTimeLabel: formattedDateTime,
+        user: userLabel,
+        activity: actionText,
+        section: sectionName
+      });
+
+      localStorage.setItem('biztracker_activity_v2', JSON.stringify(activityLogs));
+      renderActivity();
+    }
+
+    function startLiveClock() {
+      const updateClock = () => {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const dateStr = now.toLocaleDateString('en-PH', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        const clockEl = document.getElementById('att-live-clock');
+        const todayEl = document.getElementById('att-today-label');
+        if (clockEl) clockEl.textContent = timeStr;
+        if (todayEl) todayEl.textContent = `${dateStr} • ${timeStr}`;
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
+    }
+
     function initAuthSession() {
-      const savedSession = JSON.parse(localStorage.getItem('biztracker_session_v1') || 'null');
+      const savedSession = JSON.parse(localStorage.getItem('biztracker_session_v2') || 'null');
       if (savedSession && savedSession.email) {
         applyUserSession(savedSession.email, savedSession.role);
       } else {
@@ -600,6 +1322,21 @@
       document.getElementById('signed-role-desk').textContent = role || 'Owner • Admin';
       document.getElementById('signed-user-mob').textContent = `${email} (${role || 'Owner'})`;
       document.getElementById('auth-gate').classList.add('hidden');
+      updatePayrollRoleVisibility();
+      renderWeeklyPayroll();
+    }
+
+    function updatePayrollRoleVisibility() {
+      const allowed = canViewPayrollRates();
+      document.querySelectorAll('.payroll-rate-col').forEach(el => {
+        el.classList.toggle('hidden', !allowed);
+      });
+      const noteEl = document.getElementById('payroll-access-note');
+      if (noteEl) {
+        noteEl.textContent = allowed
+          ? 'Owner/Admin view: Makikita ang pasok Mon–Sat, pwedeng i-edit ang daily rate at makita ang est. weekly pay.'
+          : 'Staff view: Makikita ang Monday–Saturday attendance logs; naka-hide ang rates at payroll compute.';
+      }
     }
 
     function handleSignIn(e) {
@@ -616,46 +1353,43 @@
       }
 
       errEl.classList.add('hidden');
-      localStorage.setItem('biztracker_session_v1', JSON.stringify({ email, role }));
+      localStorage.setItem('biztracker_session_v2', JSON.stringify({ email, role }));
       applyUserSession(email, role);
       showToast(`Signed in as ${email}`);
     }
 
-    function quickDemoSignIn() {
-      localStorage.setItem('biztracker_session_v1', JSON.stringify({
-        email: 'owner@bmi.local',
-        role: 'Owner • Admin'
-      }));
-      applyUserSession('owner@bmi.local', 'Owner • Admin');
-      showToast('Demo Owner signed in');
+    function quickDemoSignIn(role = 'Owner • Admin') {
+      const email = role.toLowerCase().includes('owner') ? 'owner@bmi.local' : 'staff@bmi.local';
+      localStorage.setItem('biztracker_session_v2', JSON.stringify({ email, role }));
+      applyUserSession(email, role);
+      showToast(`Demo signed in (${role})`);
     }
 
     function signOutApp() {
-      localStorage.removeItem('biztracker_session_v1');
+      localStorage.removeItem('biztracker_session_v2');
       document.getElementById('signed-user-desk').textContent = 'Not signed in';
       document.getElementById('signed-user-mob').textContent = 'Guest';
       document.getElementById('auth-gate').classList.remove('hidden');
     }
 
-    async function fetchOrders() {
-      const { data, error } = await db
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching:', error);
-        document.getElementById('conn-status').textContent = 'Error';
-        document.getElementById('conn-status').className = 'text-rose-400';
-        return;
+    function setConnectionBadge(mode) {
+      const desk = document.getElementById('conn-status');
+      if (!desk) return;
+      if (mode === 'online') {
+        desk.textContent = 'Connected';
+        desk.className = 'text-emerald-700';
+      } else {
+        desk.textContent = 'Local Mode';
+        desk.className = 'text-amber-600';
       }
+    }
 
-      document.getElementById('conn-status').textContent = 'Connected';
-      document.getElementById('conn-status').className = 'text-emerald-400';
-      allOrders = (data || []).map(row => {
+    function hydrateOrdersList(rawRows) {
+      allOrders = (rawRows || []).map(row => {
         const meta = orderMetaMap[row.id] || {};
         return {
           ...row,
+          team_name: row.team_name ?? meta.team_name ?? '',
           paid_amount: row.paid_amount ?? meta.paid_amount ?? row.amount,
           expense_amount: row.expense_amount ?? meta.expense_amount ?? 0,
           invoice_no: row.invoice_no ?? meta.invoice_no ?? '',
@@ -667,7 +1401,36 @@
           contact_info: meta.contact_info || ''
         };
       });
+      localStorage.setItem('biztracker_orders_cache_v2', JSON.stringify(allOrders));
       applyFiltersAndRender();
+      renderClients();
+    }
+
+    async function fetchOrders() {
+      if (!db) {
+        setConnectionBadge('local');
+        hydrateOrdersList(cachedOrders);
+        return;
+      }
+
+      try {
+        const { data, error } = await db
+          .from('orders')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          setConnectionBadge('local');
+          hydrateOrdersList(cachedOrders);
+          return;
+        }
+
+        setConnectionBadge('online');
+        hydrateOrdersList(data || []);
+      } catch (err) {
+        setConnectionBadge('local');
+        hydrateOrdersList(cachedOrders);
+      }
     }
 
     function parseLegacyDescription(descStr = '') {
@@ -735,6 +1498,9 @@
       updateKPIs();
       renderMonthlyChartAndCashFlow(yearVal);
       renderOrders();
+      renderInvoiceTracker();
+      renderExpenses();
+      renderClients();
     }
 
     function generateNextInvoiceNumber() {
@@ -746,15 +1512,24 @@
       };
     }
 
+    function refreshClientDatalist() {
+      const dl = document.getElementById('client-datalist');
+      if (!dl) return;
+      const names = new Set(clientRecords.map(c => c.name));
+      allOrders.forEach(o => { if (o.client_name) names.add(o.client_name); });
+      dl.innerHTML = Array.from(names).map(n => `<option value="${n}"></option>`).join('');
+    }
+
     function resetInvoiceBuilder(existingOrder = null) {
       document.getElementById('line-items-container').innerHTML = '';
       document.getElementById('addons-container').innerHTML = '';
       document.getElementById('deductions-container').innerHTML = '';
+      refreshClientDatalist();
 
       if (!existingOrder) {
         const { inv, po } = generateNextInvoiceNumber();
         document.getElementById('f-edit-id').value = '';
-        document.getElementById('builder-eyebrow').textContent = 'Log the Order Details per Client';
+        document.getElementById('builder-eyebrow').textContent = 'Log the Order Details per Client & Team';
         document.getElementById('builder-title').textContent = 'Sales Invoice & Order Builder';
         document.getElementById('save-btn').textContent = 'Save Invoice & Order';
 
@@ -762,6 +1537,7 @@
         document.getElementById('f-po').value = po;
         document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
         document.getElementById('f-client').value = '';
+        document.getElementById('f-team').value = '';
         document.getElementById('f-platform').value = 'Walk-in';
         document.getElementById('f-contact').value = '';
         document.getElementById('f-staff').value = '';
@@ -781,7 +1557,7 @@
       const poCode = invCode.replace(/^INV-/, 'PO-');
 
       document.getElementById('f-edit-id').value = existingOrder.id;
-      document.getElementById('builder-eyebrow').textContent = 'Update Existing Client Order / Add Items';
+      document.getElementById('builder-eyebrow').textContent = 'Update Existing Client / Team Order';
       document.getElementById('builder-title').textContent = `Edit Order • ${existingOrder.client_name || 'Client'}`;
       document.getElementById('save-btn').textContent = 'Update Invoice & Order';
 
@@ -792,6 +1568,7 @@
         ? dt.toISOString().split('T')[0]
         : new Date().toISOString().split('T')[0];
       document.getElementById('f-client').value = existingOrder.client_name || '';
+      document.getElementById('f-team').value = existingOrder.team_name || '';
 
       const platSelect = document.getElementById('f-platform');
       const platVal = existingOrder.platform || parsed.platform || 'Walk-in';
@@ -829,11 +1606,11 @@
       const row = document.createElement('div');
       row.className = 'line-item-row grid grid-cols-12 gap-2 items-center';
       row.innerHTML = `
-        <span class="col-span-1 text-[11px] font-bold text-slate-500">#${idx}</span>
-        <input type="text" placeholder="Item / description" value="${desc}" oninput="recalcInvoiceSummary()" class="li-desc col-span-5 sm:col-span-5 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-        <input type="number" min="1" step="1" value="${qty}" oninput="recalcInvoiceSummary()" class="li-qty col-span-2 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
-        <input type="number" min="0" step="0.01" value="${price}" oninput="recalcInvoiceSummary()" class="li-price col-span-3 sm:col-span-3 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
-        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="col-span-1 text-center text-slate-500 hover:text-rose-400 text-xs">✕</button>
+        <span class="col-span-1 text-[11px] font-bold text-slate-400">#${idx}</span>
+        <input type="text" placeholder="Item / description" value="${desc}" oninput="recalcInvoiceSummary()" class="li-desc col-span-5 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900" />
+        <input type="number" min="1" step="1" value="${qty}" oninput="recalcInvoiceSummary()" class="li-qty col-span-2 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-right" />
+        <input type="number" min="0" step="0.01" value="${price}" oninput="recalcInvoiceSummary()" class="li-price col-span-3 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-right" />
+        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="col-span-1 text-center text-slate-400 hover:text-rose-600 text-xs">✕</button>
       `;
       container.appendChild(row);
       recalcInvoiceSummary();
@@ -847,9 +1624,9 @@
       const row = document.createElement('div');
       row.className = 'flex items-center gap-2';
       row.innerHTML = `
-        <input type="text" placeholder="${type === 'addon' ? 'e.g. Delivery / Rush' : 'e.g. Refund / Promo'}" value="${label}" class="${lblCls} flex-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-        <input type="number" min="0" step="0.01" value="${amt}" oninput="recalcInvoiceSummary()" class="${cls} w-24 bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-white text-right" />
-        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="text-slate-500 hover:text-rose-400 text-xs px-1">✕</button>
+        <input type="text" placeholder="${type === 'addon' ? 'e.g. Delivery / Rush' : 'e.g. Refund / Promo'}" value="${label}" class="${lblCls} flex-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900" />
+        <input type="number" min="0" step="0.01" value="${amt}" oninput="recalcInvoiceSummary()" class="${cls} w-24 bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 text-right" />
+        <button type="button" onclick="this.parentElement.remove(); recalcInvoiceSummary();" class="text-slate-400 hover:text-rose-600 text-xs px-1">✕</button>
       `;
       container.appendChild(row);
       recalcInvoiceSummary();
@@ -929,11 +1706,30 @@
       const badge = document.getElementById('sum-pay-status');
       badge.textContent = t.payStatus;
       if (t.payStatus === 'Paid') {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
       } else if (t.payStatus === 'Partial') {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
       } else {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+      }
+    }
+
+    function autoRegisterClientIfMissing(clientName, contactInfo = '') {
+      const cleanName = (clientName || '').trim();
+      if (!cleanName) return;
+      const exists = clientRecords.some(c => (c.name || '').toLowerCase() === cleanName.toLowerCase());
+      if (!exists) {
+        const nextNum = String(clientRecords.length + 1).padStart(4, '0');
+        clientRecords.push({
+          id: 'CL-' + nextNum,
+          name: cleanName,
+          contactPerson: '',
+          phone: '',
+          address: contactInfo || '',
+          email: '',
+          tin: ''
+        });
+        localStorage.setItem('biztracker_clients_v2', JSON.stringify(clientRecords));
       }
     }
 
@@ -946,98 +1742,101 @@
       const editId = document.getElementById('f-edit-id').value.trim();
       const t = computeBuilderTotals();
       const invNo = document.getElementById('f-invoice').value.trim();
+      const clientName = document.getElementById('f-client').value.trim();
+      const teamName = document.getElementById('f-team').value.trim();
       const platform = document.getElementById('f-platform').value;
       const contact = document.getElementById('f-contact').value.trim();
       const costVal = parseFloat(document.getElementById('f-cost').value) || 0;
+      const orderDateInput = document.getElementById('f-date').value;
+      const createdAtIso = orderDateInput ? new Date(`${orderDateInput}T12:00:00`).toISOString() : new Date().toISOString();
+
+      autoRegisterClientIfMissing(clientName, contact);
 
       const itemsText = t.itemsSummary.length ? t.itemsSummary.join(', ') : 'Order Entry';
-      const combinedDesc = `[${invNo} • ${platform} • ${t.payStatus}] ${itemsText}${contact ? ' (' + contact + ')' : ''}`;
+      const teamTag = teamName ? ` • Team: ${teamName}` : '';
+      const combinedDesc = `[${invNo} • ${platform}${teamTag} • ${t.payStatus}] ${itemsText}${contact ? ' (' + contact + ')' : ''}`;
 
       const payload = {
-        client_name: document.getElementById('f-client').value.trim(),
+        client_name: clientName,
         item_desc: combinedDesc,
         amount: t.total,
         assigned_to: document.getElementById('f-staff').value.trim() || 'Unassigned',
-        status: document.getElementById('f-status').value
+        status: document.getElementById('f-status').value,
+        created_at: createdAtIso
+      };
+
+      const metaObj = {
+        team_name: teamName,
+        paid_amount: t.paid,
+        expense_amount: costVal,
+        invoice_no: invNo,
+        platform,
+        items_data: t.itemsData,
+        addons_data: t.addonsData,
+        deductions_data: t.deductionsData,
+        discount_pct: t.discountPct,
+        contact_info: contact
       };
 
       if (editId) {
-        const { data, error } = await db
-          .from('orders')
-          .update(payload)
-          .eq('id', editId)
-          .select();
-
+        let updatedRow = { id: editId, ...payload };
+        if (db && !String(editId).startsWith('local-')) {
+          try {
+            const { data, error } = await db.from('orders').update(payload).eq('id', editId).select();
+            if (!error && data && data[0]) updatedRow = data[0];
+          } catch (err) {}
+        }
         btn.disabled = false;
         btn.textContent = 'Update Invoice & Order';
 
-        if (error) {
-          alert('Update failed: ' + error.message);
-          return;
-        }
-
-        const updatedRow = (data && data[0]) ? data[0] : { id: editId, ...payload };
-        const metaObj = {
-          paid_amount: t.paid,
-          expense_amount: costVal,
-          invoice_no: invNo,
-          platform,
-          items_data: t.itemsData,
-          addons_data: t.addonsData,
-          deductions_data: t.deductionsData,
-          discount_pct: t.discountPct,
-          contact_info: contact
-        };
-        orderMetaMap[updatedRow.id] = metaObj;
-        localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
+        orderMetaMap[editId] = metaObj;
+        localStorage.setItem('biztracker_order_meta_v2', JSON.stringify(orderMetaMap));
 
         allOrders = allOrders.map(o => String(o.id) === String(editId)
           ? { ...o, ...updatedRow, ...metaObj }
           : o
         );
+        localStorage.setItem('biztracker_orders_cache_v2', JSON.stringify(allOrders));
         applyFiltersAndRender();
         closeAddModal();
         if (String(activeDetailId) === String(editId)) {
           openOrderDetails(editId);
         }
+        logActivity(`Updated ${invNo} for ${clientName}${teamName ? ' (' + teamName + ')' : ''} — ${formatPeso(t.total)}`, 'Logbook');
         showToast(`${invNo} updated!`);
         return;
       }
 
-      const { data, error } = await db.from('orders').insert([payload]).select();
+      let savedRow = { id: 'local-' + Date.now(), ...payload };
+      if (db) {
+        try {
+          const { data, error } = await db.from('orders').insert([payload]).select();
+          if (!error && data && data.length > 0) {
+            savedRow = data[0];
+            setConnectionBadge('online');
+          } else {
+            setConnectionBadge('local');
+          }
+        } catch (err) {
+          setConnectionBadge('local');
+        }
+      }
 
       btn.disabled = false;
       btn.textContent = 'Save Invoice & Order';
 
-      if (error) {
-        alert('Save failed: ' + error.message);
-        return;
-      }
+      orderMetaMap[savedRow.id] = metaObj;
+      localStorage.setItem('biztracker_order_meta_v2', JSON.stringify(orderMetaMap));
 
-      if (data && data.length > 0) {
-        const savedRow = data[0];
-        const metaObj = {
-          paid_amount: t.paid,
-          expense_amount: costVal,
-          invoice_no: invNo,
-          platform,
-          items_data: t.itemsData,
-          addons_data: t.addonsData,
-          deductions_data: t.deductionsData,
-          discount_pct: t.discountPct,
-          contact_info: contact
-        };
-        orderMetaMap[savedRow.id] = metaObj;
-        localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
-
-        allOrders.unshift({
-          ...savedRow,
-          ...metaObj
-        });
-        applyFiltersAndRender();
-      }
+      allOrders.unshift({
+        ...savedRow,
+        ...metaObj
+      });
+      localStorage.setItem('biztracker_orders_cache_v2', JSON.stringify(allOrders));
+      applyFiltersAndRender();
 
       closeAddModal();
+      logActivity(`Created ${invNo} for ${clientName}${teamName ? ' (' + teamName + ')' : ''} — ${formatPeso(t.total)}`, 'Logbook');
       showToast(`${invNo} saved!`);
     }
 
@@ -1049,60 +1848,83 @@
       const { total, paid } = getOrderAmounts(order);
       const balance = Math.max(0, total - paid);
       const parsed = parseLegacyDescription(order.item_desc || '');
-      const invCode = order.invoice_no || parsed.invoiceNo;
-      const platCode = order.platform || parsed.platform;
-      const payLabel = parsed.payStatus || (balance <= 0 && total > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid'));
-      const notesText = order.contact_info || parsed.notes || '';
+      const invCode = order.invoice_no || parsed.invoiceNo || 'INV-0001';
+      const poCode = invCode.replace(/^INV-/, 'PO-');
+      const platCode = order.platform || parsed.platform || 'Walk-in';
+      const payLabel = balance <= 0 && total > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
+      const notesText = order.contact_info || parsed.notes || '—';
 
       const dateStr = order.created_at
         ? new Date(order.created_at).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
         : '—';
 
-      document.getElementById('det-client').textContent = order.client_name || 'Unnamed Team';
+      document.getElementById('det-modal-inv').textContent = invCode;
+      const payBadgeEl = document.getElementById('det-modal-paybadge');
+      payBadgeEl.textContent = payLabel;
+      payBadgeEl.className = payLabel === 'Paid'
+        ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+        : (payLabel === 'Partial' ? 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800' : 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700');
+
+      document.getElementById('sheet-inv').textContent = invCode;
+      document.getElementById('sheet-po').textContent = poCode;
+      document.getElementById('sheet-date').textContent = dateStr;
+      document.getElementById('sheet-platform').textContent = platCode;
+
+      document.getElementById('det-client').textContent = order.client_name || 'Unnamed Client';
+      document.getElementById('det-team').textContent = order.team_name || 'General / N/A';
+      document.getElementById('det-notes-box').textContent = notesText;
       document.getElementById('det-staff').textContent = order.assigned_to || 'Unassigned';
       document.getElementById('det-status').textContent = order.status || 'Pending';
-      document.getElementById('det-date').textContent = dateStr;
-
-      const chipsEl = document.getElementById('det-meta-chips');
-      const chips = [];
-      if (invCode) chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${invCode}</span>`);
-      if (platCode) chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">${platCode}</span>`);
-      const payChipClass = payLabel === 'Paid'
-        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-        : (payLabel === 'Partial' ? 'bg-amber-500/15 text-amber-400 border-amber-500/30' : 'bg-rose-500/15 text-rose-400 border-rose-500/30');
-      chips.push(`<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${payChipClass}">${payLabel}</span>`);
-      chipsEl.innerHTML = chips.join('');
 
       const itemsListEl = document.getElementById('det-items-list');
       const lineRows = (Array.isArray(order.items_data) && order.items_data.length)
         ? order.items_data
-        : parsed.parsedItems;
+        : (parsed.parsedItems.length
+            ? parsed.parsedItems
+            : [{ desc: parsed.bodyText || order.item_desc || 'Order Item', qty: 1, price: total }]);
 
-      if (lineRows.length) {
-        itemsListEl.innerHTML = lineRows.map(it => {
-          const lineSum = (Number(it.qty || 1) * Number(it.price || 0));
-          return `
-            <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800/80 rounded-lg px-3 py-2">
-              <div class="min-w-0">
-                <div class="font-semibold text-white truncate">${it.desc || 'Item'}</div>
-                <div class="text-[11px] text-slate-400">${it.qty || 1} × ${formatPeso(it.price || 0)}</div>
-              </div>
-              <div class="font-bold text-slate-100 shrink-0">${formatPeso(lineSum)}</div>
-            </div>
-          `;
-        }).join('');
-      } else {
-        itemsListEl.innerHTML = `<div class="bg-slate-900/90 border border-slate-800/80 rounded-lg px-3 py-2 text-slate-200">${parsed.bodyText || order.item_desc || 'No details provided.'}</div>`;
-      }
+      let rawSub = 0;
+      itemsListEl.innerHTML = lineRows.map((it, i) => {
+        const q = Number(it.qty || 1);
+        const p = Number(it.price || 0);
+        const lineSum = q * p;
+        rawSub += lineSum;
+        return `
+          <tr>
+            <td class="py-2.5 px-3 text-slate-500">${i + 1}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-900">${it.desc || 'Item'}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${q}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${formatPeso(p)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-900">${formatPeso(lineSum)}</td>
+          </tr>
+        `;
+      }).join('');
 
-      const notesBox = document.getElementById('det-notes-box');
-      if (notesText) {
-        notesBox.textContent = `Notes / Location: ${notesText}`;
-        notesBox.classList.remove('hidden');
-      } else {
-        notesBox.textContent = '';
-        notesBox.classList.add('hidden');
+      const discPct = Number(order.discount_pct || 0);
+      const discAmt = rawSub * (discPct / 100);
+      const addonsList = Array.isArray(order.addons_data) ? order.addons_data : [];
+      const dedList = Array.isArray(order.deductions_data) ? order.deductions_data : [];
+      const addonsSum = addonsList.reduce((s, a) => s + Number(a.amt || 0), 0);
+      const dedSum = dedList.reduce((s, d) => s + Number(d.amt || 0), 0);
+
+      const adjCol = document.getElementById('sheet-adjustments-col');
+      let adjHtml = '';
+      if (addonsList.length) {
+        adjHtml += `<div><p class="font-bold text-slate-700 mb-1">Add-ons</p>` +
+          addonsList.map(a => `<div class="flex justify-between text-slate-600"><span>${a.label || 'Add-on'}</span><span>${formatPeso(a.amt || 0)}</span></div>`).join('') +
+          `</div>`;
       }
+      if (dedList.length) {
+        adjHtml += `<div><p class="font-bold text-slate-700 mb-1">Deductions</p>` +
+          dedList.map(d => `<div class="flex justify-between text-slate-600"><span>${d.label || 'Deduction'}</span><span>-${formatPeso(d.amt || 0)}</span></div>`).join('') +
+          `</div>`;
+      }
+      adjCol.innerHTML = adjHtml || `<p class="text-slate-400 italic">Thank you for your business with BMI!</p>`;
+
+      document.getElementById('sheet-subtotal').textContent = formatPeso(rawSub || total);
+      document.getElementById('sheet-discount').textContent = `-${formatPeso(discAmt)}`;
+      document.getElementById('sheet-addons').textContent = `+${formatPeso(addonsSum)}`;
+      document.getElementById('sheet-deductions').textContent = `-${formatPeso(dedSum)}`;
 
       document.getElementById('det-total').textContent = formatPeso(total);
       document.getElementById('det-paid').textContent = formatPeso(paid);
@@ -1110,6 +1932,14 @@
       document.getElementById('det-paid-input').value = paid;
 
       document.getElementById('details-modal').classList.remove('hidden');
+    }
+
+    function focusRecordPaymentInput() {
+      const inp = document.getElementById('det-paid-input');
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
     }
 
     function closeDetailsModal() {
@@ -1126,6 +1956,38 @@
       document.getElementById('add-modal').classList.remove('hidden');
     }
 
+    function editOrderById(event, id) {
+      if (event) event.stopPropagation();
+      const order = allOrders.find(o => String(o.id) === String(id));
+      if (!order) return;
+      resetInvoiceBuilder(order);
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function printOrderById(event, id) {
+      if (event) event.stopPropagation();
+      openOrderDetails(id);
+      setTimeout(() => window.print(), 200);
+    }
+
+    async function deleteOrArchiveOrder(event, id) {
+      if (event) event.stopPropagation();
+      const target = allOrders.find(o => String(o.id) === String(id));
+      const invCode = target?.invoice_no || 'Invoice';
+      const idx = archivedInvoiceIds.indexOf(String(id));
+      if (idx === -1) {
+        archivedInvoiceIds.push(String(id));
+        logActivity(`Archived ${invCode} (${target?.client_name || 'Client'})`, 'Invoices');
+        showToast('Invoice moved to Archive');
+      } else {
+        archivedInvoiceIds.splice(idx, 1);
+        logActivity(`Restored ${invCode} (${target?.client_name || 'Client'})`, 'Invoices');
+        showToast('Invoice restored');
+      }
+      localStorage.setItem('biztracker_archived_invoices_v2', JSON.stringify(archivedInvoiceIds));
+      renderInvoiceTracker();
+    }
+
     function saveDetailPaidAmount() {
       if (activeDetailId === null) return;
       const newPaid = Math.max(0, parseFloat(document.getElementById('det-paid-input').value) || 0);
@@ -1138,10 +2000,12 @@
         paid_amount: newPaid,
         expense_amount: item.expense_amount ?? 0
       };
-      localStorage.setItem('biztracker_order_meta_v1', JSON.stringify(orderMetaMap));
+      localStorage.setItem('biztracker_order_meta_v2', JSON.stringify(orderMetaMap));
+      localStorage.setItem('biztracker_orders_cache_v2', JSON.stringify(allOrders));
 
       applyFiltersAndRender();
       openOrderDetails(item.id);
+      logActivity(`Recorded payment ${formatPeso(newPaid)} for ${item.invoice_no || 'Invoice'} (${item.client_name})`, 'Invoices');
       showToast('Paid amount updated');
     }
 
@@ -1152,15 +2016,18 @@
 
       const item = allOrders.find(o => String(o.id) === String(id));
       if (item) item.status = nextStatus;
+      localStorage.setItem('biztracker_orders_cache_v2', JSON.stringify(allOrders));
       applyFiltersAndRender();
 
-      const { error } = await db.from('orders').update({ status: nextStatus }).eq('id', id);
-      if (error) {
-        alert('Update failed: ' + error.message);
-        fetchOrders();
-      } else {
-        showToast(`Status → ${nextStatus}`);
+      if (db && !String(id).startsWith('local-')) {
+        try {
+          await db.from('orders').update({ status: nextStatus }).eq('id', id);
+        } catch (err) {}
       }
+      if (item) {
+        logActivity(`Changed status of ${item.invoice_no || item.client_name} to ${nextStatus}`, 'Logbook');
+      }
+      showToast(`Status → ${nextStatus}`);
     }
 
     function formatPeso(num) {
@@ -1170,11 +2037,25 @@
       });
     }
 
+    function getFilteredShopExpenses(yearVal, monthVal) {
+      return expenseEntries.filter(ex => {
+        if (!ex.date) return true;
+        const d = new Date(`${ex.date}T12:00:00`);
+        if (isNaN(d.getTime())) return true;
+        const matchY = yearVal === 'ALL' || String(d.getFullYear()) === yearVal;
+        const matchM = monthVal === 'ALL' || String(d.getMonth()) === monthVal;
+        return matchY && matchM;
+      });
+    }
+
     function updateKPIs() {
+      const yearVal = document.getElementById('filter-year')?.value || 'ALL';
+      const monthVal = document.getElementById('filter-month')?.value || 'ALL';
+
       let totalSales = 0;
       let totalCollected = 0;
       let totalReceivables = 0;
-      let totalExpenses = 0;
+      let orderExpenses = 0;
       let unpaidCount = 0;
 
       filteredOrders.forEach(o => {
@@ -1183,12 +2064,16 @@
         totalSales += total;
         totalCollected += paid;
         totalReceivables += bal;
-        totalExpenses += expense;
+        orderExpenses += expense;
         if (bal > 0) unpaidCount++;
       });
 
-      const grossProfit = totalSales - totalExpenses;
-      const netIncome = grossProfit;
+      const shopExpensesList = getFilteredShopExpenses(yearVal, monthVal);
+      const shopExpensesSum = shopExpensesList.reduce((acc, item) => acc + Number(item.amount || 0), 0);
+      const combinedExpenses = orderExpenses + shopExpensesSum;
+
+      const grossProfit = totalSales - orderExpenses;
+      const netIncome = totalSales - combinedExpenses;
       const marginPct = totalSales > 0 ? Math.round((grossProfit / totalSales) * 100) : 0;
 
       document.getElementById('kpi-sales').textContent = formatPeso(totalSales);
@@ -1198,7 +2083,7 @@
       document.getElementById('kpi-unpaid-sub').textContent = `${unpaidCount} unpaid`;
       document.getElementById('kpi-gross').textContent = formatPeso(grossProfit);
       document.getElementById('kpi-margin-sub').textContent = `${marginPct}% margin`;
-      document.getElementById('kpi-expenses').textContent = formatPeso(totalExpenses);
+      document.getElementById('kpi-expenses').textContent = formatPeso(combinedExpenses);
       document.getElementById('kpi-net').textContent = formatPeso(netIncome);
     }
 
@@ -1219,14 +2104,25 @@
         const { total, paid, expense } = getOrderAmounts(o);
         salesByMonth[m] += total;
         expByMonth[m] += expense;
-        netByMonth[m] += (total - expense);
         cashByMonth[m] += paid;
       });
+
+      expenseEntries.forEach(ex => {
+        if (!ex.date) return;
+        const d = new Date(`${ex.date}T12:00:00`);
+        if (isNaN(d.getTime())) return;
+        if (yearVal !== 'ALL' && String(d.getFullYear()) !== yearVal) return;
+        expByMonth[d.getMonth()] += Number(ex.amount || 0);
+      });
+
+      for (let i = 0; i < 12; i++) {
+        netByMonth[i] = salesByMonth[i] - expByMonth[i];
+      }
 
       const tbody = document.getElementById('cashflow-tbody');
       tbody.innerHTML = `
         <tr>
-          <td class="py-2.5 pr-3 text-slate-300">Income</td>
+          <td class="py-2.5 px-3 text-slate-700 font-bold">Income</td>
           ${cashByMonth.map(val => `<td class="py-2.5 px-2 whitespace-nowrap">₱${Math.round(val).toLocaleString()}</td>`).join('')}
         </tr>
       `;
@@ -1246,22 +2142,22 @@
               type: 'bar',
               label: 'Sales',
               data: salesByMonth,
-              backgroundColor: 'rgba(99, 102, 241, 0.75)',
+              backgroundColor: 'rgba(31, 92, 82, 0.85)',
               borderRadius: 6
             },
             {
               type: 'bar',
               label: 'Net Income',
               data: netByMonth,
-              backgroundColor: 'rgba(52, 211, 153, 0.75)',
+              backgroundColor: 'rgba(5, 150, 105, 0.75)',
               borderRadius: 6
             },
             {
               type: 'line',
               label: 'Expenses',
               data: expByMonth,
-              borderColor: '#fb7185',
-              backgroundColor: '#fb7185',
+              borderColor: '#d97706',
+              backgroundColor: '#d97706',
               tension: 0.3,
               borderWidth: 2,
               pointRadius: 3
@@ -1276,13 +2172,13 @@
           },
           scales: {
             x: {
-              grid: { color: 'rgba(148, 163, 184, 0.08)' },
-              ticks: { color: '#94a3b8' }
+              grid: { color: 'rgba(100, 116, 139, 0.12)' },
+              ticks: { color: '#475569' }
             },
             y: {
-              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              grid: { color: 'rgba(100, 116, 139, 0.12)' },
               ticks: {
-                color: '#94a3b8',
+                color: '#475569',
                 callback: v => '₱' + Number(v).toLocaleString()
               }
             }
@@ -1293,10 +2189,10 @@
 
     function getStatusBadge(status) {
       const styles = {
-        'Pending': 'bg-slate-800 text-slate-300 border-slate-700',
-        'Layout': 'bg-sky-500/15 text-sky-400 border-sky-500/30',
-        'Printing': 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-        'Completed': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        'Pending': 'bg-slate-100 text-slate-700 border-slate-300',
+        'Layout': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Printing': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200'
       };
       return styles[status] || styles['Pending'];
     }
@@ -1305,6 +2201,7 @@
       const query = (document.getElementById('search-input')?.value || '').toLowerCase();
       const filtered = filteredOrders.filter(o =>
         (o.client_name || '').toLowerCase().includes(query) ||
+        (o.team_name || '').toLowerCase().includes(query) ||
         (o.item_desc || '').toLowerCase().includes(query) ||
         (o.assigned_to || '').toLowerCase().includes(query)
       );
@@ -1313,21 +2210,22 @@
       recentEl.innerHTML = filteredOrders.slice(0, 5).map(o => {
         const parsed = parseLegacyDescription(o.item_desc || '');
         const cleanSummary = parsed.bodyText || o.item_desc || '';
+        const teamText = o.team_name ? ` • <span class="font-semibold text-[#1f5c52]">${o.team_name}</span>` : '';
         return `
-          <div onclick="openOrderDetails('${o.id}')" class="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/50 cursor-pointer transition">
+          <div onclick="openOrderDetails('${o.id}')" class="flex items-center justify-between p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] hover:border-[#1f5c52] cursor-pointer transition">
             <div class="min-w-0 pr-3">
-              <p class="font-semibold text-sm text-white truncate">${o.client_name}</p>
-              <p class="text-xs text-slate-400 truncate">${cleanSummary} • <span class="text-indigo-400">${o.assigned_to}</span></p>
+              <p class="font-bold text-sm text-slate-900 truncate">${o.client_name}${teamText}</p>
+              <p class="text-xs text-slate-500 truncate">${cleanSummary} • <span class="font-medium text-slate-700">${o.assigned_to}</span></p>
             </div>
             <div class="text-right shrink-0">
-              <p class="font-bold text-sm text-white">₱${Number(o.amount).toLocaleString()}</p>
-              <button onclick="cycleStatus(event, '${o.id}', '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-medium rounded-full border ${getStatusBadge(o.status)}">
+              <p class="font-bold text-sm text-slate-900">₱${Number(o.amount).toLocaleString()}</p>
+              <button onclick="cycleStatus(event, '${o.id}', '${o.status}')" class="mt-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${getStatusBadge(o.status)}">
                 ${o.status}
               </button>
             </div>
           </div>
         `;
-      }).join('') || '<p class="text-sm text-slate-500">No entries in selected period. Tap + to add.</p>';
+      }).join('') || '<p class="text-sm text-slate-400">No entries in selected period. Click + New Invoice to add.</p>';
 
       const container = document.getElementById('orders-container');
       container.innerHTML = filtered.map(o => {
@@ -1339,93 +2237,939 @@
         const cleanLine = parsed.bodyText || o.item_desc || '';
 
         return `
-          <div onclick="openOrderDetails('${o.id}')" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition">
+          <div onclick="openOrderDetails('${o.id}')" class="bg-white border border-[#dcd5c7] hover:border-[#1f5c52] p-4 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer transition">
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-base text-white">${o.client_name}</span>
-                ${invBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">${invBadge}</span>` : ''}
-                ${platBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${platBadge}</span>` : ''}
-                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${o.assigned_to}</span>
+                <span class="font-bold text-base text-slate-900">${o.client_name}</span>
+                ${o.team_name ? `<span class="text-[11px] px-2.5 py-0.5 rounded-md font-bold bg-[#d6e4df] text-[#15443c]">Team: ${o.team_name}</span>` : ''}
+                ${invBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md font-semibold bg-slate-100 text-[#1f5c52]">${invBadge}</span>` : ''}
+                ${platBadge ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${platBadge}</span>` : ''}
+                <span class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${o.assigned_to}</span>
                 ${bal > 0
-                  ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">Bal: ${formatPeso(bal)}</span>`
-                  : `<span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">Settled</span>`
+                  ? `<span class="text-[11px] px-2 py-0.5 rounded-md font-semibold bg-amber-100 text-amber-800">Bal: ${formatPeso(bal)}</span>`
+                  : `<span class="text-[11px] px-2 py-0.5 rounded-md font-semibold bg-emerald-100 text-emerald-800">Settled</span>`
                 }
               </div>
-              <p class="text-xs sm:text-sm text-slate-400 break-words">${cleanLine}</p>
+              <p class="text-xs sm:text-sm text-slate-500 break-words">${cleanLine}</p>
             </div>
-            <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800 shrink-0">
-              <span class="font-bold text-base text-white">${formatPeso(total)}</span>
+            <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 shrink-0">
+              <span class="font-bold text-base text-slate-900">${formatPeso(total)}</span>
               <button onclick="cycleStatus(event, '${o.id}', '${o.status}')" class="px-3 py-1.5 text-xs font-semibold rounded-full border ${getStatusBadge(o.status)} active:scale-95 transition">
                 ${o.status} ↻
               </button>
             </div>
           </div>
         `;
-      }).join('') || '<p class="text-sm text-slate-500">No matching orders found.</p>';
+      }).join('') || '<p class="text-sm text-slate-400">No matching orders found.</p>';
     }
 
-    function addGiftItem(e) {
-      e.preventDefault();
-      const recipient = document.getElementById('g-recipient').value.trim();
-      const item = document.getElementById('g-item').value.trim();
-      const qty = parseInt(document.getElementById('g-qty').value, 10) || 1;
-      if (!recipient || !item) return;
+    function setInvoiceArchiveMode(isArchived) {
+      invoiceArchiveMode = isArchived;
+      const activeBtn = document.getElementById('inv-subtab-active');
+      const archBtn = document.getElementById('inv-subtab-archive');
+      if (isArchived) {
+        activeBtn.className = 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700';
+        archBtn.className = 'pb-2 border-b-2 border-[#1f5c52] text-slate-900';
+      } else {
+        activeBtn.className = 'pb-2 border-b-2 border-[#1f5c52] text-slate-900';
+        archBtn.className = 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700';
+      }
+      renderInvoiceTracker();
+    }
 
-      giftItems.unshift({
-        id: Date.now(),
-        recipient,
-        item,
-        qty,
-        claimed: false
+    function clearInvoiceFilters() {
+      document.getElementById('inv-search').value = '';
+      document.getElementById('inv-client-filter').value = 'ALL';
+      document.getElementById('inv-from').value = '';
+      document.getElementById('inv-to').value = '';
+      document.getElementById('inv-status-filter').value = 'ALL';
+      renderInvoiceTracker();
+    }
+
+    function syncInvoiceClientDropdown() {
+      const sel = document.getElementById('inv-client-filter');
+      if (!sel) return;
+      const prev = sel.value || 'ALL';
+      const clients = Array.from(new Set(allOrders.map(o => (o.client_name || '').trim()).filter(Boolean)));
+      sel.innerHTML = `<option value="ALL">All clients</option>` +
+        clients.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (clients.includes(prev)) sel.value = prev;
+    }
+
+    function renderInvoiceTracker() {
+      syncInvoiceClientDropdown();
+      const activeList = allOrders.filter(o => !archivedInvoiceIds.includes(String(o.id)));
+      const archiveList = allOrders.filter(o => archivedInvoiceIds.includes(String(o.id)));
+
+      const cAct = document.getElementById('inv-count-active');
+      const cArc = document.getElementById('inv-count-archive');
+      if (cAct) cAct.textContent = activeList.length;
+      if (cArc) cArc.textContent = archiveList.length;
+
+      const basePool = invoiceArchiveMode ? archiveList : activeList;
+      const q = (document.getElementById('inv-search')?.value || '').toLowerCase().trim();
+      const clientSel = document.getElementById('inv-client-filter')?.value || 'ALL';
+      const fromVal = document.getElementById('inv-from')?.value || '';
+      const toVal = document.getElementById('inv-to')?.value || '';
+      const statusFilter = document.getElementById('inv-status-filter')?.value || 'ALL';
+
+      const rows = basePool.filter(o => {
+        const parsed = parseLegacyDescription(o.item_desc || '');
+        const invNo = (o.invoice_no || parsed.invoiceNo || '').toLowerCase();
+        const poNo = invNo.replace(/^inv-/, 'po-');
+        const client = (o.client_name || '').toLowerCase();
+        const team = (o.team_name || '').toLowerCase();
+
+        const { total, paid } = getOrderAmounts(o);
+        const bal = Math.max(0, total - paid);
+        const payStat = (bal <= 0 && total > 0) ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
+
+        if (clientSel !== 'ALL' && (o.client_name || '') !== clientSel) return false;
+        if (q && !invNo.includes(q) && !poNo.includes(q) && !client.includes(q) && !team.includes(q)) return false;
+        if (statusFilter !== 'ALL' && payStat !== statusFilter) return false;
+
+        if (o.created_at) {
+          const dIso = new Date(o.created_at).toISOString().split('T')[0];
+          if (fromVal && dIso < fromVal) return false;
+          if (toVal && dIso > toVal) return false;
+        }
+        return true;
       });
-      localStorage.setItem('biztracker_gifts_v1', JSON.stringify(giftItems));
-      e.target.reset();
-      document.getElementById('g-qty').value = 1;
-      renderGifts();
-      showToast('Gift entry added');
-    }
 
-    function toggleGiftClaim(id) {
-      giftItems = giftItems.map(g => g.id === id ? { ...g, claimed: !g.claimed } : g);
-      localStorage.setItem('biztracker_gifts_v1', JSON.stringify(giftItems));
-      renderGifts();
-    }
+      let sumTotal = 0;
+      let sumPaid = 0;
+      let sumPending = 0;
+      rows.forEach(o => {
+        const { total, paid } = getOrderAmounts(o);
+        sumTotal += total;
+        sumPaid += paid;
+        sumPending += Math.max(0, total - paid);
+      });
 
-    function renderGifts() {
-      const el = document.getElementById('gifthub-list');
-      if (!el) return;
-      if (!giftItems.length) {
-        el.innerHTML = '<p class="text-sm text-slate-500">Wala pang gift entry. Mag-add sa taas para sa promo o client giveaways.</p>';
+      document.getElementById('inv-kpi-total').textContent = formatPeso(sumTotal);
+      document.getElementById('inv-kpi-paid').textContent = formatPeso(sumPaid);
+      document.getElementById('inv-kpi-pending').textContent = formatPeso(sumPending);
+      document.getElementById('inv-kpi-count').textContent = rows.length;
+
+      const tbody = document.getElementById('invoice-tracker-tbody');
+      if (!tbody) return;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No invoices match the current filter.</td></tr>`;
         return;
       }
-      el.innerHTML = giftItems.map(g => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800">
-          <div>
-            <p class="text-sm font-semibold text-white">${g.recipient} <span class="text-xs text-indigo-400">×${g.qty}</span></p>
-            <p class="text-xs text-slate-400">${g.item}</p>
+
+      tbody.innerHTML = rows.map(o => {
+        const parsed = parseLegacyDescription(o.item_desc || '');
+        const invNo = o.invoice_no || parsed.invoiceNo || 'INV-0001';
+        const poNo = invNo.replace(/^INV-/, 'PO-');
+        const plat = o.platform || parsed.platform || 'Walk-in';
+        const { total, paid } = getOrderAmounts(o);
+        const bal = Math.max(0, total - paid);
+        const payStat = (bal <= 0 && total > 0) ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
+
+        const dateStr = o.created_at
+          ? new Date(o.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—';
+
+        const statusPill = payStat === 'Paid'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (payStat === 'Partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700');
+
+        return `
+          <tr onclick="openOrderDetails('${o.id}')" class="hover:bg-[#faf9f6] cursor-pointer transition">
+            <td class="py-3 px-3 font-bold text-[#1f5c52] whitespace-nowrap">${invNo}</td>
+            <td class="py-3 px-3 text-slate-500 whitespace-nowrap">${poNo}</td>
+            <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${dateStr}</td>
+            <td class="py-3 px-3 font-semibold text-slate-900">${o.client_name || 'Client'}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              ${o.team_name
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d6e4df] text-[#15443c]">${o.team_name}</span>`
+                : `<span class="text-slate-400 text-xs">—</span>`
+              }
+            </td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#f2efe9] text-slate-700">${plat}</span></td>
+            <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${formatPeso(total)}</td>
+            <td class="py-3 px-3 font-semibold text-emerald-700 whitespace-nowrap">${formatPeso(paid)}</td>
+            <td class="py-3 px-3 font-semibold text-rose-700 whitespace-nowrap">${formatPeso(bal)}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${statusPill}">${payStat}</span></td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="printOrderById(event, '${o.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Print</button>
+                <button type="button" onclick="editOrderById(event, '${o.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>
+                <button type="button" onclick="deleteOrArchiveOrder(event, '${o.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">
+                  ${invoiceArchiveMode ? 'Restore' : 'Archive'}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function initExpensesUI() {
+      const dateEl = document.getElementById('exp-date');
+      if (dateEl && !dateEl.value) {
+        dateEl.value = getTodayISO();
+      }
+      renderExpenses();
+    }
+
+    function resetExpenseForm() {
+      document.getElementById('exp-edit-id').value = '';
+      document.getElementById('exp-date').value = getTodayISO();
+      document.getElementById('exp-category').value = 'Fabrics & Materials';
+      document.getElementById('exp-desc').value = '';
+      document.getElementById('exp-payee').value = '';
+      document.getElementById('exp-mop').value = 'Cash';
+      document.getElementById('exp-ref').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('exp-submit-btn').textContent = 'Add expense';
+      document.getElementById('exp-cancel-edit').classList.add('hidden');
+    }
+
+    function addExpenseEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('exp-edit-id').value.trim();
+      const entry = {
+        id: editId ? Number(editId) : Date.now(),
+        date: document.getElementById('exp-date').value || getTodayISO(),
+        category: document.getElementById('exp-category').value,
+        description: document.getElementById('exp-desc').value.trim(),
+        payee: document.getElementById('exp-payee').value.trim() || '—',
+        mop: document.getElementById('exp-mop').value,
+        ref: document.getElementById('exp-ref').value.trim() || '',
+        amount: Math.max(0, parseFloat(document.getElementById('exp-amount').value) || 0)
+      };
+
+      if (!entry.description || entry.amount <= 0) return;
+
+      if (editId) {
+        expenseEntries = expenseEntries.map(item => String(item.id) === String(editId) ? entry : item);
+        logActivity(`Updated expense: ${entry.description} (${entry.category}) — ${formatPeso(entry.amount)}`, 'Expenses');
+        showToast('Expense updated');
+      } else {
+        expenseEntries.unshift(entry);
+        logActivity(`Added expense: ${entry.description} (${entry.category}) — ${formatPeso(entry.amount)}`, 'Expenses');
+        showToast('Expense added');
+      }
+
+      localStorage.setItem('biztracker_expenses_v2', JSON.stringify(expenseEntries));
+      resetExpenseForm();
+      applyFiltersAndRender();
+    }
+
+    function editExpenseEntry(id) {
+      const item = expenseEntries.find(ex => String(ex.id) === String(id));
+      if (!item) return;
+      document.getElementById('exp-edit-id').value = item.id;
+      document.getElementById('exp-date').value = item.date;
+      document.getElementById('exp-category').value = item.category;
+      document.getElementById('exp-desc').value = item.description;
+      document.getElementById('exp-payee').value = item.payee === '—' ? '' : item.payee;
+      document.getElementById('exp-mop').value = item.mop || 'Cash';
+      document.getElementById('exp-ref').value = item.ref || '';
+      document.getElementById('exp-amount').value = item.amount;
+      document.getElementById('exp-submit-btn').textContent = 'Update expense';
+      document.getElementById('exp-cancel-edit').classList.remove('hidden');
+      document.getElementById('exp-desc').focus();
+    }
+
+    function deleteExpenseEntry(id) {
+      const target = expenseEntries.find(ex => String(ex.id) === String(id));
+      expenseEntries = expenseEntries.filter(ex => String(ex.id) !== String(id));
+      localStorage.setItem('biztracker_expenses_v2', JSON.stringify(expenseEntries));
+      applyFiltersAndRender();
+      if (target) {
+        logActivity(`Deleted expense: ${target.description} — ${formatPeso(target.amount)}`, 'Expenses');
+      }
+      showToast('Expense deleted');
+    }
+
+    function renderExpenses() {
+      const yVal = document.getElementById('exp-filter-year')?.value || 'ALL';
+      const mVal = document.getElementById('exp-filter-month')?.value || 'ALL';
+      const cVal = document.getElementById('exp-filter-cat')?.value || 'ALL';
+      const qVal = (document.getElementById('exp-search')?.value || '').toLowerCase().trim();
+
+      const rows = expenseEntries.filter(ex => {
+        if (ex.date) {
+          const d = new Date(`${ex.date}T12:00:00`);
+          if (!isNaN(d.getTime())) {
+            if (yVal !== 'ALL' && String(d.getFullYear()) !== yVal) return false;
+            if (mVal !== 'ALL' && String(d.getMonth()) !== mVal) return false;
+          }
+        }
+        if (cVal !== 'ALL' && ex.category !== cVal) return false;
+        if (qVal && !(ex.description || '').toLowerCase().includes(qVal) && !(ex.payee || '').toLowerCase().includes(qVal)) return false;
+        return true;
+      });
+
+      const totalExp = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const catTotals = {};
+      rows.forEach(r => {
+        catTotals[r.category] = (catTotals[r.category] || 0) + Number(r.amount || 0);
+      });
+      let biggestCat = '—';
+      let biggestVal = 0;
+      Object.entries(catTotals).forEach(([cat, val]) => {
+        if (val > biggestVal) {
+          biggestVal = val;
+          biggestCat = cat;
+        }
+      });
+
+      document.getElementById('exp-kpi-total').textContent = formatPeso(totalExp);
+      document.getElementById('exp-kpi-count').textContent = rows.length;
+      document.getElementById('exp-kpi-topcat').textContent = biggestCat;
+
+      const tbody = document.getElementById('expenses-tbody');
+      if (!tbody) return;
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No expenses logged for this period yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(ex => {
+        const dateStr = ex.date
+          ? new Date(`${ex.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—';
+        return `
+          <tr class="hover:bg-[#faf9f6] transition">
+            <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${dateStr}</td>
+            <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f2efe9] text-slate-700">${ex.category}</span></td>
+            <td class="py-3 px-3 font-semibold text-slate-900">${ex.description}</td>
+            <td class="py-3 px-3 text-slate-600">${ex.payee || '—'}</td>
+            <td class="py-3 px-3 text-slate-600 whitespace-nowrap">${ex.mop || 'Cash'}</td>
+            <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${ex.ref || ''}</td>
+            <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${formatPeso(ex.amount)}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="editExpenseEntry(${ex.id})" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>
+                <button type="button" onclick="deleteExpenseEntry(${ex.id})" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openClientModal(editId = '') {
+      document.getElementById('client-form').reset();
+      document.getElementById('c-edit-id').value = '';
+      document.getElementById('client-modal-title').textContent = 'Add client';
+
+      if (editId) {
+        const c = clientRecords.find(item => item.id === editId);
+        if (c) {
+          document.getElementById('c-edit-id').value = c.id;
+          document.getElementById('client-modal-title').textContent = `Edit client • ${c.name}`;
+          document.getElementById('c-name').value = c.name || '';
+          document.getElementById('c-contact-person').value = c.contactPerson || '';
+          document.getElementById('c-phone').value = c.phone || '';
+          document.getElementById('c-address').value = c.address || '';
+          document.getElementById('c-email').value = c.email || '';
+          document.getElementById('c-tin').value = c.tin || '';
+        }
+      }
+      document.getElementById('client-modal').classList.remove('hidden');
+    }
+
+    function closeClientModal() {
+      document.getElementById('client-modal').classList.add('hidden');
+    }
+
+    function saveClientEntry(e) {
+      e.preventDefault();
+      const editId = document.getElementById('c-edit-id').value.trim();
+      const name = document.getElementById('c-name').value.trim();
+      if (!name) return;
+
+      const nextNum = String(clientRecords.length + 1).padStart(4, '0');
+      const rec = {
+        id: editId || ('CL-' + nextNum),
+        name,
+        contactPerson: document.getElementById('c-contact-person').value.trim(),
+        phone: document.getElementById('c-phone').value.trim(),
+        address: document.getElementById('c-address').value.trim(),
+        email: document.getElementById('c-email').value.trim(),
+        tin: document.getElementById('c-tin').value.trim()
+      };
+
+      if (editId) {
+        clientRecords = clientRecords.map(item => item.id === editId ? rec : item);
+        logActivity(`Updated client ${rec.name} (${rec.id})`, 'Clients');
+        showToast('Client updated');
+      } else {
+        clientRecords.push(rec);
+        logActivity(`Added client ${rec.name} (${rec.id})`, 'Clients');
+        showToast('Client added');
+      }
+
+      localStorage.setItem('biztracker_clients_v2', JSON.stringify(clientRecords));
+      closeClientModal();
+      renderClients();
+    }
+
+    function deleteClientEntry(id) {
+      const target = clientRecords.find(item => item.id === id);
+      clientRecords = clientRecords.filter(item => item.id !== id);
+      localStorage.setItem('biztracker_clients_v2', JSON.stringify(clientRecords));
+      renderClients();
+      if (target) logActivity(`Removed client ${target.name} (${target.id})`, 'Clients');
+      showToast('Client deleted');
+    }
+
+    function renderClients() {
+      refreshClientDatalist();
+      const tbody = document.getElementById('clients-tbody');
+      const countEl = document.getElementById('client-total-count');
+      if (!tbody) return;
+
+      const combinedMap = new Map();
+      clientRecords.forEach(c => {
+        combinedMap.set(c.name.toLowerCase(), { ...c });
+      });
+
+      allOrders.forEach(o => {
+        const cname = (o.client_name || '').trim();
+        if (!cname) return;
+        const key = cname.toLowerCase();
+        if (!combinedMap.has(key)) {
+          combinedMap.set(key, {
+            id: 'AUTO',
+            name: cname,
+            contactPerson: '',
+            phone: '',
+            address: o.contact_info || '',
+            email: '',
+            tin: ''
+          });
+        }
+      });
+
+      const list = Array.from(combinedMap.values()).map(c => {
+        const matchingOrders = allOrders.filter(o => (o.client_name || '').trim().toLowerCase() === c.name.toLowerCase());
+        const teams = Array.from(new Set(matchingOrders.map(o => o.team_name).filter(Boolean)));
+        let purchases = 0;
+        let balance = 0;
+        matchingOrders.forEach(o => {
+          const { total, paid } = getOrderAmounts(o);
+          purchases += total;
+          balance += Math.max(0, total - paid);
+        });
+        return {
+          ...c,
+          orderCount: matchingOrders.length,
+          purchases,
+          balance,
+          teams
+        };
+      });
+
+      if (countEl) countEl.textContent = list.length;
+
+      const q = (document.getElementById('client-search')?.value || '').toLowerCase().trim();
+      const filtered = list.filter(c =>
+        (c.name || '').toLowerCase().includes(q) ||
+        (c.contactPerson || '').toLowerCase().includes(q) ||
+        (c.phone || '').toLowerCase().includes(q) ||
+        (c.address || '').toLowerCase().includes(q) ||
+        (c.email || '').toLowerCase().includes(q) ||
+        c.teams.some(t => t.toLowerCase().includes(q))
+      );
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No clients found. Click + Add client or create an invoice.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => `
+        <tr class="hover:bg-[#faf9f6] transition">
+          <td class="py-3 px-3 text-xs font-semibold text-slate-400 whitespace-nowrap">${c.id}</td>
+          <td class="py-3 px-3">
+            <div class="font-bold text-slate-900">${c.name}</div>
+            ${c.contactPerson ? `<div class="text-xs text-slate-500">${c.contactPerson}</div>` : ''}
+            ${c.teams.length ? `<div class="text-[11px] text-[#1f5c52] font-semibold mt-0.5">Teams: ${c.teams.join(', ')}</div>` : ''}
+          </td>
+          <td class="py-3 px-3 text-xs text-slate-600">${c.address || '—'}</td>
+          <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${c.phone || '—'}</td>
+          <td class="py-3 px-3 text-xs text-slate-600">${c.email || '—'}</td>
+          <td class="py-3 px-3 text-xs text-slate-400 whitespace-nowrap">${c.tin || '—'}</td>
+          <td class="py-3 px-3 text-center font-semibold text-slate-700">${c.orderCount}</td>
+          <td class="py-3 px-3 text-right font-bold text-slate-900 whitespace-nowrap">${formatPeso(c.purchases)}</td>
+          <td class="py-3 px-3 text-right font-bold ${c.balance > 0 ? 'text-rose-700' : 'text-emerald-700'} whitespace-nowrap">${formatPeso(c.balance)}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            ${c.id !== 'AUTO' ? `
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="openClientModal('${c.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Edit</button>
+                <button type="button" onclick="deleteClientEntry('${c.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Delete</button>
+              </div>
+            ` : `<span class="text-[11px] text-slate-400">From Invoice</span>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatTimeNow() {
+      return new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function getMondayOfDateISO(dateISO) {
+      const d = new Date(`${dateISO}T12:00:00`);
+      if (isNaN(d.getTime())) return getTodayISO();
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dt = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dt}`;
+    }
+
+    function jumpToCurrentWeekMonday() {
+      const inp = document.getElementById('payroll-week-start');
+      if (inp) inp.value = getMondayOfDateISO(getTodayISO());
+      renderWeeklyPayroll();
+    }
+
+    function initAttendanceUI() {
+      const dateInput = document.getElementById('att-filter-date');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = getTodayISO();
+      }
+      const wkInput = document.getElementById('payroll-week-start');
+      if (wkInput && !wkInput.value) {
+        wkInput.value = getMondayOfDateISO(getTodayISO());
+      }
+      renderStaffPresets();
+      updatePayrollRoleVisibility();
+      renderAttendance();
+      renderWeeklyPayroll();
+    }
+
+    function renderStaffPresets() {
+      const chipsEl = document.getElementById('quick-staff-chips');
+      const listEl = document.getElementById('staff-datalist');
+      if (!chipsEl || !listEl) return;
+
+      listEl.innerHTML = staffPresets.map(name => `<option value="${name}"></option>`).join('');
+      chipsEl.innerHTML = staffPresets.map(name => `
+        <button type="button" onclick="selectStaffPreset('${name.replace(/'/g, "\\'")}')"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#faf9f6] hover:bg-[#d6e4df] text-slate-700 hover:text-[#15443c] border border-slate-300 transition">
+          ${name}
+        </button>
+      `).join('');
+    }
+
+    function selectStaffPreset(name) {
+      document.getElementById('att-staff-name').value = name;
+    }
+
+    function addStaffPreset() {
+      const name = (document.getElementById('att-staff-name').value || '').trim();
+      if (!name) {
+        showToast('Ilagay muna ang pangalan ng staff');
+        return;
+      }
+      if (!staffPresets.some(n => n.toLowerCase() === name.toLowerCase())) {
+        staffPresets.push(name);
+        if (staffRatesMap[name] === undefined) {
+          staffRatesMap[name] = 600;
+          localStorage.setItem('biztracker_staff_rates_v2', JSON.stringify(staffRatesMap));
+        }
+        localStorage.setItem('biztracker_staff_presets_v2', JSON.stringify(staffPresets));
+        renderStaffPresets();
+        renderWeeklyPayroll();
+      }
+      showToast(`Saved staff: ${name}`);
+    }
+
+    function calcHoursBetween(dateISO, timeInStr, timeOutStr) {
+      if (!timeInStr || !timeOutStr) return 0;
+      const start = new Date(`${dateISO} ${timeInStr}`);
+      const end = new Date(`${dateISO} ${timeOutStr}`);
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) return 0;
+      let diffHours = (end - start) / (1000 * 60 * 60);
+      if (diffHours < 0) diffHours += 24;
+      return Math.max(0, Number(diffHours.toFixed(1)));
+    }
+
+    function quickAttendanceAction(actionType) {
+      const staffName = (document.getElementById('att-staff-name').value || '').trim();
+      if (!staffName) {
+        showToast('Piliin o i-type muna ang pangalan ng staff');
+        document.getElementById('att-staff-name').focus();
+        return;
+      }
+
+      const role = document.getElementById('att-role').value;
+      const status = document.getElementById('att-status').value;
+      const note = (document.getElementById('att-note').value || '').trim();
+      const today = getTodayISO();
+      const nowTime = formatTimeNow();
+
+      if (!staffPresets.some(n => n.toLowerCase() === staffName.toLowerCase())) {
+        staffPresets.push(staffName);
+        if (staffRatesMap[staffName] === undefined) staffRatesMap[staffName] = 600;
+        localStorage.setItem('biztracker_staff_presets_v2', JSON.stringify(staffPresets));
+        localStorage.setItem('biztracker_staff_rates_v2', JSON.stringify(staffRatesMap));
+        renderStaffPresets();
+      }
+
+      const existingIdx = attendanceLogs.findIndex(
+        log => log.date === today && log.staff.toLowerCase() === staffName.toLowerCase() && !log.timeOut
+      );
+
+      if (actionType === 'in') {
+        if (existingIdx !== -1) {
+          showToast(`${staffName} ay naka-Time In na kaninang ${attendanceLogs[existingIdx].timeIn}`);
+          return;
+        }
+        attendanceLogs.unshift({
+          id: Date.now(),
+          date: today,
+          staff: staffName,
+          role,
+          status,
+          timeIn: nowTime,
+          timeOut: '',
+          hours: 0,
+          note
+        });
+        localStorage.setItem('biztracker_attendance_v2', JSON.stringify(attendanceLogs));
+        document.getElementById('att-note').value = '';
+        renderAttendance();
+        renderWeeklyPayroll();
+        logActivity(`Time In: ${staffName} (${role}) at ${nowTime}`, 'Attendance');
+        showToast(`Time In: ${staffName} (${nowTime})`);
+      } else {
+        if (existingIdx !== -1) {
+          const target = attendanceLogs[existingIdx];
+          target.timeOut = nowTime;
+          target.hours = calcHoursBetween(target.date, target.timeIn, nowTime) || 8;
+          if (note) target.note = note;
+        } else {
+          attendanceLogs.unshift({
+            id: Date.now(),
+            date: today,
+            staff: staffName,
+            role,
+            status,
+            timeIn: '',
+            timeOut: nowTime,
+            hours: 8,
+            note
+          });
+        }
+        localStorage.setItem('biztracker_attendance_v2', JSON.stringify(attendanceLogs));
+        document.getElementById('att-note').value = '';
+        renderAttendance();
+        renderWeeklyPayroll();
+        logActivity(`Time Out: ${staffName} (${role}) at ${nowTime}`, 'Attendance');
+        showToast(`Time Out: ${staffName} (${nowTime})`);
+      }
+    }
+
+    function markRowTimeOutNow(id) {
+      const log = attendanceLogs.find(item => String(item.id) === String(id));
+      if (!log) return;
+      const nowTime = formatTimeNow();
+      log.timeOut = nowTime;
+      log.hours = calcHoursBetween(log.date, log.timeIn, nowTime) || 8;
+      localStorage.setItem('biztracker_attendance_v2', JSON.stringify(attendanceLogs));
+      renderAttendance();
+      renderWeeklyPayroll();
+      logActivity(`Time Out: ${log.staff} at ${nowTime}`, 'Attendance');
+      showToast(`Timed out ${log.staff} at ${nowTime}`);
+    }
+
+    function deleteAttendanceLog(id) {
+      const target = attendanceLogs.find(item => String(item.id) === String(id));
+      attendanceLogs = attendanceLogs.filter(item => String(item.id) !== String(id));
+      localStorage.setItem('biztracker_attendance_v2', JSON.stringify(attendanceLogs));
+      renderAttendance();
+      renderWeeklyPayroll();
+      if (target) logActivity(`Deleted attendance log of ${target.staff} (${target.date})`, 'Attendance');
+      showToast('Attendance log removed');
+    }
+
+    function updateStaffDailyRate(staffName, newRateStr) {
+      if (!canViewPayrollRates()) return;
+      const val = Math.max(0, parseFloat(newRateStr) || 0);
+      staffRatesMap[staffName] = val;
+      localStorage.setItem('biztracker_staff_rates_v2', JSON.stringify(staffRatesMap));
+      renderWeeklyPayroll();
+      logActivity(`Updated daily rate of ${staffName} to ${formatPeso(val)}`, 'Attendance');
+      showToast(`Rate updated for ${staffName}`);
+    }
+
+    function renderWeeklyPayroll() {
+      updatePayrollRoleVisibility();
+      const tbody = document.getElementById('weekly-payroll-tbody');
+      if (!tbody) return;
+
+      const weekStartRaw = document.getElementById('payroll-week-start')?.value || getMondayOfDateISO(getTodayISO());
+      const mondayISO = getMondayOfDateISO(weekStartRaw);
+      const monDate = new Date(`${mondayISO}T12:00:00`);
+
+      const weekDays = [];
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(monDate);
+        d.setDate(monDate.getDate() + i);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const dt = String(d.getDate()).padStart(2, '0');
+        weekDays.push(`${y}-${m}-${dt}`);
+      }
+
+      const staffNames = Array.from(new Set([
+        ...staffPresets,
+        ...attendanceLogs.map(l => l.staff).filter(Boolean)
+      ]));
+
+      const canSeeRates = canViewPayrollRates();
+
+      if (!staffNames.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">No staff logs yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = staffNames.map(name => {
+        const dayCells = weekDays.map(dayISO => {
+          const dayLogs = attendanceLogs.filter(l => l.date === dayISO && (l.staff || '').toLowerCase() === name.toLowerCase());
+          if (!dayLogs.length) {
+            return `<td class="py-2.5 px-2 text-center text-slate-300 text-xs">—</td>`;
+          }
+          const isHalf = dayLogs.some(l => l.status === 'Half Day');
+          const dayWeight = isHalf ? 0.5 : 1;
+          const hrs = dayLogs.reduce((sum, l) => sum + (Number(l.hours) || (l.timeOut ? 8 : 0)), 0);
+          return `
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">${dayWeight}d</span>
+              <div class="text-[10px] text-slate-500 mt-0.5">${hrs > 0 ? hrs + 'h' : 'In'}</div>
+            </td>
+          `;
+        });
+
+        let totalDays = 0;
+        let totalHrs = 0;
+        weekDays.forEach(dayISO => {
+          const dayLogs = attendanceLogs.filter(l => l.date === dayISO && (l.staff || '').toLowerCase() === name.toLowerCase());
+          if (dayLogs.length) {
+            const isHalf = dayLogs.some(l => l.status === 'Half Day');
+            totalDays += isHalf ? 0.5 : 1;
+            totalHrs += dayLogs.reduce((sum, l) => sum + (Number(l.hours) || (l.timeOut ? 8 : 0)), 0);
+          }
+        });
+
+        const dailyRate = Number(staffRatesMap[name] ?? 600);
+        const estPay = totalDays * dailyRate;
+
+        return `
+          <tr class="hover:bg-[#faf9f6] transition">
+            <td class="py-2.5 px-3 font-bold text-slate-900 whitespace-nowrap">${name}</td>
+            ${dayCells.join('')}
+            <td class="py-2.5 px-2 text-center whitespace-nowrap">
+              <span class="font-bold text-[#1f5c52]">${totalDays}d</span>
+              <span class="text-xs text-slate-500">(${totalHrs.toFixed(1)}h)</span>
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap payroll-rate-col ${canSeeRates ? '' : 'hidden'}">
+              <input type="number" min="0" step="10" value="${dailyRate}"
+                onchange="updateStaffDailyRate('${name.replace(/'/g, "\\'")}', this.value)"
+                class="w-24 bg-[#faf9f6] border border-slate-300 rounded-lg px-2 py-1 text-right text-xs font-bold text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap payroll-rate-col ${canSeeRates ? '' : 'hidden'}">
+              ${formatPeso(estPay)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAttendance() {
+      const today = getTodayISO();
+      const todayLogs = attendanceLogs.filter(l => l.date === today);
+      const presentCount = todayLogs.filter(l => l.timeIn && !l.timeOut).length;
+      const outCount = todayLogs.filter(l => Boolean(l.timeOut)).length;
+      const lateCount = todayLogs.filter(l => l.status === 'Late' || l.status === 'Half Day').length;
+      const totalHoursToday = todayLogs.reduce((acc, l) => acc + (Number(l.hours) || 0), 0);
+
+      const pEl = document.getElementById('att-stat-present');
+      const oEl = document.getElementById('att-stat-out');
+      const lEl = document.getElementById('att-stat-late');
+      const hEl = document.getElementById('att-stat-hours');
+      if (pEl) pEl.textContent = presentCount;
+      if (oEl) oEl.textContent = outCount;
+      if (lEl) lEl.textContent = lateCount;
+      if (hEl) hEl.textContent = `${totalHoursToday.toFixed(1)}h`;
+
+      const filterDate = document.getElementById('att-filter-date')?.value || '';
+      const searchQ = (document.getElementById('att-search')?.value || '').toLowerCase().trim();
+
+      const visibleLogs = attendanceLogs.filter(l => {
+        const matchDate = !filterDate || l.date === filterDate;
+        const matchQuery = !searchQ ||
+          (l.staff || '').toLowerCase().includes(searchQ) ||
+          (l.role || '').toLowerCase().includes(searchQ) ||
+          (l.note || '').toLowerCase().includes(searchQ);
+        return matchDate && matchQuery;
+      });
+
+      const listEl = document.getElementById('attendance-list');
+      if (!listEl) return;
+
+      if (!visibleLogs.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-400 py-4 text-center">Walang attendance logs para sa napiling filter.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visibleLogs.map(log => {
+        const statusBadge = log.status === 'Late'
+          ? 'bg-amber-100 text-amber-800'
+          : (log.status === 'Half Day'
+              ? 'bg-purple-100 text-purple-800'
+              : 'bg-emerald-100 text-emerald-800');
+
+        const dutyState = log.timeOut
+          ? `<span class="text-xs font-bold text-[#1f5c52]">${log.hours ? log.hours + ' hrs' : 'Completed'}</span>`
+          : `<button type="button" onclick="markRowTimeOutNow(${log.id})" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#1f5c52] hover:bg-[#17473f] text-white transition">Time Out Now</button>`;
+
+        return `
+          <div class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-sm text-slate-900">${log.staff}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">${log.role || 'Staff'}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-md font-bold ${statusBadge}">${log.status || 'On Time'}</span>
+                <span class="text-[11px] text-slate-400">${log.date}</span>
+              </div>
+              <div class="text-xs text-slate-500 flex flex-wrap items-center gap-3">
+                <span>In: <strong class="text-emerald-700">${log.timeIn || '—'}</strong></span>
+                <span>Out: <strong class="text-[#1f5c52]">${log.timeOut || 'Active'}</strong></span>
+                ${log.note ? `<span class="text-slate-600">• ${log.note}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200 shrink-0">
+              ${dutyState}
+              <button type="button" onclick="deleteAttendanceLog(${log.id})" class="p-1.5 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="Delete log">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
           </div>
-          <button onclick="toggleGiftClaim(${g.id})" class="px-3 py-1 rounded-full text-xs font-semibold border ${g.claimed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-slate-800 text-slate-300 border-slate-700'}">
-            ${g.claimed ? 'Claimed ✓' : 'Pending'}
-          </button>
-        </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function clearActivityFilters() {
+      document.getElementById('act-search').value = '';
+      document.getElementById('act-user-filter').value = 'ALL';
+      document.getElementById('act-section-filter').value = 'ALL';
+      document.getElementById('act-from').value = '';
+      document.getElementById('act-to').value = '';
+      renderActivity();
+    }
+
+    function renderActivity() {
+      const userSel = document.getElementById('act-user-filter');
+      if (userSel) {
+        const prev = userSel.value || 'ALL';
+        const users = Array.from(new Set(activityLogs.map(a => a.user).filter(Boolean)));
+        userSel.innerHTML = `<option value="ALL">All users</option>` +
+          users.map(u => `<option value="${u}">${u}</option>`).join('');
+        if (users.includes(prev)) userSel.value = prev;
+      }
+
+      const todayISO = getTodayISO();
+      const uniqueUsers = new Set(activityLogs.map(a => a.user).filter(Boolean));
+      const todayCount = activityLogs.filter(a => a.dateISO === todayISO).length;
+
+      const kEntries = document.getElementById('act-kpi-entries');
+      const kUsers = document.getElementById('act-kpi-users');
+      const kToday = document.getElementById('act-kpi-today');
+      if (kEntries) kEntries.textContent = activityLogs.length;
+      if (kUsers) kUsers.textContent = uniqueUsers.size;
+      if (kToday) kToday.textContent = todayCount;
+
+      const tbody = document.getElementById('activity-tbody');
+      if (!tbody) return;
+
+      const q = (document.getElementById('act-search')?.value || '').toLowerCase().trim();
+      const uFilter = document.getElementById('act-user-filter')?.value || 'ALL';
+      const sFilter = document.getElementById('act-section-filter')?.value || 'ALL';
+      const fromVal = document.getElementById('act-from')?.value || '';
+      const toVal = document.getElementById('act-to')?.value || '';
+
+      const rows = activityLogs.filter(a => {
+        if (uFilter !== 'ALL' && a.user !== uFilter) return false;
+        if (sFilter !== 'ALL' && a.section !== sFilter) return false;
+        if (fromVal && a.dateISO && a.dateISO < fromVal) return false;
+        if (toVal && a.dateISO && a.dateISO > toVal) return false;
+        if (
+          q &&
+          !(a.activity || '').toLowerCase().includes(q) &&
+          !(a.user || '').toLowerCase().includes(q) &&
+          !(a.section || '').toLowerCase().includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">No activity logs recorded yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(a => `
+        <tr class="hover:bg-[#faf9f6] transition">
+          <td class="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">${a.dateTimeLabel || a.dateISO || '—'}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">${a.user || 'Owner'}</td>
+          <td class="py-3 px-3 text-slate-700">${a.activity}</td>
+          <td class="py-3 px-3 text-right whitespace-nowrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#f2efe9] text-slate-700">${a.section || 'Logbook'}</span>
+          </td>
+        </tr>
       `).join('');
     }
 
     function switchTab(tab) {
-      document.getElementById('tab-dashboard').classList.toggle('hidden', tab !== 'dashboard');
-      document.getElementById('tab-orders').classList.toggle('hidden', tab !== 'orders');
-      document.getElementById('tab-gifthub').classList.toggle('hidden', tab !== 'gifthub');
+      const tabs = ['dashboard', 'orders', 'invoices', 'expenses', 'clients', 'attendance', 'activity'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.toggle('hidden', tab !== t);
 
-      ['dashboard', 'orders', 'gifthub'].forEach(t => {
         const mobBtn = document.getElementById(`mob-nav-${t}`);
         if (mobBtn) {
-          mobBtn.className = `mob-btn flex flex-col items-center gap-1 py-1 px-2 ${tab === t ? 'text-indigo-400' : 'text-slate-400'}`;
+          mobBtn.className = `mob-btn flex flex-col items-center gap-1 py-1 px-1.5 ${tab === t ? 'text-[#1f5c52] font-semibold' : 'text-slate-500'}`;
         }
+
         const deskBtn = document.getElementById(`desk-nav-${t}`);
         if (deskBtn) {
-          deskBtn.className = `nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium ${tab === t ? 'bg-indigo-600/20 text-indigo-400 border border-indigo-500/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`;
+          deskBtn.className = `nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm ${tab === t ? 'font-semibold bg-[#d6e4df] text-[#15443c]' : 'font-medium text-slate-600 hover:bg-[#e1dcd2] hover:text-slate-900'}`;
         }
       });
+
+      if (tab === 'invoices') renderInvoiceTracker();
+      if (tab === 'expenses') renderExpenses();
+      if (tab === 'clients') renderClients();
+      if (tab === 'attendance') {
+        renderAttendance();
+        renderWeeklyPayroll();
+      }
+      if (tab === 'activity') renderActivity();
     }
 
     function openAddModal() {
