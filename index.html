@@ -1423,29 +1423,29 @@
     }
 
     function toDbOrder(o) {
-      const n = normalizeOrder(o);
-      return {
-        id: n.id,
-        invoice_no: n.invoiceNo,
-        po_no: n.poNo,
-        invoice_date: n.date,
-        due_date: n.dueDate || null,
-        platform: n.platform,
-        client: n.client,
-        team: n.team,
-        contact: n.contact,
-        staff: n.staff,
-        status: n.status,
-        notes: n.notes,
-        mop: n.mop,
-        archived: n.archived,
-        items: n.items,
-        discount: n.discount,
-        shipping: n.shipping,
-        total: n.total,
-        paid: n.paid
-      };
-    }
+  const n = normalizeOrder(o);
+  return {
+    id: n.id,
+    invoice_no: n.invoiceNo,
+    po_no: n.poNo,
+    date: n.date,
+    due_date: n.dueDate || null,
+    platform: n.platform,
+    client: n.client,
+    team: n.team,
+    contact: n.contact,
+    staff: n.staff,
+    status: n.status,
+    notes: n.notes,
+    mop: n.mop,
+    archived: n.archived,
+    items: n.items,
+    discount: n.discount,
+    shipping: n.shipping,
+    total: n.total,
+    paid: n.paid
+  };
+}
 
     function fromDbOrder(row) {
       return normalizeOrder(row);
