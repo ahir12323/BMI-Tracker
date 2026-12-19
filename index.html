@@ -20,6 +20,15 @@
     body.staff-mode .dtr-money-col {
       display: none !important;
     }
+    body.simple-payroll .payroll-sub-breakdown {
+      display: none;
+    }
+    .weekly-pay-table th,
+    .weekly-pay-table td {
+      padding-top: 8px;
+      padding-bottom: 8px;
+      vertical-align: middle;
+    }
     @media print {
       body {
         background-color: #ffffff !important;
@@ -31,6 +40,8 @@
       nav,
       #toast,
       #auth-gate,
+      #add-modal,
+      #client-modal,
       #att-edit-modal,
       #payroll-settings-modal,
       #pin-modal {
@@ -41,22 +52,31 @@
         padding: 0 !important;
         max-width: 100% !important;
       }
-      body.print-invoice #payslip-modal {
+      body.print-invoice #payslip-modal,
+      body.print-payslip #details-modal {
         display: none !important;
       }
-      body.print-payslip #details-modal {
+      body.print-payslip > *:not(#payslip-modal),
+      body.print-invoice > *:not(#details-modal) {
         display: none !important;
       }
       #details-modal,
       #payslip-modal {
         position: static !important;
+        inset: auto !important;
         background: transparent !important;
         padding: 0 !important;
         overflow: visible !important;
+        display: block !important;
+      }
+      #details-modal.hidden,
+      #payslip-modal.hidden {
+        display: none !important;
       }
       #details-modal > div,
       #payslip-modal > div {
         max-width: 100% !important;
+        width: 100% !important;
         max-height: none !important;
         overflow: visible !important;
         box-shadow: none !important;
@@ -68,7 +88,7 @@
       #printable-payslip-area {
         box-shadow: none !important;
         border: 1px solid #cbd5e1 !important;
-        padding: 18px !important;
+        padding: 20px !important;
       }
     }
   </style>
@@ -352,6 +372,7 @@
         <div id="recent-list" class="space-y-2.5"></div>
       </div>
     </section>
+
 
 <!-- LOGBOOK TAB -->
     <section id="tab-orders" class="hidden space-y-4">
@@ -650,12 +671,12 @@
       </div>
     </section>
 
-    <!-- ATTENDANCE, 1-WEEK STAFF DTR & PAYROLL TAB -->
+    <!-- ATTENDANCE & PAYROLL TAB (ADMIN-ONLY EDIT ON WEEKLY TABLE) -->
     <section id="tab-attendance" class="hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Attendance, 1-Week DTR &amp; Payroll</h2>
-          <p class="text-xs text-slate-500">One-tap Time In/Out • 1-Week Staff DTR (Mon–Sat) • 30m+ OT rule</p>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Attendance &amp; Payroll</h2>
+          <p class="text-xs text-slate-500">One-tap Time In/Out • Weekly Time In/Out • Late (mins) &amp; OT (1 full hr count)</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" id="simple-mode-btn" onclick="toggleSimplePayrollMode()" class="payroll-rate-col bg-[#d6e4df] text-[#15443c] border border-[#b7cfc6] px-3 py-2 rounded-xl text-xs font-bold">Simple Mode: ON</button>
@@ -718,46 +739,7 @@
         </div>
       </div>
 
-      <!-- 1-WEEK STAFF DTR (PER STAFF, MON-SAT) -->
-      <div class="bg-white border border-blue-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <h3 id="dtr-title" class="font-bold text-base sm:text-lg text-blue-900">1-Week Staff DTR</h3>
-            <p class="text-xs text-slate-500">1-Week Daily View (Mon–Saturday) • Admin can edit &amp; save any day directly below.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="dtr-staff-select" onchange="renderWeeklyStaffDTR()" class="bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"></select>
-            <button type="button" onclick="shiftDTRWeek(-7)" class="px-3 py-2 rounded-xl border border-blue-300 text-blue-700 bg-white text-xs font-bold">◀ Prev Week</button>
-            <button type="button" onclick="shiftDTRWeek(0)" class="px-3 py-2 rounded-xl border border-slate-300 text-slate-700 bg-white text-xs font-bold">This Week</button>
-            <button type="button" onclick="shiftDTRWeek(7)" class="px-3 py-2 rounded-xl border border-blue-300 text-blue-700 bg-white text-xs font-bold">Next Week ▶</button>
-          </div>
-        </div>
-
-        <div id="dtr-pills" class="flex flex-wrap items-center gap-2 text-xs font-bold"></div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[920px]">
-            <thead>
-              <tr class="bg-slate-50 border-y border-slate-200 text-[11px] font-bold uppercase text-slate-600">
-                <th class="py-2.5 px-3">Day &amp; Date</th>
-                <th class="py-2.5 px-2">Role</th>
-                <th class="py-2.5 px-2">Time In</th>
-                <th class="py-2.5 px-2">Break Out</th>
-                <th class="py-2.5 px-2">Break In</th>
-                <th class="py-2.5 px-2">Time Out</th>
-                <th class="py-2.5 px-2">Total Hrs/Day</th>
-                <th class="py-2.5 px-2 dtr-money-col">Late Time</th>
-                <th class="py-2.5 px-2">OT Mins</th>
-                <th class="py-2.5 px-2">Status</th>
-                <th class="py-2.5 px-2 text-right">Save</th>
-              </tr>
-            </thead>
-            <tbody id="dtr-tbody" class="divide-y divide-slate-200 text-xs"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- WEEKLY PAYROLL SUMMARY -->
+      <!-- WEEKLY ATTENDANCE & PAYROLL SUMMARY -->
       <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
@@ -771,15 +753,24 @@
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[860px]">
+          <table class="weekly-pay-table w-full text-left border-collapse min-w-[940px]">
             <thead>
               <tr class="bg-[#f2efe9] border-y text-[11px] font-bold uppercase text-slate-600">
-                <th class="py-2.5 px-3">Staff</th><th class="text-center">Mon</th><th class="text-center">Tue</th><th class="text-center">Wed</th>
-                <th class="text-center">Thu</th><th class="text-center">Fri</th><th class="text-center">Sat</th><th class="text-center">Days / Hrs</th>
-                <th class="text-right payroll-rate-col">Rate</th><th class="text-right payroll-rate-col">Net Pay</th><th class="text-right px-3 payroll-rate-col">Actions</th>
+                <th class="px-2.5">Staff</th>
+                <th class="text-center px-1">Mon</th>
+                <th class="text-center px-1">Tue</th>
+                <th class="text-center px-1">Wed</th>
+                <th class="text-center px-1">Thu</th>
+                <th class="text-center px-1">Fri</th>
+                <th class="text-center px-1">Sat</th>
+                <th class="text-center px-1.5">Late</th>
+                <th class="text-center px-1.5">OT</th>
+                <th class="text-right px-1.5 payroll-rate-col">Rate</th>
+                <th class="text-right px-2 payroll-rate-col">Net Pay</th>
+                <th class="text-center px-2.5 payroll-rate-col">Actions</th>
               </tr>
             </thead>
-            <tbody id="weekly-payroll-tbody" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+            <tbody id="weekly-payroll-tbody" class="divide-y divide-slate-200 text-xs"></tbody>
           </table>
         </div>
       </div>
@@ -810,7 +801,6 @@
       </div>
     </section>
   </main>
-
 
 <!-- MOBILE BOTTOM NAVIGATION -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#ebe7df]/95 backdrop-blur-md border-t border-[#dcd5c7] flex items-center justify-around py-1.5 px-1">
@@ -1066,27 +1056,53 @@
     </div>
   </div>
 
-  <!-- PAYSLIP MODAL -->
+  <!-- PAYSLIP MODAL (BREAKDOWN + PRINT + JPG) -->
   <div id="payslip-modal" class="staff-money-hide fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 w-full max-w-md rounded-2xl p-6 space-y-3 shadow-2xl">
       <div class="flex justify-between items-center no-print">
         <h3 class="font-bold text-slate-900">Payslip</h3>
         <button type="button" onclick="closePayslipModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <div id="printable-payslip-area" class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-5 space-y-2 text-xs">
-        <p id="ps-week-label" class="font-bold text-slate-900"></p>
-        <p>Staff: <strong id="ps-staff"></strong></p>
-        <p>Days/Hrs: <strong id="ps-days-hrs"></strong></p>
-        <p>Net Pay: <strong id="ps-net" class="text-[#1f5c52] text-sm"></strong></p>
+      <div id="printable-payslip-area" class="bg-[#faf9f6] border border-[#e5dfd3] rounded-2xl p-5 space-y-3 text-xs">
+        <div class="flex items-start justify-between border-b border-slate-200 pb-2.5">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-[#1f5c52]">BMI Apparel • Payroll Breakdown</p>
+            <p id="ps-staff" class="text-base font-bold text-slate-900"></p>
+          </div>
+          <p id="ps-week-label" class="text-xs font-semibold text-slate-500"></p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex justify-between">
+            <span id="ps-basic-label" class="text-slate-600">Basic Pay</span>
+            <strong id="ps-basic" class="text-slate-900">₱0.00</strong>
+          </div>
+          <div class="flex justify-between">
+            <span id="ps-ot-label" class="text-slate-600">Overtime Pay</span>
+            <strong id="ps-ot" class="text-amber-700">+₱0.00</strong>
+          </div>
+          <div class="flex justify-between">
+            <span id="ps-late-label" class="text-slate-600">Late Deduction</span>
+            <strong id="ps-late" class="text-rose-700">-₱0.00</strong>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-2.5 flex items-center justify-between">
+          <span class="font-bold text-slate-900">Net Pay</span>
+          <strong id="ps-net" class="text-base font-bold text-[#1f5c52]">₱0.00</strong>
+        </div>
       </div>
-      <button type="button" onclick="printPayslipModal()" class="w-full py-2 rounded-xl bg-[#1f5c52] text-white text-xs font-bold no-print">Print Payslip</button>
+      <div class="grid grid-cols-2 gap-2 no-print">
+        <button type="button" onclick="downloadPayslipJPG()" class="w-full py-2.5 rounded-xl bg-[#d6e4df] hover:bg-[#c5d9d2] text-[#15443c] text-xs font-bold">Save JPG</button>
+        <button type="button" onclick="printPayslipModal()" class="w-full py-2.5 rounded-xl bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs font-bold">Print Payslip</button>
+      </div>
     </div>
   </div>
 
 
 <script>
-    const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-    const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+    const SUPABASE_URL = 'https://lgqnnbvgrmrpajuzcikp.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_KHIavzwSE6HjAS6Vvvls-Q_SiOhVHC8';
     let sb = null;
     let isOnline = false;
 
@@ -1107,7 +1123,6 @@
     let invoiceArchiveMode = false;
     let simplePayrollMode = true;
     let pendingPinCallback = null;
-    let dtrWeekAnchorISO = null;
 
     let staffAccounts = JSON.parse(localStorage.getItem('bmi_staff_accounts_v1') || 'null') || [
       { name: 'Owner', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' },
@@ -1117,8 +1132,6 @@
     let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['EJ', 'Dave', 'Owner'];
     let attendanceLogs = JSON.parse(localStorage.getItem('biztracker_attendance_v2') || '[]');
     let staffRates = JSON.parse(localStorage.getItem('biztracker_staff_rates_v1') || '{}');
-    let payrollAdjustments = JSON.parse(localStorage.getItem('biztracker_payroll_adj_v1') || '{}');
-    let releasedPayrolls = JSON.parse(localStorage.getItem('biztracker_released_payrolls_v1') || '{}');
     let expenseEntries = JSON.parse(localStorage.getItem('biztracker_expenses_v1') || '[]');
     let clientDirectory = JSON.parse(localStorage.getItem('biztracker_clients_v1') || '[]');
     let activityLogs = JSON.parse(localStorage.getItem('biztracker_activity_v1') || '[]');
@@ -1295,7 +1308,7 @@
       if (target === 'invoices') renderInvoiceTracker();
       if (target === 'expenses') renderExpenses();
       if (target === 'clients') renderClients();
-      if (target === 'attendance') { renderWeeklyStaffDTR(); renderWeeklyPayroll(); renderAttendance(); }
+      if (target === 'attendance') { renderWeeklyPayroll(); renderAttendance(); }
       if (target === 'activity') renderActivity();
     }
 
@@ -1916,6 +1929,7 @@
         ${moneyHtml}
         ${o.notes ? `<p class="text-slate-600">Notes: ${esc(o.notes)}</p>` : ''}
       `;
+      document.body.classList.remove('print-payslip');
       document.body.classList.add('print-invoice');
       document.getElementById('details-modal').classList.remove('hidden');
     }
@@ -1959,10 +1973,81 @@
       d.setDate(d.getDate() + n);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
-    function shiftDTRWeek(delta) {
-      if (!dtrWeekAnchorISO) dtrWeekAnchorISO = getMondayOfWeek(getTodayISO());
-      dtrWeekAnchorISO = delta === 0 ? getMondayOfWeek(getTodayISO()) : addDaysISO(dtrWeekAnchorISO, delta);
-      renderWeeklyStaffDTR();
+
+    function calcLateMinsFromTimeIn(timeInStr) {
+      const inM = parseTimeToMinutes(timeInStr);
+      const cutM = parseTimeToMinutes(payrollRules.lateCutoff || '09:00');
+      if (inM === null || cutM === null) return 0;
+      return inM > cutM ? (inM - cutM) : 0;
+    }
+
+    function calcOTFullHoursFromHours(hrs) {
+      const reg = Number(payrollRules.regHours || 8);
+      if (hrs <= reg) return 0;
+      return Math.floor(hrs - reg);
+    }
+
+    function calcRecordMetrics(rec) {
+      const timeIn = rec?.timeIn || '';
+      const timeOut = rec?.timeOut || '';
+      const inM = parseTimeToMinutes(timeIn);
+      const outM = parseTimeToMinutes(timeOut);
+
+      const lateMins = timeIn ? calcLateMinsFromTimeIn(timeIn) : 0;
+      let hours = 0;
+      if (inM !== null && outM !== null) {
+        let diff = outM - inM;
+        if (diff < 0) diff += 1440;
+        let hrs = diff / 60;
+        if (payrollRules.autoDeductBreak && hrs >= 9) hrs -= 1;
+        hours = Math.max(0, Number(hrs.toFixed(2)));
+      }
+      const otHours = (inM !== null && outM !== null) ? calcOTFullHoursFromHours(hours) : 0;
+      const countedDay = Boolean(timeIn && timeOut);
+      return { lateMins, hours, otHours, countedDay, missingOut: Boolean(timeIn && !timeOut) };
+    }
+
+    function computeStaffWeekBreakdown(name, startISO, rate) {
+      let daysWorked = 0;
+      let missingOutDays = 0;
+      let totalLateMins = 0;
+      let totalOTHours = 0;
+      let foundLogIso = '';
+
+      const days = [0, 1, 2, 3, 4, 5].map(i => {
+        const iso = addDaysISO(startISO, i);
+        const rec = attendanceLogs.find(
+          l => l.date === iso && String(l.staff || '').toLowerCase() === String(name || '').toLowerCase()
+        );
+        if (!rec || (!rec.timeIn && !rec.timeOut)) {
+          return { iso, rec: null, metrics: null };
+        }
+        if (!foundLogIso) foundLogIso = iso;
+        const m = calcRecordMetrics(rec);
+        if (m.countedDay) daysWorked += 1;
+        if (m.missingOut) missingOutDays += 1;
+        totalLateMins += m.lateMins;
+        totalOTHours += m.otHours;
+        return { iso, rec, metrics: m };
+      });
+
+      const regHours = Number(payrollRules.regHours || 8);
+      const otMult = Number(payrollRules.otMultiplier || 1.25);
+      const latePenaltyPerHour = Number(payrollRules.latePenaltyPerHour || 0);
+
+      const hourlyRate = regHours > 0 ? rate / regHours : 0;
+      const basicPay = daysWorked * rate;
+      const otPay = totalOTHours * hourlyRate * otMult;
+      const lateDeduction = (totalLateMins / 60) * latePenaltyPerHour;
+      const grossPay = basicPay + otPay;
+      const netPay = Math.max(0, grossPay - lateDeduction);
+
+      return {
+        name, rate, daysWorked, missingOutDays, totalLateMins, totalOTHours,
+        hourlyRate, basicPay, otPay, lateDeduction, grossPay, netPay,
+        editTargetIso: foundLogIso || addDaysISO(startISO, 0),
+        days
+      };
     }
 
     function addStaffPreset() {
@@ -1979,13 +2064,6 @@
       document.getElementById('quick-staff-chips').innerHTML = names.map(n => `
         <button type="button" onclick="document.getElementById('att-staff-name').value='${esc(n)}'" class="px-3 py-1.5 rounded-full bg-[#f2efe9] hover:bg-[#d6e4df] text-xs font-semibold text-slate-700">${esc(n)}</button>
       `).join('');
-
-      const sel = document.getElementById('dtr-staff-select');
-      const prev = sel.value;
-      const dtrNames = names.filter(n => n.toLowerCase() !== 'owner');
-      const list = isOwnerAdmin() ? (dtrNames.length ? dtrNames : names) : [currentUser?.name || 'Dave'];
-      sel.innerHTML = list.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
-      sel.value = list.includes(prev) ? prev : (currentUser && !isOwnerAdmin() ? currentUser.name : list[0]);
     }
 
     function quickAttendanceAction(mode) {
@@ -1999,35 +2077,33 @@
       let rec = attendanceLogs.find(l => l.date === today && l.staff.toLowerCase() === staff.toLowerCase());
 
       if (mode === 'in') {
+        const lateMins = calcLateMinsFromTimeIn(nowStr);
         if (!rec) {
-          rec = { id: 'att-' + Date.now(), date: today, staff, role, timeIn: nowStr, breakOut: '', breakIn: '', timeOut: '', hours: 0, otMins: 0, status, note };
+          rec = { id: 'att-' + Date.now(), date: today, staff, role, timeIn: nowStr, timeOut: '', hours: 0, lateMins, otHours: 0, status: lateMins > 0 ? 'Late' : status, note };
           attendanceLogs.unshift(rec);
         } else {
           rec.timeIn = nowStr;
           rec.role = role;
-          rec.status = status;
+          rec.lateMins = lateMins;
+          rec.status = lateMins > 0 ? 'Late' : status;
         }
         logActivity(`${staff} Timed In at ${nowStr}`, 'Attendance');
-        showToast(`${staff} Time In: ${nowStr}`);
+        showToast(`${staff} Time In: ${nowStr}${lateMins > 0 ? ` (Late ${lateMins}m)` : ''}`);
       } else {
         if (!rec) {
-          rec = { id: 'att-' + Date.now(), date: today, staff, role, timeIn: '09:00 AM', breakOut: '', breakIn: '', timeOut: nowStr, hours: 8, otMins: 0, status: 'On Time', note };
+          rec = { id: 'att-' + Date.now(), date: today, staff, role, timeIn: '09:00 AM', timeOut: nowStr, hours: 8, lateMins: 0, otHours: 0, status: 'On Time', note };
           attendanceLogs.unshift(rec);
         } else {
           rec.timeOut = nowStr;
-          const inM = parseTimeToMinutes(rec.timeIn), outM = parseTimeToMinutes(nowStr);
-          if (inM !== null && outM !== null) {
-            let diff = outM - inM; if (diff < 0) diff += 1440;
-            let hrs = diff / 60;
-            if (payrollRules.autoDeductBreak && hrs >= 9) hrs -= 1;
-            rec.hours = Math.max(0, Number(hrs.toFixed(2)));
-          }
+          const m = calcRecordMetrics(rec);
+          rec.hours = m.hours;
+          rec.lateMins = m.lateMins;
+          rec.otHours = m.otHours;
         }
         logActivity(`${staff} Timed Out at ${nowStr}`, 'Attendance');
         showToast(`${staff} Time Out: ${nowStr}`);
       }
       saveAttendance();
-      renderWeeklyStaffDTR();
       renderWeeklyPayroll();
       renderAttendance();
     }
@@ -2036,81 +2112,19 @@
       if (!isOwnerAdmin()) return;
       const today = getTodayISO();
       const nowStr = getNowTime12h();
-      attendanceLogs.forEach(l => { if (l.date === today && !l.timeOut) { l.timeOut = nowStr; l.hours = l.hours || Number(payrollRules.regHours || 8); } });
+      attendanceLogs.forEach(l => {
+        if (l.date === today && !l.timeOut) {
+          l.timeOut = nowStr;
+          const m = calcRecordMetrics(l);
+          l.hours = m.hours;
+          l.lateMins = m.lateMins;
+          l.otHours = m.otHours;
+        }
+      });
       saveAttendance();
-      renderWeeklyStaffDTR();
       renderWeeklyPayroll();
       renderAttendance();
       showToast('Marked open logs Time Out');
-    }
-
-    function renderWeeklyStaffDTR() {
-      if (!dtrWeekAnchorISO) dtrWeekAnchorISO = getMondayOfWeek(getTodayISO());
-      const staff = document.getElementById('dtr-staff-select').value || (currentUser?.name || 'Dave');
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-      document.getElementById('dtr-title').textContent = `1-Week Staff DTR — ${staff}`;
-
-      let totalHrs = 0, totalOT = 0, daysWorked = 0;
-      const rows = days.map((dName, i) => {
-        const iso = addDaysISO(dtrWeekAnchorISO, i);
-        const rec = attendanceLogs.find(l => l.date === iso && l.staff.toLowerCase() === staff.toLowerCase()) || {};
-        const hrs = Number(rec.hours || 0);
-        const ot = Number(rec.otMins || 0);
-        if (hrs > 0 || rec.timeIn) daysWorked++;
-        totalHrs += hrs;
-        totalOT += ot;
-        return `
-          <tr data-date="${iso}">
-            <td class="py-2 px-3 font-semibold">${dName} <span class="text-slate-400 font-normal">${iso.slice(5)}</span></td>
-            <td class="p-1.5"><input type="text" class="dtr-role w-28 border rounded px-2 py-1" value="${esc(rec.role || 'Layout Artist')}" /></td>
-            <td class="p-1.5"><input type="time" class="dtr-in border rounded px-1.5 py-1" value="${minsToInputTime(parseTimeToMinutes(rec.timeIn))}" /></td>
-            <td class="p-1.5"><input type="time" class="dtr-bo border rounded px-1.5 py-1" value="${minsToInputTime(parseTimeToMinutes(rec.breakOut))}" /></td>
-            <td class="p-1.5"><input type="time" class="dtr-bi border rounded px-1.5 py-1" value="${minsToInputTime(parseTimeToMinutes(rec.breakIn))}" /></td>
-            <td class="p-1.5"><input type="time" class="dtr-out border rounded px-1.5 py-1" value="${minsToInputTime(parseTimeToMinutes(rec.timeOut))}" /></td>
-            <td class="p-1.5"><input type="number" step="0.25" class="dtr-hrs w-16 border rounded px-1.5 py-1 text-right" value="${hrs}" /></td>
-            <td class="p-1.5 dtr-money-col"><input type="number" class="dtr-late w-16 border rounded px-1.5 py-1 text-right" value="${Number(rec.lateMins || 0)}" /></td>
-            <td class="p-1.5"><input type="number" class="dtr-ot w-16 border rounded px-1.5 py-1 text-right" value="${ot}" /></td>
-            <td class="p-1.5"><select class="dtr-status border rounded px-1.5 py-1"><option ${rec.status === 'On Time' ? 'selected' : ''}>On Time</option><option ${rec.status === 'Late' ? 'selected' : ''}>Late</option><option ${rec.status === 'Half Day' ? 'selected' : ''}>Half Day</option></select></td>
-            <td class="p-1.5 text-right"><button type="button" onclick="saveDTRRow(this.closest('tr'), '${esc(staff)}')" class="px-2.5 py-1 rounded bg-[#1f5c52] text-white font-semibold">Save</button></td>
-          </tr>
-        `;
-      }).join('');
-      document.getElementById('dtr-tbody').innerHTML = rows;
-      document.getElementById('dtr-pills').innerHTML = `
-        <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-800">Week: ${dtrWeekAnchorISO} → ${addDaysISO(dtrWeekAnchorISO, 5)}</span>
-        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">Days: ${daysWorked}</span>
-        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-800">Total Hrs: ${totalHrs.toFixed(2)}</span>
-        <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800">OT Mins: ${totalOT}</span>
-      `;
-    }
-
-    function saveDTRRow(tr, staff) {
-      if (!isOwnerAdmin()) return showToast('Owner only');
-      const date = tr.dataset.date;
-      const inVal = tr.querySelector('.dtr-in').value;
-      const boVal = tr.querySelector('.dtr-bo').value;
-      const biVal = tr.querySelector('.dtr-bi').value;
-      const outVal = tr.querySelector('.dtr-out').value;
-      const entry = {
-        id: 'att-' + date + '-' + staff.toLowerCase().replace(/\s+/g, '-'),
-        date,
-        staff,
-        role: tr.querySelector('.dtr-role').value.trim(),
-        timeIn: inVal ? minsTo12h(parseTimeToMinutes(inVal)) : '',
-        breakOut: boVal ? minsTo12h(parseTimeToMinutes(boVal)) : '',
-        breakIn: biVal ? minsTo12h(parseTimeToMinutes(biVal)) : '',
-        timeOut: outVal ? minsTo12h(parseTimeToMinutes(outVal)) : '',
-        hours: Number(tr.querySelector('.dtr-hrs').value || 0),
-        lateMins: Number(tr.querySelector('.dtr-late').value || 0),
-        otMins: Number(tr.querySelector('.dtr-ot').value || 0),
-        status: tr.querySelector('.dtr-status').value
-      };
-      attendanceLogs = attendanceLogs.filter(l => !(l.date === date && l.staff.toLowerCase() === staff.toLowerCase()));
-      attendanceLogs.unshift(entry);
-      saveAttendance();
-      renderWeeklyPayroll();
-      renderAttendance();
-      showToast(`Saved DTR for ${staff} (${date})`);
     }
 
     function applyPayrollPreset(preset) {
@@ -2119,54 +2133,208 @@
       renderWeeklyPayroll();
     }
 
+    function openWeeklyDayEdit(staffName, isoDate) {
+      if (!isOwnerAdmin()) return showToast('Owner • Admin only');
+      const existing = attendanceLogs.find(
+        l => l.date === isoDate && String(l.staff || '').toLowerCase() === String(staffName || '').toLowerCase()
+      );
+      if (existing) {
+        openAttendanceEditModal(existing.id);
+        return;
+      }
+      const newRec = {
+        id: 'att-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        date: isoDate,
+        staff: staffName,
+        role: 'Layout Artist',
+        timeIn: '',
+        timeOut: '',
+        hours: 0,
+        lateMins: 0,
+        otHours: 0,
+        status: 'On Time',
+        note: ''
+      };
+      attendanceLogs.unshift(newRec);
+      saveAttendance();
+      openAttendanceEditModal(newRec.id);
+    }
+
     function renderWeeklyPayroll() {
       const start = document.getElementById('payroll-week-start').value || getMondayOfWeek(getTodayISO());
-      const names = [...new Set([...staffPresets, ...attendanceLogs.map(l => l.staff)])].filter(n => n && n.toLowerCase() !== 'owner');
+      const names = [...new Set([...staffPresets, ...attendanceLogs.map(l => l.staff)])]
+        .filter(n => n && n.toLowerCase() !== 'owner');
       const ownerView = canViewPayrollRates();
-      document.getElementById('payroll-access-note').textContent = ownerView ? 'Owner view: rates & net pay visible.' : 'Staff view: hours only (rates hidden).';
+
+      document.getElementById('payroll-access-note').textContent = ownerView
+        ? `Owner view • Cutoff: ${payrollRules.lateCutoff || '09:00'} • OT: ${payrollRules.otMultiplier || 1.25}x • Late penalty/hr: ${peso(payrollRules.latePenaltyPerHour || 0)}`
+        : 'Staff view: Time In/Out, Total Late (mins) & Total OT (1 full hr count). Rates & edit locked to Owner.';
 
       document.getElementById('weekly-payroll-tbody').innerHTML = names.map(name => {
-        const dayHrs = [0, 1, 2, 3, 4, 5].map(i => {
-          const iso = addDaysISO(start, i);
-          const rec = attendanceLogs.find(l => l.date === iso && l.staff.toLowerCase() === name.toLowerCase());
-          return Number(rec?.hours || 0);
-        });
-        const daysWorked = dayHrs.filter(h => h > 0).length;
-        const hrs = dayHrs.reduce((a, b) => a + b, 0);
         const rate = Number(staffRates[name] || 500);
-        const net = daysWorked * rate;
+        const b = computeStaffWeekBreakdown(name, start, rate);
+
+        const dayCells = b.days.map(({ iso, rec, metrics }) => {
+          const clickAttr = ownerView
+            ? `onclick="openWeeklyDayEdit('${esc(name)}', '${iso}')" title="Edit ${iso}"`
+            : '';
+          const hoverCls = ownerView ? 'hover:bg-[#eef5f2] cursor-pointer' : '';
+
+          if (!rec || (!rec.timeIn && !rec.timeOut)) {
+            return `<td ${clickAttr} class="text-center text-xs text-slate-300 px-1 ${hoverCls}">—</td>`;
+          }
+
+          const lateBadge = metrics.lateMins > 0
+            ? `<span class="inline-block mt-0.5 px-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">+${metrics.lateMins}m</span>`
+            : '';
+          const warnBadge = metrics.missingOut
+            ? `<span class="inline-block mt-0.5 px-1 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">No Out</span>`
+            : '';
+
+          return `
+            <td ${clickAttr} class="text-center text-[11px] leading-tight px-1 whitespace-nowrap rounded ${hoverCls}">
+              <div class="font-semibold text-emerald-700">${esc(rec.timeIn || '—')}</div>
+              <div class="text-slate-500">${esc(rec.timeOut || '—')}</div>
+              ${lateBadge}${warnBadge}
+            </td>
+          `;
+        }).join('');
+
         return `
-          <tr>
-            <td class="py-2.5 px-3 font-bold">${esc(name)}</td>
-            ${dayHrs.map(h => `<td class="text-center text-xs">${h ? h.toFixed(1) : '—'}</td>`).join('')}
-            <td class="text-center font-semibold">${daysWorked}d / ${hrs.toFixed(1)}h</td>
-            <td class="text-right payroll-rate-col"><input type="number" value="${rate}" onchange="setStaffRate('${esc(name)}', this.value)" class="w-20 border rounded px-1.5 py-1 text-right text-xs" /></td>
-            <td class="text-right font-bold text-[#1f5c52] payroll-rate-col">${peso(net)}</td>
-            <td class="text-right px-3 payroll-rate-col"><button type="button" onclick="openPayslipModal('${esc(name)}','${start}','${daysWorked}d / ${hrs.toFixed(1)}h','${peso(net)}')" class="px-2.5 py-1 rounded border text-xs font-semibold">Payslip</button></td>
+          <tr class="hover:bg-[#faf9f6] transition">
+            <td class="px-2.5 font-bold text-slate-900 whitespace-nowrap">
+              <div>${esc(name)}</div>
+              <div class="text-[10px] font-medium text-slate-400">${b.daysWorked}d${b.missingOutDays ? ` • <span class="text-amber-700">${b.missingOutDays} no out</span>` : ''}</div>
+            </td>
+            ${dayCells}
+            <td class="text-center font-bold px-1.5 whitespace-nowrap ${b.totalLateMins > 0 ? 'text-rose-600' : 'text-slate-400'}">${b.totalLateMins}m</td>
+            <td class="text-center font-bold px-1.5 whitespace-nowrap ${b.totalOTHours > 0 ? 'text-amber-700' : 'text-slate-400'}">${b.totalOTHours}h</td>
+            <td class="text-right px-1.5 payroll-rate-col whitespace-nowrap">
+              <input type="number" value="${rate}" onchange="setStaffRate('${esc(name)}', this.value)" class="w-16 border border-slate-300 rounded-lg px-1.5 py-1 text-right text-xs font-semibold bg-white" />
+            </td>
+            <td class="text-right px-2 payroll-rate-col whitespace-nowrap">
+              <div class="font-bold text-[#1f5c52]">${peso(b.netPay)}</div>
+              <div class="payroll-sub-breakdown text-[10px] leading-tight text-slate-400">B ${peso(b.basicPay)}${b.otPay ? ` +${peso(b.otPay)}` : ''}${b.lateDeduction ? ` -${peso(b.lateDeduction)}` : ''}</div>
+            </td>
+            <td class="text-center px-2.5 payroll-rate-col whitespace-nowrap space-x-1">
+              <button type="button" onclick="openWeeklyDayEdit('${esc(name)}', '${b.editTargetIso}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-[#d6e4df] text-xs font-semibold text-[#15443c]">Edit</button>
+              <button type="button" onclick="openPayslipModal('${esc(name)}','${start}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Payslip</button>
+            </td>
           </tr>
         `;
       }).join('');
     }
 
     function setStaffRate(name, val) {
+      if (!isOwnerAdmin()) return;
       staffRates[name] = Number(val || 0);
       localStorage.setItem('biztracker_staff_rates_v1', JSON.stringify(staffRates));
       renderWeeklyPayroll();
     }
 
-    function openPayslipModal(staff, week, dh, net) {
-      document.getElementById('ps-week-label').textContent = `Week of ${week}`;
+    let lastPayslipData = null;
+
+    function openPayslipModal(staff, weekStart) {
+      if (!isOwnerAdmin()) return;
+      const rate = Number(staffRates[staff] || 500);
+      const b = computeStaffWeekBreakdown(staff, weekStart, rate);
+      const otMult = Number(payrollRules.otMultiplier || 1.25);
+      const penaltyPerHr = Number(payrollRules.latePenaltyPerHour || 0);
+
+      lastPayslipData = { staff, weekStart, rate, b, otMult, penaltyPerHr };
+
+      document.getElementById('ps-week-label').textContent = `Week of ${weekStart}`;
       document.getElementById('ps-staff').textContent = staff;
-      document.getElementById('ps-days-hrs').textContent = dh;
-      document.getElementById('ps-net').textContent = net;
+      document.getElementById('ps-basic-label').textContent = `Basic Pay (${b.daysWorked}d × ${peso(rate)})`;
+      document.getElementById('ps-basic').textContent = peso(b.basicPay);
+      document.getElementById('ps-ot-label').textContent = `Overtime (${b.totalOTHours} hr @ ${otMult}x)`;
+      document.getElementById('ps-ot').textContent = `+${peso(b.otPay)}`;
+      document.getElementById('ps-late-label').textContent = penaltyPerHr > 0
+        ? `Late Deduction (${b.totalLateMins} min @ ${peso(penaltyPerHr)}/hr)`
+        : `Late (${b.totalLateMins} min • no deduction rule)`;
+      document.getElementById('ps-late').textContent = `-${peso(b.lateDeduction)}`;
+      document.getElementById('ps-net').textContent = peso(b.netPay);
+
+      document.body.classList.remove('print-invoice');
       document.body.classList.add('print-payslip');
       document.getElementById('payslip-modal').classList.remove('hidden');
     }
     function closePayslipModal() { document.getElementById('payslip-modal').classList.add('hidden'); document.body.classList.remove('print-payslip'); }
     function printPayslipModal() { document.body.classList.add('print-payslip'); document.body.classList.remove('print-invoice'); window.print(); }
 
+    function downloadPayslipJPG() {
+      if (!lastPayslipData) return;
+      const { staff, weekStart, rate, b, otMult, penaltyPerHr } = lastPayslipData;
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 560;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#f4f2ed';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(36, 36, canvas.width - 72, canvas.height - 72);
+      ctx.strokeStyle = '#dcd5c7';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+
+      ctx.fillStyle = '#1f5c52';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('BMI APPAREL • PAYSLIP BREAKDOWN', 72, 92);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 32px sans-serif';
+      ctx.fillText(staff, 72, 136);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 18px sans-serif';
+      ctx.fillText(`Week of ${weekStart}`, 72, 168);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(72, 196);
+      ctx.lineTo(canvas.width - 72, 196);
+      ctx.stroke();
+
+      const drawRow = (label, value, y, color = '#0f172a') => {
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 21px sans-serif';
+        ctx.fillText(label, 72, y);
+        ctx.fillStyle = color;
+        ctx.font = 'bold 21px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(value, canvas.width - 72, y);
+        ctx.textAlign = 'left';
+      };
+
+      drawRow(`Basic Pay (${b.daysWorked}d × ${peso(rate)})`, peso(b.basicPay), 250);
+      drawRow(`Overtime (${b.totalOTHours} hr @ ${otMult}x)`, `+${peso(b.otPay)}`, 300, '#b45309');
+      drawRow(
+        penaltyPerHr > 0 ? `Late Deduction (${b.totalLateMins} min @ ${peso(penaltyPerHr)}/hr)` : `Late (${b.totalLateMins} min)`,
+        `-${peso(b.lateDeduction)}`,
+        350,
+        '#be123c'
+      );
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(72, 395);
+      ctx.lineTo(canvas.width - 72, 395);
+      ctx.stroke();
+
+      drawRow('NET PAY', peso(b.netPay), 450, '#1f5c52');
+
+      const link = document.createElement('a');
+      const safeName = String(staff || 'staff').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      link.download = `payslip-${safeName}-${weekStart}.jpg`;
+      link.href = canvas.toDataURL('image/jpeg', 0.92);
+      link.click();
+      showToast('Payslip JPG saved');
+    }
+
     function openAttendanceEditModal(id) {
-      if (!isOwnerAdmin()) return showToast('Owner only');
+      if (!isOwnerAdmin()) return showToast('Owner • Admin only');
       const l = attendanceLogs.find(x => String(x.id) === String(id));
       if (!l) return;
       document.getElementById('att-edit-id').value = l.id;
@@ -2182,7 +2350,7 @@
 
     function saveAttendanceEdit(e) {
       e.preventDefault();
-      if (!isOwnerAdmin()) return;
+      if (!isOwnerAdmin()) return showToast('Owner • Admin only');
       const id = document.getElementById('att-edit-id').value;
       const staff = document.getElementById('att-edit-staff').value.trim();
       const date = document.getElementById('att-edit-date').value;
@@ -2190,21 +2358,22 @@
       const outM = parseTimeToMinutes(document.getElementById('att-edit-out').value);
       const status = document.getElementById('att-edit-status').value;
       const note = document.getElementById('att-edit-note').value.trim();
-      let hours = 0;
-      if (inM !== null && outM !== null) {
-        let diff = outM - inM; if (diff < 0) diff += 1440;
-        hours = Math.max(0, Number((diff / 60).toFixed(2)));
-      }
+      const timeInStr = inM !== null ? minsTo12h(inM) : '';
+      const timeOutStr = outM !== null ? minsTo12h(outM) : '';
+      const m = calcRecordMetrics({ timeIn: timeInStr, timeOut: timeOutStr });
+
       attendanceLogs = attendanceLogs.map(l => String(l.id) === String(id) ? {
         ...l, staff, date,
-        timeIn: inM !== null ? minsTo12h(inM) : '',
-        timeOut: outM !== null ? minsTo12h(outM) : '',
-        hours: outM !== null ? (hours || Number(payrollRules.regHours || 8)) : 0,
+        timeIn: timeInStr,
+        timeOut: timeOutStr,
+        hours: outM !== null ? m.hours : 0,
+        lateMins: m.lateMins,
+        otHours: m.otHours,
         status, note
       } : l);
       saveAttendance();
+      logActivity(`Edited attendance for ${staff} (${date})`, 'Attendance');
       closeAttendanceEditModal();
-      renderWeeklyStaffDTR();
       renderWeeklyPayroll();
       renderAttendance();
       showToast('Attendance updated');
@@ -2214,7 +2383,6 @@
       if (!isOwnerAdmin()) return;
       attendanceLogs = attendanceLogs.filter(x => String(x.id) !== String(id));
       saveAttendance();
-      renderWeeklyStaffDTR();
       renderWeeklyPayroll();
       renderAttendance();
       showToast('Log deleted');
@@ -2229,15 +2397,18 @@
         if (q && !String(l.staff || '').toLowerCase().includes(q)) return false;
         return true;
       });
-      document.getElementById('attendance-list').innerHTML = list.map(l => `
+      document.getElementById('attendance-list').innerHTML = list.map(l => {
+        const m = calcRecordMetrics(l);
+        return `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] text-xs">
           <div>
             <p class="font-bold text-slate-900">${esc(l.staff)} <span class="text-slate-400 font-normal">• ${esc(l.date)}</span></p>
-            <p class="text-slate-600">In: <strong>${esc(l.timeIn || '—')}</strong> • Out: <strong>${esc(l.timeOut || '—')}</strong> • Hrs: <strong>${Number(l.hours || 0).toFixed(2)}</strong> • ${esc(l.status || 'On Time')}</p>
+            <p class="text-slate-600">In: <strong>${esc(l.timeIn || '—')}</strong> • Out: <strong>${esc(l.timeOut || '—')}</strong> • Late: <strong class="${m.lateMins > 0 ? 'text-rose-600' : ''}">${m.lateMins}m</strong> • OT: <strong class="${m.otHours > 0 ? 'text-amber-700' : ''}">${m.otHours} hr</strong> • ${esc(l.status || 'On Time')}</p>
           </div>
           ${isOwnerAdmin() ? `<div class="flex gap-1.5"><button type="button" onclick="openAttendanceEditModal('${esc(l.id)}')" class="px-2.5 py-1 rounded border bg-white font-semibold">Edit</button><button type="button" onclick="deleteAttendanceLog('${esc(l.id)}')" class="px-2.5 py-1 rounded border border-rose-200 text-rose-700 bg-white">Del</button></div>` : ''}
         </div>
-      `).join('') || '<p class="text-xs text-slate-400">No attendance logs.</p>';
+      `;
+      }).join('') || '<p class="text-xs text-slate-400">No attendance logs.</p>';
     }
 
     function toggleSimplePayrollMode() {
@@ -2246,6 +2417,7 @@
       document.body.classList.toggle('simple-payroll', simplePayrollMode);
     }
     function openPayrollSettingsModal() {
+      if (!isOwnerAdmin()) return;
       document.getElementById('rule-reg-hours').value = payrollRules.regHours;
       document.getElementById('rule-ot-mult').value = payrollRules.otMultiplier;
       document.getElementById('rule-late-cutoff').value = payrollRules.lateCutoff;
@@ -2257,6 +2429,7 @@
     function closePayrollSettingsModal() { document.getElementById('payroll-settings-modal').classList.add('hidden'); }
     function savePayrollSettings(e) {
       e.preventDefault();
+      if (!isOwnerAdmin()) return;
       payrollRules = {
         regHours: Number(document.getElementById('rule-reg-hours').value || 8),
         otMultiplier: Number(document.getElementById('rule-ot-mult').value || 1.25),
@@ -2268,6 +2441,7 @@
       savePayrollRules();
       closePayrollSettingsModal();
       renderWeeklyPayroll();
+      renderAttendance();
       showToast('Rules saved');
     }
     function closePinModal() { document.getElementById('pin-modal').classList.add('hidden'); pendingPinCallback = null; }
@@ -2331,7 +2505,6 @@
       renderInvoiceTracker();
       renderExpenses();
       renderClients();
-      renderWeeklyStaffDTR();
       renderWeeklyPayroll();
       renderAttendance();
       renderActivity();
@@ -2344,10 +2517,10 @@
     }, 1000);
 
     document.addEventListener('DOMContentLoaded', () => {
+      document.body.classList.toggle('simple-payroll', simplePayrollMode);
       document.getElementById('exp-date').value = getTodayISO();
       document.getElementById('payroll-week-start').value = getMondayOfWeek(getTodayISO());
       document.getElementById('att-today-label').textContent = new Date().toLocaleDateString('en-PH', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
-      dtrWeekAnchorISO = getMondayOfWeek(getTodayISO());
       seedDemoOrdersIfEmpty();
       fetchOrders();
       const savedSession = localStorage.getItem('bmi_session_v1');
