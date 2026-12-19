@@ -136,6 +136,8 @@
 
 
 
+
+
 <!-- WORKSPACE SHELL (SIDEBAR + MAIN TABS) -->
   <div class="max-w-7xl mx-auto px-4 pt-5 flex flex-col md:flex-row gap-5">
     <!-- DESKTOP SIDEBAR -->
@@ -332,11 +334,13 @@
             <input type="text" id="att-staff-name" list="staff-datalist" oninput="syncTimeButtonsState()" placeholder="Staff name" class="bg-[#faf9f6] border rounded-xl px-3 py-2 font-semibold" /><datalist id="staff-datalist"></datalist>
             <select id="att-role" class="bg-[#faf9f6] border rounded-xl px-3 py-2"><option>Layout Artist</option><option>Sublimation / Press</option><option>DTF / Cutter</option><option>Admin</option></select>
             <select id="att-status" class="bg-[#faf9f6] border rounded-xl px-3 py-2"><option>On Time</option><option>Late</option><option>Half Day</option></select>
-            <input type="text" id="att-note" placeholder="Optional note" class="bg-[#faf9f6] border rounded-xl px-3 py-2" />
+            <input type="text" id="att-note" placeholder="Optional note / event" class="bg-[#faf9f6] border rounded-xl px-3 py-2" />
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <button type="button" id="btn-time-in" onclick="quickAttendanceAction('in')" class="sm:col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">TIME IN NOW</button>
-            <button type="button" id="btn-time-out" onclick="quickAttendanceAction('out')" class="sm:col-span-2 py-2.5 rounded-xl bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs font-bold">TIME OUT NOW</button>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            <button type="button" id="btn-time-in" onclick="quickAttendanceAction('in')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">TIME IN NOW</button>
+            <button type="button" id="btn-time-out" onclick="quickAttendanceAction('out')" class="py-2.5 rounded-xl bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs font-bold">TIME OUT NOW</button>
+            <button type="button" id="btn-ot-in" onclick="quickAttendanceAction('ot-in')" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">OT IN NOW</button>
+            <button type="button" id="btn-ot-out" onclick="quickAttendanceAction('ot-out')" class="py-2.5 rounded-xl bg-[#2c5aa0] hover:bg-[#1e3a8a] text-white text-xs font-bold">OT OUT NOW</button>
             <button type="button" id="att-mark-all-btn" onclick="markAllTimedOutToday()" class="hidden py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold">All Out</button>
             <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="hidden py-2.5 rounded-xl border text-xs font-bold">Save</button>
           </div>
@@ -397,6 +401,7 @@
     <button type="button" id="mob-nav-orders" onclick="switchTab('orders')" class="flex flex-col items-center py-1 text-slate-500"><i data-lucide="clipboard-list" class="w-4 h-4"></i>Logbook</button>
     <button type="button" id="mob-nav-attendance" onclick="switchTab('attendance')" class="flex flex-col items-center py-1 text-[#1f5c52] font-semibold"><i data-lucide="clock" class="w-4 h-4"></i>Time Clock</button>
   </nav>
+
 
 
   <!-- ADD / EDIT INVOICE MODAL -->
@@ -504,8 +509,12 @@
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Time In</label><input type="time" id="att-edit-in" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Time Out</label><input type="time" id="att-edit-out" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-[10px] font-bold uppercase text-amber-700 mb-1">OT In</label><input type="time" id="att-edit-otin" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
+          <div><label class="block text-[10px] font-bold uppercase text-amber-700 mb-1">OT Out</label><input type="time" id="att-edit-otout" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
+        </div>
         <select id="att-edit-status" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2"><option>On Time</option><option>Late</option><option>Half Day</option></select>
-        <input type="text" id="att-edit-note" placeholder="Note" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" />
+        <input type="text" id="att-edit-note" placeholder="Note / Event" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" />
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeAttendanceEditModal()" class="px-3 py-2 rounded-xl border">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-[#1f5c52] text-white font-bold">Save</button>
@@ -524,12 +533,13 @@
       <form onsubmit="savePayrollSettings(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-2">
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Regular Hours</label><input type="number" id="rule-reg-hours" min="1" max="16" step="0.5" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
-          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">OT Multiplier</label><input type="number" id="rule-ot-mult" min="1" max="3" step="0.05" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
+          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">OT Multiplier</label><input type="number" id="rule-ot-mult" min="0.5" max="3" step="0.05" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Late Cutoff</label><input type="time" id="rule-late-cutoff" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Late Penalty / Hr</label><input type="number" id="rule-late-penalty" min="0" step="1" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
         </div>
+        <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-enforce-cutoff" class="rounded" />Enforce auto-late cutoff on Time In (off = flexi)</label>
         <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-auto-break" class="rounded" />Auto-deduct 1h break for ≥ 9h shift</label>
         <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-auto-break-10h" class="rounded" />Auto-deduct 2h break for ≥ 10h shift</label>
         <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Owner PIN</label><input type="password" id="rule-owner-pin" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
@@ -688,7 +698,6 @@
   </div>
 
 
-
   <script>
     const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
     const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
@@ -700,9 +709,10 @@
 
     const DEFAULT_PAYROLL_RULES = {
       regularHours: 8,
-      otMultiplier: 1.25,
+      otMultiplier: 1.0,
+      enforceLateCutoff: false,
       lateCutoff: '08:15',
-      latePenaltyPerHour: 50,
+      latePenaltyPerHour: 0,
       autoBreak9h: true,
       autoBreak10h: true,
       ownerPin: DEFAULT_OWNER_PIN
@@ -813,7 +823,7 @@
           { id: uid('cli'), code: 'CLI-001', name: 'Binangonan United FC', contactPerson: 'Coach Marco', phone: '0917-555-0101', address: 'Binangonan, Rizal', email: 'marco@example.com', tin: '' }
         ],
         attendance: [
-          { id: uid('att'), staff: 'EJ', role: 'Layout Artist', date: t, timeIn: '08:05', timeOut: '', status: 'On Time', note: 'Morning shift' }
+          { id: uid('att'), staff: 'EJ', role: 'Layout Artist', date: t, timeIn: '09:00', timeOut: '18:00', otIn: '', otOut: '', status: 'On Time', note: 'Morning shift' }
         ],
         activity: [
           { id: uid('act'), time: new Date().toLocaleString('en-PH'), user: 'System', text: 'Initialized BMI Apparel workspace', section: 'System' }
@@ -834,11 +844,16 @@
     function normalizeState(raw) {
       const base = createSeedState();
       const s = raw && typeof raw === 'object' ? raw : {};
+      const att = Array.isArray(s.attendance) ? s.attendance.map(a => ({
+        ...a,
+        otIn: a.otIn || '',
+        otOut: a.otOut || ''
+      })) : base.attendance;
       return {
         orders: Array.isArray(s.orders) ? s.orders : base.orders,
         expenses: Array.isArray(s.expenses) ? s.expenses : base.expenses,
         clients: Array.isArray(s.clients) ? s.clients : base.clients,
-        attendance: Array.isArray(s.attendance) ? s.attendance : base.attendance,
+        attendance: att,
         activity: Array.isArray(s.activity) ? s.activity : base.activity,
         accounts: Array.isArray(s.accounts) && s.accounts.length ? s.accounts : base.accounts,
         payrollRules: { ...DEFAULT_PAYROLL_RULES, ...(s.payrollRules || {}) },
@@ -1674,11 +1689,22 @@
       const name = (document.getElementById('att-staff-name').value || '').trim();
       const t = todayISO();
       const openLog = appState.attendance.find(a => a.date === t && a.staff.toLowerCase() === name.toLowerCase() && a.timeIn && !a.timeOut);
+      const openOt = appState.attendance.find(a => a.date === t && a.staff.toLowerCase() === name.toLowerCase() && a.otIn && !a.otOut);
+
       const btnIn = document.getElementById('btn-time-in');
       const btnOut = document.getElementById('btn-time-out');
+      const btnOtIn = document.getElementById('btn-ot-in');
+      const btnOtOut = document.getElementById('btn-ot-out');
+
       btnIn.textContent = openLog ? `TIMED IN (${openLog.timeIn})` : 'TIME IN NOW';
       btnOut.disabled = !openLog;
       btnOut.classList.toggle('opacity-50', !openLog);
+
+      if (btnOtIn) btnOtIn.textContent = openOt ? `OT IN (${openOt.otIn})` : 'OT IN NOW';
+      if (btnOtOut) {
+        btnOtOut.disabled = !openOt;
+        btnOtOut.classList.toggle('opacity-50', !openOt);
+      }
       renderStaffChipsAndDatalist();
     }
 
@@ -1690,22 +1716,41 @@
       const note = document.getElementById('att-note').value.trim();
       const t = todayISO();
       const hm = nowTimeHM();
+      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
 
       if (mode === 'in') {
-        const cutoff = parseHMToMinutes(appState.payrollRules?.lateCutoff || '08:15');
+        const cutoff = rules.enforceLateCutoff ? parseHMToMinutes(rules.lateCutoff || '08:15') : null;
         const nowMin = parseHMToMinutes(hm);
         const computedStatus = (status === 'On Time' && cutoff !== null && nowMin !== null && nowMin > cutoff) ? 'Late' : status;
-        appState.attendance.unshift({ id: uid('att'), staff, role, date: t, timeIn: hm, timeOut: '', status: computedStatus, note });
+        appState.attendance.unshift({ id: uid('att'), staff, role, date: t, timeIn: hm, timeOut: '', otIn: '', otOut: '', status: computedStatus, note });
         logActivity(`${staff} timed IN at ${hm}`, 'Attendance');
         showToast(`${staff} timed IN (${hm})`);
-      } else {
+      } else if (mode === 'out') {
         const openIdx = appState.attendance.findIndex(a => a.date === t && a.staff.toLowerCase() === staff.toLowerCase() && a.timeIn && !a.timeOut);
         if (openIdx === -1) return showToast('No open Time In found today', true);
         appState.attendance[openIdx].timeOut = hm;
         if (note) appState.attendance[openIdx].note = note;
         logActivity(`${staff} timed OUT at ${hm}`, 'Attendance');
         showToast(`${staff} timed OUT (${hm})`);
+      } else if (mode === 'ot-in') {
+        const idx = appState.attendance.findIndex(a => a.date === t && a.staff.toLowerCase() === staff.toLowerCase());
+        if (idx !== -1) {
+          appState.attendance[idx].otIn = hm;
+          if (note) appState.attendance[idx].note = note;
+        } else {
+          appState.attendance.unshift({ id: uid('att'), staff, role, date: t, timeIn: '', timeOut: '', otIn: hm, otOut: '', status: 'On Time', note });
+        }
+        logActivity(`${staff} started OT at ${hm}`, 'Attendance');
+        showToast(`${staff} OT IN (${hm})`);
+      } else if (mode === 'ot-out') {
+        const idx = appState.attendance.findIndex(a => a.date === t && a.staff.toLowerCase() === staff.toLowerCase() && a.otIn && !a.otOut);
+        if (idx === -1) return showToast('No open OT In found today', true);
+        appState.attendance[idx].otOut = hm;
+        if (note) appState.attendance[idx].note = note;
+        logActivity(`${staff} ended OT at ${hm}`, 'Attendance');
+        showToast(`${staff} OT OUT (${hm})`);
       }
+
       document.getElementById('att-note').value = '';
       scheduleCloudSave();
       syncTimeButtonsState();
@@ -1760,7 +1805,7 @@
             <span class="font-bold text-slate-900">${escapeHtml(a.staff)}</span>
             <span class="text-slate-500 ml-1">(${escapeHtml(a.role || 'Staff')})</span>
             <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'Late' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(a.status)}</span>
-            <p class="text-slate-600 mt-0.5">${escapeHtml(a.date)} • IN: <strong>${escapeHtml(a.timeIn || '—')}</strong> • OUT: <strong>${escapeHtml(a.timeOut || 'Open')}</strong>${a.note ? ` • ${escapeHtml(a.note)}` : ''}</p>
+            <p class="text-slate-600 mt-0.5">${escapeHtml(a.date)} • IN: <strong>${escapeHtml(a.timeIn || '—')}</strong> • OUT: <strong>${escapeHtml(a.timeOut || 'Open')}</strong>${a.otIn ? ` • OT: <strong>${escapeHtml(a.otIn)}–${escapeHtml(a.otOut || 'Open')}</strong>` : ''}${a.note ? ` • ${escapeHtml(a.note)}` : ''}</p>
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="openAttendanceEditModal('${a.id}')" class="px-2.5 py-1 rounded-lg border bg-white font-semibold">Edit</button>
@@ -1777,6 +1822,8 @@
       document.getElementById('att-edit-date').value = a.date;
       document.getElementById('att-edit-in').value = a.timeIn || '';
       document.getElementById('att-edit-out').value = a.timeOut || '';
+      document.getElementById('att-edit-otin').value = a.otIn || '';
+      document.getElementById('att-edit-otout').value = a.otOut || '';
       document.getElementById('att-edit-status').value = a.status || 'On Time';
       document.getElementById('att-edit-note').value = a.note || '';
       document.getElementById('att-edit-modal').classList.remove('hidden');
@@ -1794,6 +1841,8 @@
         date: document.getElementById('att-edit-date').value,
         timeIn: document.getElementById('att-edit-in').value,
         timeOut: document.getElementById('att-edit-out').value,
+        otIn: document.getElementById('att-edit-otin').value,
+        otOut: document.getElementById('att-edit-otout').value,
         status: document.getElementById('att-edit-status').value,
         note: document.getElementById('att-edit-note').value.trim()
       };
@@ -1830,12 +1879,19 @@
       return Math.max(0, hrs);
     }
 
+    function computeOtHours(log) {
+      const inMin = parseHMToMinutes(log?.otIn);
+      const outMin = parseHMToMinutes(log?.otOut);
+      if (inMin === null || outMin === null || outMin <= inMin) return 0;
+      return (outMin - inMin) / 60;
+    }
+
     function computeStaffWeekPayroll(staffName, weekStart) {
       const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
       const rateCfg = appState.staffRates?.[staffName] || { dailyRate: 550, hourRate: 68.75 };
       const dailyRate = Number(rateCfg.dailyRate) || 550;
       const hourRate = Number(rateCfg.hourRate) || (dailyRate / (rules.regularHours || 8));
-      const cutoffMin = parseHMToMinutes(rules.lateCutoff || '08:15');
+      const cutoffMin = rules.enforceLateCutoff ? parseHMToMinutes(rules.lateCutoff || '08:15') : null;
 
       let daysWorked = 0, totalRegHrs = 0, totalOtHrs = 0, lateHrs = 0;
       const days = [];
@@ -1844,8 +1900,11 @@
         const dateISO = addDaysISO(weekStart, i);
         const dayLogs = appState.attendance.filter(a => a.staff.toLowerCase() === staffName.toLowerCase() && a.date === dateISO);
         const primary = dayLogs[0] || null;
-        let hrs = 0;
-        dayLogs.forEach(l => { hrs += computeShiftHours(l); });
+        let hrs = 0, ot = 0;
+        dayLogs.forEach(l => {
+          hrs += computeShiftHours(l);
+          ot += computeOtHours(l);
+        });
 
         if (primary?.timeIn) {
           daysWorked += 1;
@@ -1854,9 +1913,7 @@
             lateHrs += (inMin - cutoffMin) / 60;
           }
         }
-        const reg = Math.min(hrs, rules.regularHours || 8);
-        const ot = Math.max(0, hrs - (rules.regularHours || 8));
-        totalRegHrs += reg;
+        totalRegHrs += hrs;
         totalOtHrs += ot;
         days.push({ dateISO, primary, hrs, ot });
       }
@@ -1867,8 +1924,8 @@
       const reimbAmt = Number(sheet.reimbAmt) || 0;
 
       const basicPay = daysWorked * dailyRate;
-      const otPay = totalOtHrs * hourRate * (rules.otMultiplier || 1.25);
-      const lateDeduction = lateHrs * (rules.latePenaltyPerHour || 0);
+      const otPay = totalOtHrs * hourRate * (rules.otMultiplier ?? 1.0);
+      const lateDeduction = rules.enforceLateCutoff ? (lateHrs * (rules.latePenaltyPerHour || 0)) : 0;
       const netPay = Math.max(0, basicPay + otPay + reimbAmt - lateDeduction - caAmt);
 
       return { days, daysWorked, totalRegHrs, totalOtHrs, lateHrs, dailyRate, hourRate, basicPay, otPay, lateDeduction, reimbAmt, caAmt, netPay };
@@ -1907,7 +1964,7 @@
     function quickEditDayCell(staff, dateISO) {
       const existing = appState.attendance.find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === dateISO);
       if (existing) return openAttendanceEditModal(existing.id);
-      const newLog = { id: uid('att'), staff, role: appState.staffRates?.[staff]?.role || 'Production', date: dateISO, timeIn: '08:00', timeOut: '17:00', status: 'On Time', note: 'Added via weekly grid' };
+      const newLog = { id: uid('att'), staff, role: appState.staffRates?.[staff]?.role || 'Production', date: dateISO, timeIn: '09:00', timeOut: '18:00', otIn: '', otOut: '', status: 'On Time', note: 'Added via weekly grid' };
       appState.attendance.unshift(newLog);
       scheduleCloudSave();
       renderAttendance();
@@ -1926,9 +1983,10 @@
     function openPayrollSettingsModal() {
       const r = appState.payrollRules || DEFAULT_PAYROLL_RULES;
       document.getElementById('rule-reg-hours').value = r.regularHours;
-      document.getElementById('rule-ot-mult').value = r.otMultiplier;
+      document.getElementById('rule-ot-mult').value = r.otMultiplier ?? 1.0;
       document.getElementById('rule-late-cutoff').value = r.lateCutoff;
       document.getElementById('rule-late-penalty').value = r.latePenaltyPerHour;
+      document.getElementById('rule-enforce-cutoff').checked = Boolean(r.enforceLateCutoff);
       document.getElementById('rule-auto-break').checked = Boolean(r.autoBreak9h);
       document.getElementById('rule-auto-break-10h').checked = Boolean(r.autoBreak10h);
       document.getElementById('rule-owner-pin').value = r.ownerPin || DEFAULT_OWNER_PIN;
@@ -1940,7 +1998,8 @@
       e.preventDefault();
       appState.payrollRules = {
         regularHours: Number(document.getElementById('rule-reg-hours').value) || 8,
-        otMultiplier: Number(document.getElementById('rule-ot-mult').value) || 1.25,
+        otMultiplier: Number(document.getElementById('rule-ot-mult').value) || 1.0,
+        enforceLateCutoff: document.getElementById('rule-enforce-cutoff').checked,
         lateCutoff: document.getElementById('rule-late-cutoff').value || '08:15',
         latePenaltyPerHour: Number(document.getElementById('rule-late-penalty').value) || 0,
         autoBreak9h: document.getElementById('rule-auto-break').checked,
@@ -2051,6 +2110,8 @@
           const sd = savedDays[i] || {};
           const inVal = sd.in ?? d.primary?.timeIn ?? '';
           const outVal = sd.out ?? d.primary?.timeOut ?? '';
+          const otInVal = sd.otIn ?? d.primary?.otIn ?? '';
+          const otOutVal = sd.otOut ?? d.primary?.otOut ?? '';
           const evVal = sd.event ?? (d.primary?.note || dn);
           return `<tr>
             <td class="border border-[#1e3a8a] p-1"><input class="sh-ev w-full px-1 py-0.5 border rounded" value="${escapeHtml(evVal)}" oninput="recalcStaffSheet()" /></td>
@@ -2058,8 +2119,8 @@
             <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-in border rounded px-1" value="${inVal}" oninput="recalcStaffSheet()" /></td>
             <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-out border rounded px-1" value="${outVal}" oninput="recalcStaffSheet()" /></td>
             <td class="border border-[#1e3a8a] p-1 font-bold sh-hrs">0.0</td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otin border rounded px-1" value="${sd.otIn || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otout border rounded px-1" value="${sd.otOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otin border rounded px-1" value="${otInVal}" oninput="recalcStaffSheet()" /></td>
+            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otout border rounded px-1" value="${otOutVal}" oninput="recalcStaffSheet()" /></td>
             <td class="border border-[#1e3a8a] p-1 font-bold text-[#d97706] sh-othrs">0.0</td>
           </tr>`;
         }).join('');
@@ -2091,14 +2152,13 @@
         }
         const otInM = parseHMToMinutes(tr.querySelector('.sh-otin').value);
         const otOutM = parseHMToMinutes(tr.querySelector('.sh-otout').value);
-        let otHrs = (otInM !== null && otOutM !== null && otOutM > otInM) ? (otOutM - otInM) / 60 : 0;
-        if (hrs > (rules.regularHours || 8)) otHrs += hrs - (rules.regularHours || 8);
+        const otHrs = (otInM !== null && otOutM !== null && otOutM > otInM) ? (otOutM - otInM) / 60 : 0;
         totalOtHrs += otHrs;
         tr.querySelector('.sh-hrs').textContent = hrs.toFixed(1);
         tr.querySelector('.sh-othrs').textContent = otHrs.toFixed(1);
       });
 
-      const otAmt = totalOtHrs * hourRate * (rules.otMultiplier || 1.25);
+      const otAmt = totalOtHrs * hourRate * (rules.otMultiplier ?? 1.0);
       const totalSal = Math.max(0, dutyDays * dailyRate + otAmt + reimbAmt - caAmt);
 
       document.getElementById('sh-days-duty').textContent = `${dutyDays} DAYS`;
