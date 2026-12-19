@@ -273,7 +273,7 @@
             <option value="6">July</option><option value="7">August</option><option value="8">September</option>
             <option value="9">October</option><option value="10">November</option><option value="11">December</option>
           </select>
-          <button onclick="fetchOrders()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl">Refresh</button>
+          <button onclick="fetchOrders();fetchAttendance();" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl">Refresh</button>
         </div>
       </div>
 
@@ -490,8 +490,7 @@
       </div>
     </section>
 
-
-<!-- CLIENTS -->
+    <!-- CLIENTS -->
     <section id="tab-clients" class="staff-money-hide hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -629,8 +628,7 @@
     <button onclick="switchTab('attendance')" id="mob-nav-attendance" class="mob-btn flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="user-check" class="w-4 h-4"></i><span class="text-[10px]">Staff</span></button>
   </nav>
 
-
-<!-- ADD / EDIT INVOICE & ORDER MODAL -->
+  <!-- ADD / EDIT INVOICE & ORDER MODAL -->
   <div id="add-modal" class="staff-money-hide fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white border border-slate-200 w-full max-w-4xl rounded-2xl p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -833,7 +831,9 @@
       saveLocalState();
     }
 
-function initSupabase() {
+
+
+    function initSupabase() {
       try {
         if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
           sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -849,6 +849,13 @@ function initSupabase() {
       if (!el) return;
       el.textContent = label || (online ? 'Supabase Online' : 'Local Cache');
       el.className = online ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold';
+    }
+
+    function localDateStr(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     function normalizeOrder(raw) {
@@ -875,7 +882,7 @@ function initSupabase() {
         id: String(safeRaw.id || ('ord_' + Date.now())),
         invoiceNo: String(safeRaw.invoiceNo || safeRaw.invoice_no || 'INV-0001'),
         poNo: String(safeRaw.poNo || safeRaw.po_no || ''),
-        date: String(safeRaw.date || safeRaw.invoice_date || safeRaw.created_at || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        date: String(safeRaw.date || safeRaw.invoice_date || safeRaw.created_at || localDateStr()).slice(0, 10),
         dueDate: String(safeRaw.dueDate || safeRaw.due_date || '').slice(0, 10),
         platform: String(safeRaw.platform || 'Walk-in'),
         client: String(safeRaw.client || 'Walk-in Client'),
@@ -985,6 +992,74 @@ function initSupabase() {
       }
     }
 
+    /* ATTENDANCE SUPABASE SYNC */
+    function toDbAttendance(l) {
+      return {
+        id: String(l.id),
+        staff: String(l.staff || ''),
+        date: String(l.date || ''),
+        role: String(l.role || ''),
+        status: String(l.status || 'On Time'),
+        note: String(l.note || ''),
+        time_in: String(l.timeIn || ''),
+        time_out: String(l.timeOut || '')
+      };
+    }
+
+    function fromDbAttendance(row) {
+      return {
+        id: String(row.id),
+        staff: String(row.staff || ''),
+        date: String(row.date || ''),
+        role: String(row.role || ''),
+        status: String(row.status || 'On Time'),
+        note: String(row.note || ''),
+        timeIn: String(row.time_in ?? row.timeIn ?? ''),
+        timeOut: String(row.time_out ?? row.timeOut ?? '')
+      };
+    }
+
+    async function syncAttendanceToSupabase(logObj) {
+      saveLocalState();
+      if (!sb || !logObj) return;
+      try {
+        const { error } = await sb.from('attendance_logs').upsert(toDbAttendance(logObj), { onConflict: 'id' });
+        if (error) throw error;
+        setConnStatus(true, 'Supabase Online');
+      } catch (e) {
+        setConnStatus(false, 'Queued Local');
+      }
+    }
+
+    async function deleteAttendanceFromSupabase(id) {
+      attendanceLogs = attendanceLogs.filter(x => x.id !== id);
+      saveLocalState();
+      if (!sb) return;
+      try {
+        const { error } = await sb.from('attendance_logs').delete().eq('id', id);
+        if (error) throw error;
+      } catch (e) {
+        setConnStatus(false, 'Queued Delete');
+      }
+    }
+
+    async function fetchAttendance() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from('attendance_logs').select('*');
+        if (error) throw error;
+        const remote = (data || []).map(fromDbAttendance);
+        const map = new Map(attendanceLogs.map(x => [x.id, x]));
+        remote.forEach(r => map.set(r.id, r));
+        attendanceLogs = Array.from(map.values()).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        saveLocalState();
+        renderWeeklyPayroll();
+        renderAttendance();
+      } catch (e) {
+        // Keep local cache if offline or table unavailable
+      }
+    }
+
     /* AUTH & ROLE VIEW */
     function setAuthMode(mode) {
       const isReg = mode === 'register';
@@ -1024,8 +1099,8 @@ function initSupabase() {
       document.getElementById('att-mark-all-btn').classList.toggle('hidden', !owner);
       document.getElementById('att-save-staff-btn').classList.toggle('hidden', !owner);
       document.getElementById('payroll-access-note').textContent = owner
-        ? 'Owner view: rates, net pay, and payslips enabled.'
-        : 'Staff view: weekly DTR only (rates & payslips hidden).';
+        ? 'Owner view: click any Mon–Sat cell to edit Time In/Out, rates, net pay & payslips.'
+        : 'Staff view: weekly DTR only (read-only; rates & payslips hidden).';
       switchTab(owner ? 'dashboard' : 'attendance');
       renderAll();
     }
@@ -1422,7 +1497,7 @@ function initSupabase() {
       document.getElementById('delete-order-btn').classList.toggle('hidden', !existing);
       const nextNum = 'INV-' + String(orders.length + 1).padStart(4, '0');
       document.getElementById('f-invoice-no').value = existing ? existing.invoiceNo : nextNum;
-      document.getElementById('f-invoice-date').value = existing ? existing.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('f-invoice-date').value = existing ? existing.date : localDateStr();
       document.getElementById('f-due-date').value = existing ? existing.dueDate : '';
       document.getElementById('f-platform').value = existing ? existing.platform : 'Walk-in';
       document.getElementById('f-client').value = existing ? existing.client : '';
@@ -1701,7 +1776,7 @@ function initSupabase() {
         const el = document.getElementById('att-live-clock');
         if (el) el.textContent = now.toTimeString().slice(0, 8);
         const lbl = document.getElementById('att-today-label');
-        if (lbl) lbl.textContent = now.toISOString().slice(0, 10);
+        if (lbl) lbl.textContent = localDateStr(now);
       };
       tick();
       setInterval(tick, 1000);
@@ -1719,14 +1794,14 @@ function initSupabase() {
       const diffToMon = (day === 0 ? -6 : 1 - day);
       const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon);
       if (preset === 'last-week') mon.setDate(mon.getDate() - 7);
-      document.getElementById('payroll-week-start').value = mon.toISOString().slice(0, 10);
+      document.getElementById('payroll-week-start').value = localDateStr(mon);
       renderWeeklyPayroll();
     }
 
-    function quickAttendanceAction(type) {
+    async function quickAttendanceAction(type) {
       const staff = (document.getElementById('att-staff-name').value || (currentUser && currentUser.name) || '').trim();
       if (!staff) return;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDateStr();
       const nowTime = new Date().toTimeString().slice(0, 5);
       let log = attendanceLogs.find(l => l.staff.toLowerCase() === staff.toLowerCase() && l.date === today);
       if (!log) {
@@ -1745,18 +1820,24 @@ function initSupabase() {
         if (type === 'in' && !log.timeIn) log.timeIn = nowTime;
         if (type === 'out') log.timeOut = nowTime;
       }
-      saveLocalState();
+      await syncAttendanceToSupabase(log);
       logActivity(`${type === 'in' ? 'Time In' : 'Time Out'} (${staff})`, 'Attendance');
       renderWeeklyPayroll();
       renderAttendance();
       showToast(`${staff}: ${type === 'in' ? 'Timed In' : 'Timed Out'} ${nowTime}`);
     }
 
-    function markAllTimedOutToday() {
-      const today = new Date().toISOString().slice(0, 10);
+    async function markAllTimedOutToday() {
+      const today = localDateStr();
       const nowTime = new Date().toTimeString().slice(0, 5);
-      attendanceLogs.forEach(l => { if (l.date === today && l.timeIn && !l.timeOut) l.timeOut = nowTime; });
-      saveLocalState();
+      const touched = [];
+      attendanceLogs.forEach(l => {
+        if (l.date === today && l.timeIn && !l.timeOut) {
+          l.timeOut = nowTime;
+          touched.push(l);
+        }
+      });
+      await Promise.all(touched.map(l => syncAttendanceToSupabase(l)));
       renderWeeklyPayroll();
       renderAttendance();
       showToast('All timed-out for today');
@@ -1789,13 +1870,35 @@ function initSupabase() {
       return Math.max(0, hrs);
     }
 
+    function openAttendanceEditModalForCell(staff, day) {
+      if (!isOwnerRole()) return;
+      const existing = attendanceLogs.find(l => l.staff.toLowerCase() === String(staff).toLowerCase() && l.date === day);
+      if (existing) {
+        openAttendanceEditModal(existing.id);
+        return;
+      }
+      const newLog = {
+        id: 'att_' + Date.now(),
+        staff,
+        date: day,
+        role: document.getElementById('att-role')?.value || 'Layout Artist',
+        status: 'On Time',
+        note: '',
+        timeIn: '09:00',
+        timeOut: '18:00'
+      };
+      attendanceLogs.unshift(newLog);
+      syncAttendanceToSupabase(newLog);
+      openAttendanceEditModal(newLog.id);
+    }
+
     function renderWeeklyPayroll() {
-      const startStr = document.getElementById('payroll-week-start').value || new Date().toISOString().slice(0, 10);
+      const startStr = document.getElementById('payroll-week-start').value || localDateStr();
       const start = new Date(startStr + 'T00:00:00');
       const days = Array.from({ length: 6 }, (_, i) => {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
-        return d.toISOString().slice(0, 10);
+        return localDateStr(d);
       });
       const names = [...new Set([...staffPresets, ...attendanceLogs.map(l => l.staff)])];
       const owner = isOwnerRole();
@@ -1804,7 +1907,11 @@ function initSupabase() {
         let totalHrs = 0, lateMins = 0, otHrs = 0;
         const cells = days.map(day => {
           const log = attendanceLogs.find(l => l.staff.toLowerCase() === name.toLowerCase() && l.date === day);
-          if (!log || !log.timeIn) return '<td class="text-center text-slate-300">—</td>';
+          if (!log || !log.timeIn) {
+            return owner
+              ? `<td class="text-center"><button type="button" onclick="openAttendanceEditModalForCell('${escJs(name)}', '${day}')" class="w-full py-1 rounded-lg text-slate-300 hover:bg-[#d6e4df] hover:text-[#15443c] transition" title="Edit ${day}">—</button></td>`
+              : '<td class="text-center text-slate-300">—</td>';
+          }
           const h = computeHours(log.timeIn, log.timeOut);
           totalHrs += h;
           const [ch, cm] = (payrollRules.lateCutoff || '09:00').split(':').map(Number);
@@ -1812,7 +1919,10 @@ function initSupabase() {
           const diff = (ih * 60 + im) - (ch * 60 + cm);
           if (diff > 0) lateMins += diff;
           if (h > payrollRules.regHours) otHrs += Math.floor(h - payrollRules.regHours);
-          return `<td class="text-center"><span class="block font-semibold text-slate-800">${log.timeIn}</span><span class="text-[10px] text-slate-400">${log.timeOut || 'in'}</span></td>`;
+          const inner = `<span class="block font-semibold text-slate-800">${log.timeIn}</span><span class="text-[10px] text-slate-400">${log.timeOut || 'in'}</span>`;
+          return owner
+            ? `<td class="text-center"><button type="button" onclick="openAttendanceEditModalForCell('${escJs(name)}', '${day}')" class="w-full py-1 rounded-lg hover:bg-[#d6e4df] transition" title="Edit ${day}">${inner}</button></td>`
+            : `<td class="text-center">${inner}</td>`;
         }).join('');
 
         const rate = Number(staffRates[name] || 0);
@@ -1840,6 +1950,7 @@ function initSupabase() {
     }
 
     function openAttendanceEditModal(id) {
+      if (!isOwnerRole()) return;
       const l = attendanceLogs.find(x => x.id === id);
       if (!l) return;
       document.getElementById('att-edit-id').value = l.id;
@@ -1852,8 +1963,9 @@ function initSupabase() {
       document.getElementById('att-edit-modal').classList.remove('hidden');
     }
     function closeAttendanceEditModal() { document.getElementById('att-edit-modal').classList.add('hidden'); }
-    function saveAttendanceEdit(e) {
+    async function saveAttendanceEdit(e) {
       e.preventDefault();
+      if (!isOwnerRole()) return;
       const id = document.getElementById('att-edit-id').value;
       const idx = attendanceLogs.findIndex(x => x.id === id);
       if (idx < 0) return;
@@ -1866,29 +1978,32 @@ function initSupabase() {
         status: document.getElementById('att-edit-status').value,
         note: document.getElementById('att-edit-note').value.trim()
       };
-      saveLocalState();
+      await syncAttendanceToSupabase(attendanceLogs[idx]);
       closeAttendanceEditModal();
       renderWeeklyPayroll();
       renderAttendance();
+      showToast('Attendance updated');
     }
-    function deleteAttendanceLog(id) {
-      attendanceLogs = attendanceLogs.filter(x => x.id !== id);
-      saveLocalState();
+    async function deleteAttendanceLog(id) {
+      if (!isOwnerRole()) return;
+      await deleteAttendanceFromSupabase(id);
       renderWeeklyPayroll();
       renderAttendance();
+      showToast('Attendance deleted');
     }
 
     function renderAttendance() {
       const dt = document.getElementById('att-filter-date').value;
       const q = (document.getElementById('att-search').value || '').toLowerCase();
+      const owner = isOwnerRole();
       const list = attendanceLogs.filter(l => (!dt || l.date === dt) && (!q || l.staff.toLowerCase().includes(q)));
       document.getElementById('attendance-list').innerHTML = list.length ? list.map(l => `
         <div class="flex items-center justify-between p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] text-xs">
           <div><p class="font-bold text-slate-900">${esc(l.staff)} <span class="font-normal text-slate-500">• ${esc(l.date)}</span></p><p class="text-slate-500">In: <strong>${esc(l.timeIn || '—')}</strong> • Out: <strong>${esc(l.timeOut || '—')}</strong> ${l.note ? '• ' + esc(l.note) : ''}</p></div>
-          <div class="flex gap-2">
+          ${owner ? `<div class="flex gap-2">
             <button type="button" onclick="openAttendanceEditModal('${escJs(l.id)}')" class="text-[#1f5c52] font-semibold">Edit</button>
             <button type="button" onclick="deleteAttendanceLog('${escJs(l.id)}')" class="text-rose-600">Del</button>
-          </div>
+          </div>` : ''}
         </div>
       `).join('') : '<p class="text-xs text-slate-400">No attendance logs yet.</p>';
     }
@@ -1975,7 +2090,7 @@ function initSupabase() {
     /* ACTIVITY */
     function renderActivity() {
       activityLogs = normalizeActivityLogs(activityLogs);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDateStr();
       document.getElementById('act-kpi-entries').textContent = activityLogs.length;
       document.getElementById('act-kpi-users').textContent = new Set(activityLogs.map(a => a.user)).size;
       document.getElementById('act-kpi-today').textContent = activityLogs.filter(a => String(a.ts || '').startsWith(today)).length;
@@ -1999,7 +2114,7 @@ function initSupabase() {
 
     document.addEventListener('DOMContentLoaded', () => {
       document.body.classList.toggle('simple-payroll', simplePayrollMode);
-      document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('exp-date').value = localDateStr();
       applyPayrollPreset('this-week');
       startLiveClock();
       initSupabase();
@@ -2008,8 +2123,11 @@ function initSupabase() {
         try { currentUser = JSON.parse(savedUser); } catch (e) { currentUser = null; }
       }
       fetchOrders();
+      fetchAttendance();
       applyAuthUI();
     });
   </script>
 </body>
 </html>
+
+    
