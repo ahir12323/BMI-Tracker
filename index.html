@@ -30,49 +30,90 @@
     <span id="toast-msg"></span>
   </div>
 
-  <!-- AUTH GATE -->
-  <div id="auth-gate" class="fixed inset-0 z-[60] bg-[#f5f2eb] flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white border border-[#dcd5c7] rounded-2xl p-6 shadow-xl space-y-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-[#1f5c52] text-white font-extrabold flex items-center justify-center text-sm">BMI</div>
+  <!-- BASTA MONG ISUOT STYLED AUTH GATE -->
+  <div id="auth-gate" class="fixed inset-0 z-[60] bg-[#eef1f6] flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white border-2 border-[#2c5aa0] shadow-2xl overflow-hidden">
+      <div class="grid grid-cols-3 border-b border-[#2c5aa0] text-center text-[11px] font-bold">
+        <div class="border-r border-[#2c5aa0]">
+          <div class="bg-[#2c5aa0] text-white py-1 uppercase">Department</div>
+          <div class="py-1.5 text-slate-900">PRODUCTION</div>
+        </div>
+        <div class="border-r border-[#2c5aa0]">
+          <div class="bg-[#2c5aa0] text-white py-1 uppercase">Position</div>
+          <div class="py-1.5 text-slate-900">TIME CLOCK &amp; PAYROLL</div>
+        </div>
         <div>
-          <h1 id="auth-title" class="text-lg font-bold text-slate-900">Sign in to Operations</h1>
-          <p class="text-xs text-slate-500">BMI Apparel • GitHub Pages + Supabase</p>
+          <div class="bg-[#2c5aa0] text-white py-1 uppercase">Date</div>
+          <div id="auth-form-date" class="py-1.5 text-slate-900">DEC 19, 2026</div>
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-1 bg-[#f2efe9] p-1 rounded-xl text-xs font-bold">
-        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="py-2 rounded-lg bg-white text-[#1f5c52] shadow-sm transition">Sign In</button>
-        <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">Register</button>
+
+      <div class="grid grid-cols-2 border-b border-[#2c5aa0] bg-[#f4f6fa] text-xs font-extrabold uppercase">
+        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="py-2.5 bg-[#2c5aa0] text-white">Log In / Time In</button>
+        <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="py-2.5 text-[#2c5aa0] hover:bg-blue-50">Register Staff</button>
       </div>
-      <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3">
-        <input type="text" id="auth-email" required placeholder="Account name (e.g. admin)" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-        <input type="password" id="auth-password" required placeholder="Password / PIN" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-        <select id="auth-role" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
-          <option value="Owner • Admin">Owner • Admin</option>
-          <option value="Layout / Production Staff">Layout / Production Staff</option>
-        </select>
-        <p id="auth-error" class="text-xs text-rose-600 hidden"></p>
-        <button type="submit" class="w-full bg-[#1f5c52] hover:bg-[#17473f] text-white font-bold py-2.5 rounded-xl text-sm">Sign In</button>
-      </form>
-      <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3">
-        <input type="text" id="reg-name" required placeholder="Staff / Account Name" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-        <select id="reg-station" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
-          <option value="Layout Artist">Layout Artist</option>
-          <option value="Sublimation / Press">Sublimation / Press</option>
-          <option value="DTF / Cutter">DTF / Cutter</option>
-          <option value="Order / Admin">Order / Admin</option>
-        </select>
-        <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm">
-          <option value="Layout / Production Staff">Layout / Production Staff</option>
-          <option value="Owner • Admin">Owner • Admin</option>
-        </select>
-        <div id="reg-admin-pin-wrap" class="hidden">
-          <input type="password" id="reg-admin-pin" placeholder="Admin Creation PIN" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div>
+            <h1 id="auth-title" class="text-base font-extrabold text-[#1e3a8a] uppercase tracking-wide">Employee Log In</h1>
+            <p class="text-xs text-slate-500">BMI Apparel • GitHub Pages + Supabase</p>
+          </div>
+          <span class="px-2.5 py-1 text-[10px] font-extrabold uppercase bg-[#2c5aa0]/10 text-[#1e3a8a] border border-[#2c5aa0]">DTR Portal</span>
         </div>
-        <input type="password" id="reg-password" required placeholder="Create PIN (min 4 chars)" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
-        <p id="reg-error" class="text-xs text-rose-600 hidden"></p>
-        <button type="submit" class="w-full bg-[#1f5c52] hover:bg-[#17473f] text-white font-bold py-2.5 rounded-xl text-sm">Create Account</button>
-      </form>
+
+        <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block bg-[#4b5563] text-white text-[10px] font-bold uppercase px-2.5 py-1">Name / Account</label>
+              <input type="text" id="auth-email" required placeholder="e.g. admin, ej, dave" class="w-full border border-[#2c5aa0] px-3 py-2 font-semibold outline-none focus:bg-blue-50/40" />
+            </div>
+            <div>
+              <label class="block bg-[#2c5aa0] text-white text-[10px] font-bold uppercase px-2.5 py-1">PIN / Password</label>
+              <input type="password" id="auth-password" required placeholder="Enter PIN" class="w-full border border-[#2c5aa0] px-3 py-2 font-semibold outline-none focus:bg-blue-50/40" />
+            </div>
+          </div>
+          <div>
+            <label class="block bg-[#374151] text-white text-[10px] font-bold uppercase px-2.5 py-1">Role</label>
+            <select id="auth-role" class="w-full border border-[#2c5aa0] px-3 py-2 font-semibold bg-white outline-none">
+              <option value="Owner • Admin">Owner • Admin</option>
+              <option value="Layout / Production Staff">Layout / Production Staff</option>
+            </select>
+          </div>
+          <p id="auth-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+          <button type="submit" class="w-full bg-[#2c5aa0] hover:bg-[#1e3a8a] text-white font-extrabold uppercase tracking-wider py-2.5">Log In</button>
+        </form>
+
+        <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="reg-name" required placeholder="Staff / Account Name" class="w-full border border-[#2c5aa0] px-3 py-2 outline-none" />
+            <select id="reg-station" class="w-full border border-[#2c5aa0] px-3 py-2 bg-white outline-none">
+              <option value="Layout Artist">Layout Artist</option>
+              <option value="Sublimation / Press">Sublimation / Press</option>
+              <option value="DTF / Cutter">DTF / Cutter</option>
+              <option value="Order / Admin">Order / Admin</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full border border-[#2c5aa0] px-3 py-2 bg-white outline-none">
+              <option value="Layout / Production Staff">Layout / Production Staff</option>
+              <option value="Owner • Admin">Owner • Admin</option>
+            </select>
+            <input type="password" id="reg-password" required placeholder="Create PIN (min 4 chars)" class="w-full border border-[#2c5aa0] px-3 py-2 outline-none" />
+          </div>
+          <div id="reg-admin-pin-wrap" class="hidden">
+            <input type="password" id="reg-admin-pin" placeholder="Admin Creation PIN" class="w-full border border-[#2c5aa0] px-3 py-2 outline-none" />
+          </div>
+          <p id="reg-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+          <button type="submit" class="w-full bg-[#2c5aa0] hover:bg-[#1e3a8a] text-white font-extrabold uppercase tracking-wider py-2.5">Create Account</button>
+        </form>
+      </div>
+
+      <div class="bg-[#2c5aa0] text-white px-4 py-2.5 flex items-center justify-between">
+        <span class="text-[10px] font-bold uppercase tracking-widest opacity-90">Time In • OT • Payroll</span>
+        <span class="font-extrabold tracking-widest text-sm uppercase">Basta Mong Isuot — Sports Apparel</span>
+        <span class="w-7 h-7 rounded-full border-2 border-white flex items-center justify-center text-[10px] font-black">BMI</span>
+      </div>
     </div>
   </div>
 
@@ -88,17 +129,14 @@
       </div>
       <div class="flex items-center gap-2">
         <button type="button" onclick="openAddModal()" class="staff-money-hide bg-[#1f5c52] hover:bg-[#17473f] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl">+ New Invoice</button>
-        <button type="button" onclick="signOutApp()" title="Sign out" class="bg-white border border-slate-300 text-slate-700 p-2 rounded-xl hover:bg-slate-50"><i data-lucide="log-out" class="w-4 h-4"></i></button>
+        <button type="button" onclick="signOutApp()" class="bg-[#2c5aa0] hover:bg-[#1e3a8a] text-white text-xs font-extrabold uppercase tracking-wide px-3 py-2 border border-[#1e3a8a]">Log Out</button>
       </div>
     </div>
   </header>
 
 
 
-
-
-
-  <!-- WORKSPACE SHELL (SIDEBAR + MAIN TABS) -->
+<!-- WORKSPACE SHELL (SIDEBAR + MAIN TABS) -->
   <div class="max-w-7xl mx-auto px-4 pt-5 flex flex-col md:flex-row gap-5">
     <!-- DESKTOP SIDEBAR -->
     <aside class="no-print hidden md:block w-60 shrink-0 space-y-2">
@@ -361,10 +399,7 @@
   </nav>
 
 
-
-
-
-<!-- ADD / EDIT INVOICE MODAL -->
+  <!-- ADD / EDIT INVOICE MODAL -->
   <div id="add-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-3xl bg-white border border-[#dcd5c7] rounded-2xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
@@ -654,7 +689,6 @@
 
 
 
-
   <script>
     const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
     const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
@@ -895,9 +929,9 @@
       const isLogin = mode === 'login';
       document.getElementById('auth-form').classList.toggle('hidden', !isLogin);
       document.getElementById('register-form').classList.toggle('hidden', isLogin);
-      document.getElementById('auth-tab-login').className = isLogin ? 'py-2 rounded-lg bg-white text-[#1f5c52] shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
-      document.getElementById('auth-tab-register').className = !isLogin ? 'py-2 rounded-lg bg-white text-[#1f5c52] shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
-      document.getElementById('auth-title').textContent = isLogin ? 'Sign in to Operations' : 'Create Staff Account';
+      document.getElementById('auth-tab-login').className = isLogin ? 'py-2.5 bg-[#2c5aa0] text-white' : 'py-2.5 text-[#2c5aa0] hover:bg-blue-50';
+      document.getElementById('auth-tab-register').className = !isLogin ? 'py-2.5 bg-[#2c5aa0] text-white' : 'py-2.5 text-[#2c5aa0] hover:bg-blue-50';
+      document.getElementById('auth-title').textContent = isLogin ? 'Employee Log In' : 'Register Staff Account';
     }
 
     function toggleRegAdminPin() {
@@ -1605,7 +1639,6 @@
     }
 
 
-
     // ATTENDANCE, DTR & WEEKLY PAYROLL
     function getAllStaffNames() {
       const set = new Set([
@@ -2164,6 +2197,10 @@
       }
 
       document.getElementById('exp-date').value = todayISO();
+      const authDateEl = document.getElementById('auth-form-date');
+      if (authDateEl) {
+        authDateEl.textContent = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+      }
       document.getElementById('att-filter-date').value = todayISO();
       document.getElementById('payroll-week-start').value = getMondayOfWeek(todayISO());
 
@@ -2193,4 +2230,5 @@
   </script>
 </body>
 </html>
+
   
