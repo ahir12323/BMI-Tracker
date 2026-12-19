@@ -146,7 +146,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Station / Role</label>
-            <select id="reg-station" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+            <select id="reg-station" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
               <option value="Layout Artist">Layout Artist</option>
               <option value="Sublimation / Press">Sublimation / Press</option>
               <option value="DTF / Cutter">DTF / Cutter</option>
@@ -155,7 +155,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Account Type</label>
-            <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+            <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
               <option value="Layout / Production Staff" selected>Staff (Prices Hidden)</option>
               <option value="Owner • Admin">Owner • Admin (PIN Required)</option>
             </select>
@@ -490,6 +490,7 @@
       </div>
     </section>
 
+
     <!-- CLIENTS -->
     <section id="tab-clients" class="staff-money-hide hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -627,6 +628,8 @@
     <button onclick="switchTab('clients')" id="mob-nav-clients" class="staff-money-hide mob-btn flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="users" class="w-4 h-4"></i><span class="text-[10px]">Clients</span></button>
     <button onclick="switchTab('attendance')" id="mob-nav-attendance" class="mob-btn flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="user-check" class="w-4 h-4"></i><span class="text-[10px]">Staff</span></button>
   </nav>
+
+
 
   <!-- ADD / EDIT INVOICE & ORDER MODAL -->
   <div id="add-modal" class="staff-money-hide fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
@@ -769,15 +772,12 @@
     };
     let orders = [], filteredOrders = [], monthlyChartInstance = null, currentUser = null, invoiceArchiveMode = false, simplePayrollMode = true, pendingPinCallback = null;
     let staffAccounts = JSON.parse(localStorage.getItem('bmi_staff_accounts_v1') || 'null') || [
-      { name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' },
-      { name: 'Owner', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' },
-      { name: 'Dave', station: 'Layout Artist', role: 'Layout / Production Staff', password: '1234' },
-      { name: 'EJ', station: 'Layout Artist', role: 'Layout / Production Staff', password: '1234' }
+      { name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' }
     ];
     if (!staffAccounts.some(a => String(a.name || '').toLowerCase() === 'admin')) {
       staffAccounts.unshift({ name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' });
     }
-    let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['admin', 'EJ', 'Dave', 'Owner'];
+    let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['admin'];
     let attendanceLogs = JSON.parse(localStorage.getItem('biztracker_attendance_v2') || '[]');
     let staffRates = JSON.parse(localStorage.getItem('biztracker_staff_rates_v1') || '{}');
     let expenseEntries = JSON.parse(localStorage.getItem('biztracker_expenses_v1') || '[]');
@@ -799,6 +799,16 @@
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function escJs(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
     function fmtMoney(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function fmtTime12(t) {
+      if (!t) return '—';
+      const parts = String(t).split(':');
+      const h = Number(parts[0]);
+      const m = Number(parts[1] || 0);
+      if (isNaN(h) || isNaN(m)) return String(t);
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${suffix}`;
+    }
     function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg; t.classList.remove('hidden'); clearTimeout(window._t); window._t = setTimeout(() => t.classList.add('hidden'), 2600); }
     function isOwnerRole() {
       if (!currentUser) return false;
@@ -830,7 +840,6 @@
       activityLogs = activityLogs.slice(0, 200);
       saveLocalState();
     }
-
 
 
     function initSupabase() {
@@ -1774,7 +1783,7 @@
       const tick = () => {
         const now = new Date();
         const el = document.getElementById('att-live-clock');
-        if (el) el.textContent = now.toTimeString().slice(0, 8);
+        if (el) el.textContent = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
         const lbl = document.getElementById('att-today-label');
         if (lbl) lbl.textContent = localDateStr(now);
       };
@@ -1824,7 +1833,7 @@
       logActivity(`${type === 'in' ? 'Time In' : 'Time Out'} (${staff})`, 'Attendance');
       renderWeeklyPayroll();
       renderAttendance();
-      showToast(`${staff}: ${type === 'in' ? 'Timed In' : 'Timed Out'} ${nowTime}`);
+      showToast(`${staff}: ${type === 'in' ? 'Timed In' : 'Timed Out'} ${fmtTime12(nowTime)}`);
     }
 
     async function markAllTimedOutToday() {
@@ -1850,6 +1859,32 @@
       saveLocalState();
       renderQuickStaffChips();
       showToast('Saved preset');
+    }
+
+    async function removeStaffRow(name) {
+      if (!isOwnerRole()) return;
+      const clean = String(name || '').trim();
+      if (!clean || clean.toLowerCase() === 'admin') return;
+      const target = clean.toLowerCase();
+
+      staffPresets = staffPresets.filter(n => n.toLowerCase() !== target);
+      staffAccounts = staffAccounts.filter(a => a.name.toLowerCase() === 'admin' || a.name.toLowerCase() !== target);
+      const toDelete = attendanceLogs.filter(l => l.staff.toLowerCase() === target).map(l => l.id);
+      attendanceLogs = attendanceLogs.filter(l => l.staff.toLowerCase() !== target);
+      saveLocalState();
+
+      if (sb && toDelete.length) {
+        try {
+          await sb.from('attendance_logs').delete().in('id', toDelete);
+        } catch (e) {
+          setConnStatus(false, 'Queued Delete');
+        }
+      }
+
+      renderQuickStaffChips();
+      renderWeeklyPayroll();
+      renderAttendance();
+      showToast(`Removed ${clean}`);
     }
 
     function renderQuickStaffChips() {
@@ -1919,7 +1954,7 @@
           const diff = (ih * 60 + im) - (ch * 60 + cm);
           if (diff > 0) lateMins += diff;
           if (h > payrollRules.regHours) otHrs += Math.floor(h - payrollRules.regHours);
-          const inner = `<span class="block font-semibold text-slate-800">${log.timeIn}</span><span class="text-[10px] text-slate-400">${log.timeOut || 'in'}</span>`;
+          const inner = `<span class="block font-semibold text-slate-800">${fmtTime12(log.timeIn)}</span><span class="text-[10px] text-slate-400">${log.timeOut ? fmtTime12(log.timeOut) : 'in'}</span>`;
           return owner
             ? `<td class="text-center"><button type="button" onclick="openAttendanceEditModalForCell('${escJs(name)}', '${day}')" class="w-full py-1 rounded-lg hover:bg-[#d6e4df] transition" title="Edit ${day}">${inner}</button></td>`
             : `<td class="text-center">${inner}</td>`;
@@ -1930,6 +1965,9 @@
         const otPay = otHrs * rate * Number(payrollRules.otMultiplier || 1.25);
         const lateDed = (lateMins / 60) * Number(payrollRules.latePenaltyPerHour || 0);
         const net = Math.max(0, basic + otPay - lateDed);
+        const delBtn = (owner && String(name).toLowerCase() !== 'admin')
+          ? `<button type="button" onclick="removeStaffRow('${escJs(name)}')" class="ml-1.5 px-2 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">Remove</button>`
+          : '';
 
         return `<tr>
           <td class="px-2.5 font-semibold text-slate-900">${esc(name)}</td>
@@ -1938,7 +1976,7 @@
           <td class="text-center text-amber-700">${otHrs}h</td>
           <td class="text-right px-1.5 payroll-rate-col"><input type="number" min="0" step="1" value="${rate}" onchange="updateStaffRate('${escJs(name)}', this.value)" class="w-20 bg-[#faf9f6] border rounded-lg px-1.5 py-1 text-right text-xs" /></td>
           <td class="text-right px-2 payroll-rate-col font-bold text-[#1f5c52]">${fmtMoney(net)}</td>
-          <td class="text-center px-2.5 payroll-rate-col">${owner ? `<button type="button" onclick="openPayslip('${escJs(name)}', ${basic}, ${otPay}, ${lateDed}, ${net})" class="px-2 py-1 rounded-lg bg-[#d6e4df] text-[#15443c] text-[11px] font-bold">Payslip</button>` : ''}</td>
+          <td class="text-center px-2.5 payroll-rate-col whitespace-nowrap">${owner ? `<button type="button" onclick="openPayslip('${escJs(name)}', ${basic}, ${otPay}, ${lateDed}, ${net})" class="px-2 py-1 rounded-lg bg-[#d6e4df] text-[#15443c] text-[11px] font-bold">Payslip</button>${delBtn}` : ''}</td>
         </tr>`;
       }).join('');
     }
@@ -1999,7 +2037,7 @@
       const list = attendanceLogs.filter(l => (!dt || l.date === dt) && (!q || l.staff.toLowerCase().includes(q)));
       document.getElementById('attendance-list').innerHTML = list.length ? list.map(l => `
         <div class="flex items-center justify-between p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] text-xs">
-          <div><p class="font-bold text-slate-900">${esc(l.staff)} <span class="font-normal text-slate-500">• ${esc(l.date)}</span></p><p class="text-slate-500">In: <strong>${esc(l.timeIn || '—')}</strong> • Out: <strong>${esc(l.timeOut || '—')}</strong> ${l.note ? '• ' + esc(l.note) : ''}</p></div>
+          <div><p class="font-bold text-slate-900">${esc(l.staff)} <span class="font-normal text-slate-500">• ${esc(l.date)}</span></p><p class="text-slate-500">In: <strong>${esc(fmtTime12(l.timeIn))}</strong> • Out: <strong>${esc(fmtTime12(l.timeOut))}</strong> ${l.note ? '• ' + esc(l.note) : ''}</p></div>
           ${owner ? `<div class="flex gap-2">
             <button type="button" onclick="openAttendanceEditModal('${escJs(l.id)}')" class="text-[#1f5c52] font-semibold">Edit</button>
             <button type="button" onclick="deleteAttendanceLog('${escJs(l.id)}')" class="text-rose-600">Del</button>
@@ -2129,5 +2167,4 @@
   </script>
 </body>
 </html>
-
-    
+  
