@@ -249,7 +249,7 @@
   </aside>
 
 
-<!-- MAIN CONTENT AREA -->
+  <!-- MAIN CONTENT AREA -->
   <main class="md:ml-60 max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
     <!-- DASHBOARD -->
     <section id="tab-dashboard" class="staff-money-hide space-y-6">
@@ -554,14 +554,14 @@
           <div id="quick-staff-chips" class="flex flex-wrap gap-2"></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Staff Account Name</label><input type="text" id="att-staff-name" list="staff-datalist" placeholder="Account name..." class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" /><datalist id="staff-datalist"></datalist></div>
+          <div><label class="block text-xs font-semibold text-slate-600 mb-1">Staff Account Name</label><input type="text" id="att-staff-name" list="staff-datalist" oninput="syncTimeButtonsState()" placeholder="Account name..." class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-semibold" /><datalist id="staff-datalist"></datalist></div>
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Role / Station</label><select id="att-role" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"><option value="Layout Artist">Layout Artist</option><option value="Sublimation / Press">Sublimation / Press</option><option value="DTF / Cutter">DTF / Cutter</option><option value="Order / Admin">Order / Admin</option></select></div>
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="att-status" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm"><option value="On Time">On Time</option><option value="Late">Late</option><option value="Half Day">Half Day</option></select></div>
           <div><label class="block text-xs font-semibold text-slate-600 mb-1">Note</label><input type="text" id="att-note" placeholder="Optional" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" /></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-          <button type="button" onclick="quickAttendanceAction('in')" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl text-sm">TIME IN NOW</button>
-          <button type="button" onclick="quickAttendanceAction('out')" class="bg-[#1f5c52] hover:bg-[#17473f] text-white font-bold py-3.5 px-4 rounded-xl text-sm">TIME OUT NOW</button>
+          <button type="button" id="btn-time-in" onclick="quickAttendanceAction('in')" class="sm:col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-4 rounded-xl text-sm">TIME IN NOW</button>
+          <button type="button" id="btn-time-out" onclick="quickAttendanceAction('out')" class="bg-[#1f5c52] hover:bg-[#17473f] text-white font-bold py-3.5 px-4 rounded-xl text-sm">TIME OUT NOW</button>
           <div class="flex gap-2">
             <button type="button" id="att-mark-all-btn" onclick="markAllTimedOutToday()" class="flex-1 bg-amber-50 text-amber-900 font-semibold py-3.5 px-2.5 rounded-xl border border-amber-200 text-xs">All Out</button>
             <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="flex-1 bg-[#f2efe9] text-slate-700 font-semibold py-3.5 px-2.5 rounded-xl border border-slate-300 text-xs">Save</button>
@@ -628,7 +628,6 @@
     <button onclick="switchTab('clients')" id="mob-nav-clients" class="staff-money-hide mob-btn flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="users" class="w-4 h-4"></i><span class="text-[10px]">Clients</span></button>
     <button onclick="switchTab('attendance')" id="mob-nav-attendance" class="mob-btn flex flex-col items-center gap-0.5 text-slate-500"><i data-lucide="user-check" class="w-4 h-4"></i><span class="text-[10px]">Staff</span></button>
   </nav>
-
 
 
   <!-- ADD / EDIT INVOICE & ORDER MODAL -->
@@ -1064,6 +1063,7 @@
         saveLocalState();
         renderWeeklyPayroll();
         renderAttendance();
+        syncTimeButtonsState();
       } catch (e) {
         // Keep local cache if offline or table unavailable
       }
@@ -1112,6 +1112,7 @@
         : 'Staff view: weekly DTR only (read-only; rates & payslips hidden).';
       switchTab(owner ? 'dashboard' : 'attendance');
       renderAll();
+      syncTimeButtonsState();
     }
 
     function handleSignIn(e) {
@@ -1236,7 +1237,7 @@
       if (tab === 'invoices') renderInvoiceTracker();
       if (tab === 'expenses') renderExpenses();
       if (tab === 'clients') renderClients();
-      if (tab === 'attendance') { renderWeeklyPayroll(); renderAttendance(); }
+      if (tab === 'attendance') { renderWeeklyPayroll(); renderAttendance(); syncTimeButtonsState(); }
       if (tab === 'activity') renderActivity();
       if (window.lucide) lucide.createIcons();
     }
@@ -1807,6 +1808,18 @@
       renderWeeklyPayroll();
     }
 
+    function syncTimeButtonsState() {
+      const btnIn = document.getElementById('btn-time-in');
+      const btnOut = document.getElementById('btn-time-out');
+      if (!btnIn || !btnOut) return;
+      const staff = (document.getElementById('att-staff-name')?.value || (currentUser && currentUser.name) || '').trim().toLowerCase();
+      const today = localDateStr();
+      const log = attendanceLogs.find(l => l.staff.toLowerCase() === staff && l.date === today);
+      const alreadyIn = !!(log && log.timeIn && !log.timeOut);
+      btnIn.classList.toggle('hidden', alreadyIn);
+      btnOut.classList.toggle('sm:col-span-3', alreadyIn);
+    }
+
     async function quickAttendanceAction(type) {
       const staff = (document.getElementById('att-staff-name').value || (currentUser && currentUser.name) || '').trim();
       if (!staff) return;
@@ -1833,6 +1846,7 @@
       logActivity(`${type === 'in' ? 'Time In' : 'Time Out'} (${staff})`, 'Attendance');
       renderWeeklyPayroll();
       renderAttendance();
+      syncTimeButtonsState();
       showToast(`${staff}: ${type === 'in' ? 'Timed In' : 'Timed Out'} ${fmtTime12(nowTime)}`);
     }
 
@@ -1849,6 +1863,7 @@
       await Promise.all(touched.map(l => syncAttendanceToSupabase(l)));
       renderWeeklyPayroll();
       renderAttendance();
+      syncTimeButtonsState();
       showToast('All timed-out for today');
     }
 
@@ -1884,13 +1899,14 @@
       renderQuickStaffChips();
       renderWeeklyPayroll();
       renderAttendance();
+      syncTimeButtonsState();
       showToast(`Removed ${clean}`);
     }
 
     function renderQuickStaffChips() {
       document.getElementById('staff-datalist').innerHTML = staffPresets.map(n => `<option value="${esc(n)}"></option>`).join('');
       document.getElementById('quick-staff-chips').innerHTML = staffPresets.map(n =>
-        `<button type="button" onclick="document.getElementById('att-staff-name').value='${escJs(n)}'" class="px-3 py-1 rounded-full bg-[#f2efe9] hover:bg-[#d6e4df] text-xs font-semibold text-slate-700">${esc(n)}</button>`
+        `<button type="button" onclick="document.getElementById('att-staff-name').value='${escJs(n)}';syncTimeButtonsState();" class="px-3 py-1 rounded-full bg-[#f2efe9] hover:bg-[#d6e4df] text-xs font-semibold text-slate-700">${esc(n)}</button>`
       ).join('');
     }
 
@@ -2020,6 +2036,7 @@
       closeAttendanceEditModal();
       renderWeeklyPayroll();
       renderAttendance();
+      syncTimeButtonsState();
       showToast('Attendance updated');
     }
     async function deleteAttendanceLog(id) {
@@ -2027,6 +2044,7 @@
       await deleteAttendanceFromSupabase(id);
       renderWeeklyPayroll();
       renderAttendance();
+      syncTimeButtonsState();
       showToast('Attendance deleted');
     }
 
@@ -2147,6 +2165,7 @@
       renderWeeklyPayroll();
       renderAttendance();
       renderActivity();
+      syncTimeButtonsState();
       if (window.lucide) lucide.createIcons();
     }
 
