@@ -116,7 +116,7 @@
       <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name, Username, or Email</label>
-          <input type="text" id="auth-email" required placeholder="e.g. Dave, EJ, or Owner"
+          <input type="text" id="auth-email" required placeholder="e.g. admin, Dave, or EJ"
             class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
         </div>
         <div>
@@ -140,7 +140,7 @@
       <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name / Display Name *</label>
-          <input type="text" id="reg-name" required placeholder="e.g. Dave"
+          <input type="text" id="reg-name" required placeholder="e.g. Dave or admin"
             class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -155,11 +155,16 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Account Type</label>
-            <select id="reg-role" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
+            <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none">
               <option value="Layout / Production Staff" selected>Staff (Prices Hidden)</option>
-              <option value="Owner • Admin">Owner • Admin</option>
+              <option value="Owner • Admin">Owner • Admin (PIN Required)</option>
             </select>
           </div>
+        </div>
+        <div id="reg-admin-pin-wrap" class="hidden">
+          <label class="block text-xs font-semibold text-amber-800 mb-1">Admin Creation PIN * (Staff cannot create admin)</label>
+          <input type="password" id="reg-admin-pin" inputmode="numeric" maxlength="6" placeholder="Enter Admin PIN"
+            class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#1f5c52] focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Password / PIN (min. 4 chars) *</label>
@@ -242,6 +247,7 @@
       <p id="signed-role-desk" class="text-[11px] text-[#1f5c52] font-medium truncate">Owner • Admin</p>
     </div>
   </aside>
+
 
 <!-- MAIN CONTENT AREA -->
   <main class="md:ml-60 max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
@@ -751,6 +757,7 @@
     const SUPABASE_URL = 'https://ivyguaakuzvbgwfulfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml2eWd1YWFrdXp2Ymd3ZnVsZnprIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MzYwNDIsImV4cCI6MjExMzIxMjA0Mn0.Glm0fhHLzJ_v_DKJrFmSn5R9MoFz2cMCqLVY6haQs98';
     const ORDERS_CACHE_KEY = 'bmi_orders_cache_v1';
+    const ADMIN_CREATE_PIN = '0107';
     const DEMO_MODE = false;
     let sb = null, isOnline = false;
     const STATUS_FLOW = ['Pending', 'For Sizing', 'Layout', 'Ready to Print', 'Printing', 'Completed'];
@@ -764,24 +771,52 @@
     };
     let orders = [], filteredOrders = [], monthlyChartInstance = null, currentUser = null, invoiceArchiveMode = false, simplePayrollMode = true, pendingPinCallback = null;
     let staffAccounts = JSON.parse(localStorage.getItem('bmi_staff_accounts_v1') || 'null') || [
+      { name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' },
       { name: 'Owner', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' },
       { name: 'Dave', station: 'Layout Artist', role: 'Layout / Production Staff', password: '1234' },
       { name: 'EJ', station: 'Layout Artist', role: 'Layout / Production Staff', password: '1234' }
     ];
-    let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['EJ', 'Dave', 'Owner'];
+    if (!staffAccounts.some(a => String(a.name || '').toLowerCase() === 'admin')) {
+      staffAccounts.unshift({ name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' });
+    }
+    let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['admin', 'EJ', 'Dave', 'Owner'];
     let attendanceLogs = JSON.parse(localStorage.getItem('biztracker_attendance_v2') || '[]');
     let staffRates = JSON.parse(localStorage.getItem('biztracker_staff_rates_v1') || '{}');
     let expenseEntries = JSON.parse(localStorage.getItem('biztracker_expenses_v1') || '[]');
     let clientDirectory = JSON.parse(localStorage.getItem('biztracker_clients_v1') || '[]');
-    let activityLogs = JSON.parse(localStorage.getItem('biztracker_activity_v1') || '[]');
+    function normalizeActivityLogs(raw) {
+      if (!Array.isArray(raw)) return [];
+      const fallbackTs = new Date().toISOString();
+      return raw.filter(Boolean).map((a, idx) => ({
+        id: String(a.id || ('act_' + idx)),
+        ts: String(a.ts || a.created_at || a.date || fallbackTs),
+        user: String(a.user || a.actor || 'System'),
+        activity: String(a.activity || a.action || 'Activity'),
+        section: String(a.section || 'System')
+      }));
+    }
+    let activityLogs = normalizeActivityLogs(JSON.parse(localStorage.getItem('biztracker_activity_v1') || '[]'));
     let payrollRules = Object.assign({ regHours: 8, otMultiplier: 1.25, lateCutoff: '09:00', latePenaltyPerHour: 0, autoDeductBreak: true, ownerPin: '1234' }, JSON.parse(localStorage.getItem('biztracker_payroll_rules_v1') || '{}'));
 
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function escJs(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
     function fmtMoney(n) { return '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg; t.classList.remove('hidden'); clearTimeout(window._t); window._t = setTimeout(() => t.classList.add('hidden'), 2600); }
-    function isOwnerRole() { return currentUser && String(currentUser.role || '').includes('Owner'); }
+    function isOwnerRole() {
+      if (!currentUser) return false;
+      if (String(currentUser.role || '').includes('Owner')) return true;
+      return String(currentUser.name || '').trim().toLowerCase() === 'admin';
+    }
+    function toggleRegAdminPin() {
+      const role = document.getElementById('reg-role').value;
+      const wrap = document.getElementById('reg-admin-pin-wrap');
+      const inp = document.getElementById('reg-admin-pin');
+      const needsPin = role.includes('Owner');
+      wrap.classList.toggle('hidden', !needsPin);
+      if (!needsPin && inp) inp.value = '';
+    }
     function saveLocalState() {
+      activityLogs = normalizeActivityLogs(activityLogs);
       localStorage.setItem('bmi_staff_accounts_v1', JSON.stringify(staffAccounts));
       localStorage.setItem('biztracker_staff_presets_v1', JSON.stringify(staffPresets));
       localStorage.setItem('biztracker_attendance_v2', JSON.stringify(attendanceLogs));
@@ -792,11 +827,11 @@
       localStorage.setItem('biztracker_payroll_rules_v1', JSON.stringify(payrollRules));
     }
     function logActivity(activity, section) {
+      activityLogs = normalizeActivityLogs(activityLogs);
       activityLogs.unshift({ id: 'act_' + Date.now(), ts: new Date().toISOString(), user: currentUser ? currentUser.name : 'System', activity, section });
       activityLogs = activityLogs.slice(0, 200);
       saveLocalState();
     }
-
 
 function initSupabase() {
       try {
@@ -817,29 +852,40 @@ function initSupabase() {
     }
 
     function normalizeOrder(raw) {
-      const items = Array.isArray(raw.items) ? raw.items : [];
-      const subtotal = items.reduce((s, it) => s + (Number(it.qty || 0) * Number(it.rate || 0)), 0);
-      const costTotal = items.reduce((s, it) => s + (Number(it.qty || 0) * Number(it.cost || 0)), 0);
-      const discount = Number(raw.discount || 0);
-      const shipping = Number(raw.shipping || 0);
-      const total = raw.total != null ? Number(raw.total) : Math.max(0, subtotal - discount + shipping);
-      const paid = Number(raw.paid || 0);
+      const safeRaw = raw && typeof raw === 'object' ? raw : {};
+      let items = [];
+      if (Array.isArray(safeRaw.items)) {
+        items = safeRaw.items;
+      } else if (typeof safeRaw.items === 'string' && safeRaw.items.trim()) {
+        try {
+          const parsed = JSON.parse(safeRaw.items);
+          if (Array.isArray(parsed)) items = parsed;
+        } catch (e) {
+          items = [];
+        }
+      }
+      const subtotal = items.reduce((s, it) => s + (Number(it?.qty || 0) * Number(it?.rate || 0)), 0);
+      const costTotal = items.reduce((s, it) => s + (Number(it?.qty || 0) * Number(it?.cost || 0)), 0);
+      const discount = Number(safeRaw.discount || 0);
+      const shipping = Number(safeRaw.shipping || 0);
+      const total = safeRaw.total != null ? Number(safeRaw.total) : Math.max(0, subtotal - discount + shipping);
+      const paid = Number(safeRaw.paid || 0);
       const balance = Math.max(0, total - paid);
       return {
-        id: String(raw.id || ('ord_' + Date.now())),
-        invoiceNo: String(raw.invoiceNo || raw.invoice_no || 'INV-0001'),
-        poNo: String(raw.poNo || raw.po_no || ''),
-        date: String(raw.date || raw.invoice_date || new Date().toISOString().slice(0, 10)),
-        dueDate: String(raw.dueDate || raw.due_date || ''),
-        platform: String(raw.platform || 'Walk-in'),
-        client: String(raw.client || 'Walk-in Client'),
-        team: String(raw.team || ''),
-        contact: String(raw.contact || ''),
-        staff: String(raw.staff || 'EJ'),
-        status: STATUS_FLOW.includes(raw.status) ? raw.status : 'Pending',
-        notes: String(raw.notes || ''),
-        mop: String(raw.mop || 'GCash'),
-        archived: !!raw.archived,
+        id: String(safeRaw.id || ('ord_' + Date.now())),
+        invoiceNo: String(safeRaw.invoiceNo || safeRaw.invoice_no || 'INV-0001'),
+        poNo: String(safeRaw.poNo || safeRaw.po_no || ''),
+        date: String(safeRaw.date || safeRaw.invoice_date || safeRaw.created_at || new Date().toISOString().slice(0, 10)).slice(0, 10),
+        dueDate: String(safeRaw.dueDate || safeRaw.due_date || '').slice(0, 10),
+        platform: String(safeRaw.platform || 'Walk-in'),
+        client: String(safeRaw.client || 'Walk-in Client'),
+        team: String(safeRaw.team || ''),
+        contact: String(safeRaw.contact || ''),
+        staff: String(safeRaw.staff || 'EJ'),
+        status: STATUS_FLOW.includes(safeRaw.status) ? safeRaw.status : 'Pending',
+        notes: String(safeRaw.notes || ''),
+        mop: String(safeRaw.mop || 'GCash'),
+        archived: !!safeRaw.archived,
         items,
         subtotal,
         costTotal,
@@ -886,7 +932,9 @@ function initSupabase() {
 
     async function fetchOrders() {
       const cached = JSON.parse(localStorage.getItem(ORDERS_CACHE_KEY) || '[]');
-      if (cached.length && !orders.length) orders = cached.map(normalizeOrder);
+      if (Array.isArray(cached) && cached.length && !orders.length) {
+        orders = cached.map(normalizeOrder);
+      }
 
       if (!sb) {
         setConnStatus(false, 'Local Cache');
@@ -895,9 +943,11 @@ function initSupabase() {
       }
 
       try {
-        const { data, error } = await sb.from('orders').select('*').order('invoice_date', { ascending: false });
+        const { data, error } = await sb.from('orders').select('*');
         if (error) throw error;
-        orders = (data || []).map(fromDbOrder);
+        orders = (data || [])
+          .map(fromDbOrder)
+          .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
         saveOrdersCache();
         setConnStatus(true, 'Supabase Online');
       } catch (err) {
@@ -940,13 +990,14 @@ function initSupabase() {
       const isReg = mode === 'register';
       document.getElementById('auth-form').classList.toggle('hidden', isReg);
       document.getElementById('register-form').classList.toggle('hidden', !isReg);
-      document.getElementById('auth-title').textContent = isReg ? 'Create Staff Account' : 'Sign in to Operations';
+      document.getElementById('auth-title').textContent = isReg ? 'Create Account' : 'Sign in to Operations';
       document.getElementById('auth-tab-login').className = isReg
         ? 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition'
         : 'py-2 rounded-lg bg-white text-[#1f5c52] shadow-sm transition';
       document.getElementById('auth-tab-register').className = isReg
         ? 'py-2 rounded-lg bg-white text-[#1f5c52] shadow-sm transition'
         : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      toggleRegAdminPin();
     }
 
     function applyAuthUI() {
@@ -954,7 +1005,12 @@ function initSupabase() {
       if (!currentUser) {
         gate.classList.remove('hidden');
         document.body.classList.remove('staff-mode');
+        toggleRegAdminPin();
         return;
+      }
+      if (String(currentUser.name || '').trim().toLowerCase() === 'admin' && !String(currentUser.role || '').includes('Owner')) {
+        currentUser.role = 'Owner • Admin';
+        localStorage.setItem('bmi_current_user_v1', JSON.stringify(currentUser));
       }
       gate.classList.add('hidden');
       const owner = isOwnerRole();
@@ -962,7 +1018,7 @@ function initSupabase() {
       document.querySelectorAll('.staff-only-note').forEach(el => el.classList.toggle('hidden', owner));
       document.getElementById('signed-user-mob').textContent = currentUser.name;
       document.getElementById('signed-user-desk').textContent = currentUser.name;
-      document.getElementById('signed-role-desk').textContent = currentUser.role;
+      document.getElementById('signed-role-desk').textContent = owner ? 'Owner • Admin' : currentUser.role;
       document.getElementById('att-staff-name').value = currentUser.name;
       document.getElementById('att-owner-quick-bar').classList.toggle('hidden', !owner);
       document.getElementById('att-mark-all-btn').classList.toggle('hidden', !owner);
@@ -981,6 +1037,24 @@ function initSupabase() {
       const role = document.getElementById('auth-role').value;
       const errEl = document.getElementById('auth-error');
       const matched = staffAccounts.find(a => a.name.toLowerCase() === id.toLowerCase());
+
+      if (id.toLowerCase() === 'admin') {
+        if (matched && matched.password && matched.password !== pass && pass !== payrollRules.ownerPin && pass !== ADMIN_CREATE_PIN) {
+          errEl.textContent = 'Incorrect password/PIN for admin.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        currentUser = { name: matched ? matched.name : 'admin', role: 'Owner • Admin' };
+        localStorage.setItem('bmi_current_user_v1', JSON.stringify(currentUser));
+        if (!staffPresets.includes(currentUser.name)) {
+          staffPresets.unshift(currentUser.name);
+          saveLocalState();
+        }
+        logActivity('Signed in (Owner • Admin)', 'Auth');
+        applyAuthUI();
+        return;
+      }
 
       if (role.includes('Owner')) {
         if (pass !== payrollRules.ownerPin && (!matched || matched.password !== pass)) {
@@ -1010,23 +1084,38 @@ function initSupabase() {
       const name = document.getElementById('reg-name').value.trim();
       const station = document.getElementById('reg-station').value;
       const role = document.getElementById('reg-role').value;
+      const adminPin = (document.getElementById('reg-admin-pin')?.value || '').trim();
       const password = document.getElementById('reg-password').value;
       const errEl = document.getElementById('reg-error');
+
       if (!name || password.length < 4) {
         errEl.textContent = 'Name and at least 4-character PIN are required.';
         errEl.classList.remove('hidden');
         return;
       }
+
+      const wantsAdmin = role.includes('Owner') || name.toLowerCase() === 'admin';
+      if (wantsAdmin) {
+        if (adminPin !== ADMIN_CREATE_PIN) {
+          errEl.textContent = 'Invalid Admin Creation PIN. Staff cannot create an admin account.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      const finalRole = wantsAdmin ? 'Owner • Admin' : 'Layout / Production Staff';
       const existingIdx = staffAccounts.findIndex(a => a.name.toLowerCase() === name.toLowerCase());
-      const acc = { name, station, role, password };
+      const acc = { name, station, role: finalRole, password };
       if (existingIdx >= 0) staffAccounts[existingIdx] = acc;
       else staffAccounts.push(acc);
       if (!staffPresets.includes(name)) staffPresets.push(name);
       saveLocalState();
+
       errEl.classList.add('hidden');
-      currentUser = { name, role };
+      document.getElementById('reg-admin-pin').value = '';
+      currentUser = { name, role: finalRole };
       localStorage.setItem('bmi_current_user_v1', JSON.stringify(currentUser));
-      logActivity('Registered account', 'Auth');
+      logActivity(`Registered account (${finalRole})`, 'Auth');
       applyAuthUI();
     }
 
@@ -1885,12 +1974,13 @@ function initSupabase() {
 
     /* ACTIVITY */
     function renderActivity() {
+      activityLogs = normalizeActivityLogs(activityLogs);
       const today = new Date().toISOString().slice(0, 10);
       document.getElementById('act-kpi-entries').textContent = activityLogs.length;
       document.getElementById('act-kpi-users').textContent = new Set(activityLogs.map(a => a.user)).size;
-      document.getElementById('act-kpi-today').textContent = activityLogs.filter(a => a.ts.startsWith(today)).length;
+      document.getElementById('act-kpi-today').textContent = activityLogs.filter(a => String(a.ts || '').startsWith(today)).length;
       document.getElementById('activity-tbody').innerHTML = activityLogs.length ? activityLogs.map(a => `
-        <tr><td class="py-2.5 px-3 text-slate-500">${esc(a.ts.replace('T', ' ').slice(0, 16))}</td><td class="font-semibold">${esc(a.user)}</td><td>${esc(a.activity)}</td><td class="text-right px-3 text-xs text-slate-500">${esc(a.section)}</td></tr>
+        <tr><td class="py-2.5 px-3 text-slate-500">${esc(String(a.ts || '').replace('T', ' ').slice(0, 16) || '—')}</td><td class="font-semibold">${esc(a.user)}</td><td>${esc(a.activity)}</td><td class="text-right px-3 text-xs text-slate-500">${esc(a.section)}</td></tr>
       `).join('') : '<tr><td colspan="4" class="py-6 text-center text-slate-400">No activity yet.</td></tr>';
     }
 
