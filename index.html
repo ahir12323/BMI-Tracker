@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BMI — Sales, Logbook, Cash Flow & Attendance</title>
+  <link rel="icon" href="data:," />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -89,7 +90,6 @@
       </div>
     </div>
   </header>
-
 
 <!-- WORKSPACE SHELL (SIDEBAR + MAIN TABS) -->
   <div class="max-w-7xl mx-auto px-4 pt-5 flex flex-col md:flex-row gap-5">
@@ -353,8 +353,6 @@
     <button type="button" id="mob-nav-attendance" onclick="switchTab('attendance')" class="flex flex-col items-center py-1 text-[#1f5c52] font-semibold"><i data-lucide="clock" class="w-4 h-4"></i>Time Clock</button>
   </nav>
 
-
-
   <!-- ADD / EDIT INVOICE MODAL -->
   <div id="add-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-3xl bg-white border border-[#dcd5c7] rounded-2xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
@@ -534,6 +532,7 @@
     </div>
   </div>
 
+
   <script>
     const SUPABASE_URL = 'https://ivyguaakuzvbgwfulfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_beEOHsSBsJePUrn-nBHgrA_nDLKmkmk';
@@ -575,8 +574,6 @@
       autoDeductBreak10h: true,
       ownerPin: '1234'
     }, JSON.parse(localStorage.getItem('biztracker_payroll_rules_v1') || '{}'));
-
-
 
     function esc(s) {
       return String(s ?? '')
@@ -1007,7 +1004,7 @@
       `).join('') : '<tr><td colspan="10" class="py-6 text-center text-slate-400">No clients yet.</td></tr>';
     }
 
-    /* ATTENDANCE & PAYROLL */
+    /* ATTENDANCE & PAYROLL — FIXED NO NESTED BUTTONS */
     function renderQuickStaffChips() {
       const wrap = document.getElementById('quick-staff-chips');
       const dl = document.getElementById('staff-datalist');
@@ -1018,7 +1015,13 @@
       const cur = (document.getElementById('att-staff-name')?.value || '').trim().toLowerCase();
       wrap.innerHTML = names.map(n => {
         const active = n.toLowerCase() === cur;
-        return `<button type="button" onclick="selectQuickStaff('${escJs(n)}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border ${active ? 'bg-[#1f5c52] text-white border-[#1f5c52]' : 'bg-[#faf9f6] text-slate-700 border-slate-300'}">${esc(n)}${owner ? ` <span onclick="event.stopPropagation(); removeStaffRow('${escJs(n)}')" class="ml-1 opacity-75 hover:opacity-100">×</span>` : ''}</button>`;
+        const chipCls = active
+          ? 'bg-[#1f5c52] text-white border-[#1f5c52]'
+          : 'bg-[#faf9f6] text-slate-700 border-slate-300';
+        const delBtn = owner
+          ? `<button type="button" onclick="removeStaffRow('${escJs(n)}')" aria-label="Remove ${esc(n)}" class="ml-1.5 font-bold opacity-80 hover:opacity-100">×</button>`
+          : '';
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${chipCls}"><button type="button" onclick="selectQuickStaff('${escJs(n)}')">${esc(n)}</button>${delBtn}</span>`;
       }).join('');
     }
 
@@ -1322,6 +1325,7 @@
       `).join('');
     }
 
+
     document.addEventListener('DOMContentLoaded', async () => {
       document.body.classList.toggle('simple-payroll', simplePayrollMode);
       document.getElementById('exp-date').value = localDateStr();
@@ -1344,7 +1348,6 @@
       await fetchAttendance();
       if (currentUser) renderAll();
     });
-
 
     let appStateChannel = null;
     let isPushingAppState = false;
@@ -1423,29 +1426,29 @@
     }
 
     function toDbOrder(o) {
-  const n = normalizeOrder(o);
-  return {
-    id: n.id,
-    invoice_no: n.invoiceNo,
-    po_no: n.poNo,
-    date: n.date,
-    due_date: n.dueDate || null,
-    platform: n.platform,
-    client: n.client,
-    team: n.team,
-    contact: n.contact,
-    staff: n.staff,
-    status: n.status,
-    notes: n.notes,
-    mop: n.mop,
-    archived: n.archived,
-    items: n.items,
-    discount: n.discount,
-    shipping: n.shipping,
-    total: n.total,
-    paid: n.paid
-  };
-}
+      const n = normalizeOrder(o);
+      return {
+        id: n.id,
+        invoice_no: n.invoiceNo,
+        po_no: n.poNo,
+        date: n.date,
+        due_date: n.dueDate || null,
+        platform: n.platform,
+        client: n.client,
+        team: n.team,
+        contact: n.contact,
+        staff: n.staff,
+        status: n.status,
+        notes: n.notes,
+        mop: n.mop,
+        archived: n.archived,
+        items: n.items,
+        discount: n.discount,
+        shipping: n.shipping,
+        total: n.total,
+        paid: n.paid
+      };
+    }
 
     function fromDbOrder(row) {
       return normalizeOrder(row);
@@ -1570,6 +1573,7 @@
         if (error) throw error;
         setConnStatus(true, appStateChannel ? 'Supabase Live' : 'Supabase Online');
       } catch (e) {
+        console.error('syncOrderToSupabase error:', e);
         setConnStatus(false, 'Queued Local');
       }
     }
@@ -2104,5 +2108,6 @@
   </script>
 </body>
 </html>
+
 
   
