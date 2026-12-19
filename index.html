@@ -249,7 +249,8 @@
   </aside>
 
 
-  <!-- MAIN CONTENT AREA -->
+
+<!-- MAIN CONTENT AREA -->
   <main class="md:ml-60 max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-6">
     <!-- DASHBOARD -->
     <section id="tab-dashboard" class="staff-money-hide space-y-6">
@@ -345,8 +346,8 @@
         <div>
           <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Order &amp; Production Logbook</h2>
           <p class="text-xs text-slate-500">
-            <span class="staff-money-hide">Tap status badge to cycle • Tap card for invoice &amp; payment details</span>
-            <span class="hidden staff-only-note">Production queue &amp; layout assignments (prices hidden in Staff view)</span>
+            <span class="staff-money-hide">Tip: Click a status badge to cycle stages, or click a card for invoice &amp; payment details.</span>
+            <span class="hidden staff-only-note">Production queue &amp; layout assignments (prices hidden in Staff view).</span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -438,7 +439,7 @@
               <option value="Salaries & Wages">Salaries &amp; Wages</option><option value="Cash Advance / Vale">Cash Advance / Vale</option><option value="Other">Other</option>
             </select>
           </div>
-          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Description *</label><input type="text" id="exp-desc" required placeholder="e.g. Sublimation ink / Vale ni EJ" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs" /></div>
+          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Description *</label><input type="text" id="exp-desc" required placeholder="e.g. Sublimation ink / Cash advance" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs" /></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payee / Supplier / Staff</label><input type="text" id="exp-payee" list="staff-datalist" placeholder="Optional" class="w-full bg-[#faf9f6] border border-slate-300 rounded-xl px-3 py-2 text-xs" /></div>
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Payment Method</label>
@@ -489,6 +490,8 @@
         </div>
       </div>
     </section>
+
+
 
 
     <!-- CLIENTS -->
@@ -545,7 +548,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-base text-slate-900">Quick Time In / Time Out</h3>
-            <p id="att-lock-banner" class="text-xs text-[#1f5c52] font-medium">Naka-lock sa account mo para isang pindot lang.</p>
+            <p id="att-lock-banner" class="text-xs text-[#1f5c52] font-medium">Locked to your active account for one-tap logging.</p>
           </div>
           <span id="att-today-label" class="text-xs text-slate-500 font-medium"></span>
         </div>
@@ -722,7 +725,8 @@
       <form onsubmit="savePayrollSettings(event)" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Regular Hrs/Day</label><input type="number" id="rule-reg-hours" step="0.5" value="8" class="w-full border rounded-xl px-3 py-2" /></div><div><label class="block text-slate-500 mb-1">OT Multiplier</label><input type="number" id="rule-ot-mult" step="0.05" value="1.25" class="w-full border rounded-xl px-3 py-2" /></div></div>
         <div class="grid grid-cols-2 gap-3"><div><label class="block text-slate-500 mb-1">Late Cutoff</label><input type="time" id="rule-late-cutoff" value="09:00" class="w-full border rounded-xl px-3 py-2" /></div><div><label class="block text-slate-500 mb-1">Late Penalty/Hr</label><input type="number" id="rule-late-penalty" value="0" class="w-full border rounded-xl px-3 py-2" /></div></div>
-        <label class="flex items-center gap-2"><input type="checkbox" id="rule-auto-break" checked /> Auto-deduct 1h break ≥ 9h</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="rule-auto-break" checked /> Auto-deduct 1h break for shifts ≥ 9h</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="rule-auto-break-10h" checked /> Auto-deduct 2h break for OT shifts ≥ 10h (overrides 1h)</label>
         <div><label class="block text-slate-500 mb-1">Owner PIN</label><input type="password" id="rule-owner-pin" value="1234" class="w-full border rounded-xl px-3 py-2" /></div>
         <div class="flex justify-end gap-2 pt-1"><button type="button" onclick="closePayrollSettingsModal()" class="px-4 py-2 rounded-xl border">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#1f5c52] text-white font-bold">Save</button></div>
       </form>
@@ -773,9 +777,6 @@
     let staffAccounts = JSON.parse(localStorage.getItem('bmi_staff_accounts_v1') || 'null') || [
       { name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' }
     ];
-    if (!staffAccounts.some(a => String(a.name || '').toLowerCase() === 'admin')) {
-      staffAccounts.unshift({ name: 'admin', station: 'Owner / Admin', role: 'Owner • Admin', password: '1234' });
-    }
     let staffPresets = JSON.parse(localStorage.getItem('biztracker_staff_presets_v1') || 'null') || ['admin'];
     let attendanceLogs = JSON.parse(localStorage.getItem('biztracker_attendance_v2') || '[]');
     let staffRates = JSON.parse(localStorage.getItem('biztracker_staff_rates_v1') || '{}');
@@ -793,7 +794,15 @@
       }));
     }
     let activityLogs = normalizeActivityLogs(JSON.parse(localStorage.getItem('biztracker_activity_v1') || '[]'));
-    let payrollRules = Object.assign({ regHours: 8, otMultiplier: 1.25, lateCutoff: '09:00', latePenaltyPerHour: 0, autoDeductBreak: true, ownerPin: '1234' }, JSON.parse(localStorage.getItem('biztracker_payroll_rules_v1') || '{}'));
+    let payrollRules = Object.assign({
+      regHours: 8,
+      otMultiplier: 1.25,
+      lateCutoff: '09:00',
+      latePenaltyPerHour: 0,
+      autoDeductBreak: true,
+      autoDeductBreak10h: true,
+      ownerPin: '1234'
+    }, JSON.parse(localStorage.getItem('biztracker_payroll_rules_v1') || '{}'));
 
     function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function escJs(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
@@ -1879,11 +1888,14 @@
     async function removeStaffRow(name) {
       if (!isOwnerRole()) return;
       const clean = String(name || '').trim();
-      if (!clean || clean.toLowerCase() === 'admin') return;
+      if (!clean) return;
+      const isAdminRow = clean.toLowerCase() === 'admin';
+      if (isAdminRow && !confirm('Remove the admin row and its attendance logs?')) return;
       const target = clean.toLowerCase();
 
       staffPresets = staffPresets.filter(n => n.toLowerCase() !== target);
-      staffAccounts = staffAccounts.filter(a => a.name.toLowerCase() === 'admin' || a.name.toLowerCase() !== target);
+      staffAccounts = staffAccounts.filter(a => a.name.toLowerCase() !== target);
+      delete staffRates[clean];
       const toDelete = attendanceLogs.filter(l => l.staff.toLowerCase() === target).map(l => l.id);
       attendanceLogs = attendanceLogs.filter(l => l.staff.toLowerCase() !== target);
       saveLocalState();
@@ -1917,7 +1929,11 @@
       let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
       if (mins < 0) mins += 1440;
       let hrs = mins / 60;
-      if (payrollRules.autoDeductBreak && hrs >= 9) hrs -= 1;
+      if (payrollRules.autoDeductBreak10h && hrs >= 10) {
+        hrs -= 2;
+      } else if (payrollRules.autoDeductBreak && hrs >= 9) {
+        hrs -= 1;
+      }
       return Math.max(0, hrs);
     }
 
@@ -1981,7 +1997,7 @@
         const otPay = otHrs * rate * Number(payrollRules.otMultiplier || 1.25);
         const lateDed = (lateMins / 60) * Number(payrollRules.latePenaltyPerHour || 0);
         const net = Math.max(0, basic + otPay - lateDed);
-        const delBtn = (owner && String(name).toLowerCase() !== 'admin')
+        const delBtn = owner
           ? `<button type="button" onclick="removeStaffRow('${escJs(name)}')" class="ml-1.5 px-2 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">Remove</button>`
           : '';
 
@@ -2071,6 +2087,7 @@
       document.getElementById('rule-late-cutoff').value = payrollRules.lateCutoff;
       document.getElementById('rule-late-penalty').value = payrollRules.latePenaltyPerHour;
       document.getElementById('rule-auto-break').checked = !!payrollRules.autoDeductBreak;
+      document.getElementById('rule-auto-break-10h').checked = !!payrollRules.autoDeductBreak10h;
       document.getElementById('rule-owner-pin').value = payrollRules.ownerPin;
       document.getElementById('payroll-settings-modal').classList.remove('hidden');
     }
@@ -2083,6 +2100,7 @@
         lateCutoff: document.getElementById('rule-late-cutoff').value || '09:00',
         latePenaltyPerHour: Number(document.getElementById('rule-late-penalty').value || 0),
         autoDeductBreak: document.getElementById('rule-auto-break').checked,
+        autoDeductBreak10h: document.getElementById('rule-auto-break-10h').checked,
         ownerPin: document.getElementById('rule-owner-pin').value || '1234'
       };
       saveLocalState();
