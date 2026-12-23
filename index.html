@@ -1088,35 +1088,73 @@
     }
 
     function initSupabase() {
-      try {
-        if (window.supabase && SUPABASE_URL && !SUPABASE_ANON_KEY.endsWith('.placeholder')) {
-          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
-      } catch (_) { supabaseClient = null; }
+  try {
+    const urlOk = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test((SUPABASE_URL || '').trim());
+    const key = (SUPABASE_ANON_KEY || '').trim();
+    const keyOk = key.length > 20 && !key.endsWith('.placeholder');
+    if (window.supabase && urlOk && keyOk) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), key);
+    } else {
+      supabaseClient = null;
+      console.warn('[BMI Supabase] Invalid URL or ANON key format.');
     }
+  } catch (err) {
+    supabaseClient = null;
+    console.error('[BMI Supabase init error]', err);
+  }
+}
 
-    async function loadCloudState() {
-      if (!supabaseClient) return null;
-      try {
-        const { data, error } = await supabaseClient.from(SUPABASE_TABLE).select('payload, updated_at').eq('id', SUPABASE_ROW_ID).maybeSingle();
-        if (error || !data?.payload) return null;
-        const normalized = normalizeState(data.payload);
-        if (data.updated_at) normalized.updatedAt = data.updated_at;
-        return normalized;
-      } catch (_) { return null; }
-    }
+async function loadCloudState() {
+  if (!supabaseClient) return null;
+  try {
+    const { data, error } = await supabaseClient
+      .from(SUPABASE_TABLE)
+      .select('payload, updated_at')
+      .eq('id', SUPABASE_ROW_ID)
+      .maybeSingle();
 
-    function scheduleCloudSave() {
-      appState.updatedAt = new Date().toISOString();
-      saveLocalState();
-      clearTimeout(cloudSaveTimer);
-      cloudSaveTimer = setTimeout(async () => {
-        if (!supabaseClient) return;
-        try {
-          await supabaseClient.from(SUPABASE_TABLE).upsert({ id: SUPABASE_ROW_ID, payload: appState, updated_at: appState.updatedAt });
-        } catch (_) {}
-      }, 350);
+    if (error) {
+      console.error('[BMI Supabase load error]', error.message, error);
+      const st = document.getElementById('conn-status');
+      if (st) st.textContent = `Cloud Error: ${error.code || 'RLS'}`;
+      return null;
     }
+    if (!data?.payload) {
+      console.warn('[BMI Supabase] Connected, pero walang row para sa id:', SUPABASE_ROW_ID);
+      return null;
+    }
+    const normalized = normalizeState(data.payload);
+    if (data.updated_at) normalized.updatedAt = data.updated_at;
+    return normalized;
+  } catch (err) {
+    console.error('[BMI Supabase load exception]', err);
+    return null;
+  }
+}
+
+function scheduleCloudSave() {
+  appState.updatedAt = new Date().toISOString();
+  saveLocalState();
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer = setTimeout(async () => {
+    if (!supabaseClient) return;
+    try {
+      const { error } = await supabaseClient
+        .from(SUPABASE_TABLE)
+        .upsert({ id: SUPABASE_ROW_ID, payload: appState, updated_at: appState.updatedAt });
+
+      const st = document.getElementById('conn-status');
+      if (error) {
+        console.error('[BMI Supabase save error]', error.message, error);
+        if (st) st.textContent = `Sync Blocked (${error.code || 'RLS'})`;
+      } else if (st) {
+        st.textContent = 'Supabase Synced';
+      }
+    } catch (err) {
+      console.error('[BMI Supabase save exception]', err);
+    }
+  }, 350);
+}
 
     function logActivity(text, section = 'System') {
       appState.activity = appState.activity || [];
