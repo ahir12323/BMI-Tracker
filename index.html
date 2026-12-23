@@ -3,438 +3,307 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BMI — Sales, Logbook, Cash Flow & Attendance</title>
-  <link rel="icon" href="data:," />
+  <title>BMI — Sales, Logbook &amp; Payroll Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bmi-bg: #f6f4ef;
-      --bmi-surface: #ffffff;
-      --bmi-surface-alt: #efece4;
-      --bmi-ink: #111827;
-      --bmi-muted: #57534e;
-      --bmi-line: #d6d0c4;
-      --bmi-accent: #b91c1c;
-      --bmi-accent-dark: #7f1d1d;
-      --bmi-forest: #14532d;
+      --bmi-bg: #0b0b0e;
+      --bmi-surface: #141419;
+      --bmi-surface-2: #1c1d24;
+      --bmi-border: #2c2d37;
+      --bmi-text: #f4f4f6;
+      --bmi-muted: #9ca3af;
+      --bmi-accent: #dc2626;
+      --bmi-accent-hover: #b91c1c;
+      --bmi-emerald: #10b981;
     }
-
+    * { box-sizing: border-box; }
     body {
-      background: var(--bmi-bg) !important;
-      color: var(--bmi-ink) !important;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    }
-
-    body.staff-mode .staff-money-hide,
-    body.staff-mode .payroll-rate-col { display: none !important; }
-    body.simple-payroll .payroll-rate-col { display: none !important; }
-    body.admin-full-mode #simple-mode-btn,
-    body.admin-full-mode #att-owner-quick-bar { display: none !important; }
-
-    /* Smooth page/tab/modal transition kada pindot */
-    @keyframes bmiTabEnter {
-      0% {
-        opacity: 0;
-        transform: translateY(10px) scale(0.992);
-        filter: blur(2px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
-      }
-    }
-    .bmi-tab-enter {
-      animation: bmiTabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .nav-btn,
-    button[type="submit"],
-    .bmi-pressable {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-    .nav-btn:active,
-    button[type="submit"]:active,
-    .bmi-pressable:active {
-      transform: scale(0.975);
-    }
-
-    /* 2-STAGE BMI LOGO + TAGLINE PRELOADER + RED DIAGONAL SLASH WIPE */
-    .bmi-preloader {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at center, #18181b 0%, #09090b 72%);
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-      transition: clip-path 0.95s cubic-bezier(0.85, 0, 0.15, 1), opacity 0.25s ease 0.72s;
-    }
-    .bmi-preloader::before {
-      content: "";
-      position: absolute;
-      inset: -25%;
-      width: 18px;
-      background: #dc2626;
-      box-shadow: 0 0 36px rgba(220, 38, 38, 0.95);
-      transform: translate3d(-25vw, 0, 0) rotate(14deg) scaleY(0);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .bmi-preloader-inner {
-      position: relative;
-      min-height: 190px;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-    .bmi-stage {
-      grid-area: 1 / 1;
-      opacity: 0;
-      transform: translateY(18px) scale(0.95);
-      filter: blur(6px);
-      transition: opacity 0.42s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), filter 0.42s ease;
-      pointer-events: none;
-    }
-    .bmi-stage.is-active {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-      filter: blur(0);
-    }
-    .bmi-stage.is-exit {
-      opacity: 0;
-      transform: translateY(-18px) scale(1.06) skewX(-8deg);
-      filter: blur(6px);
-    }
-    .bmi-preloader-logo {
-      width: min(380px, 82vw);
-      height: auto;
-      object-fit: contain;
-      filter: drop-shadow(0 0 26px rgba(255, 255, 255, 0.18));
-    }
-    .bmi-preloader-bar {
-      width: min(250px, 64vw);
-      height: 3px;
-      background: rgba(255, 255, 255, 0.16);
-      overflow: hidden;
-      border-radius: 999px;
-    }
-    .bmi-preloader-bar > span {
-      display: block;
-      height: 100%;
-      width: 100%;
-      background: #dc2626;
-      transform-origin: left;
-      animation: bmiBar 1.15s ease-out forwards;
-    }
-    .bmi-kicker {
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.38em;
-      color: #ef4444;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-    .bmi-hero-text {
-      font-size: clamp(2.1rem, 6.5vw, 4.4rem);
-      font-weight: 900;
-      font-style: italic;
-      letter-spacing: 0.06em;
-      line-height: 1;
-      color: #ffffff;
-      text-shadow: 0 0 28px rgba(220, 38, 38, 0.45), 4px 4px 0 #991b1b;
-    }
-    .bmi-sub-text {
-      margin-top: 12px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.28em;
-      color: #d4d4d8;
-      text-transform: uppercase;
-    }
-    .bmi-preloader.is-leaving::before {
-      opacity: 1;
-      transform: translate3d(135vw, 0, 0) rotate(14deg) scaleY(1.25);
-      transition: transform 0.95s cubic-bezier(0.85, 0, 0.15, 1), opacity 0.2s ease;
-    }
-    .bmi-preloader.is-leaving .bmi-preloader-inner {
-      opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-    .bmi-preloader.is-leaving {
-      clip-path: polygon(100% 0, 100% 0, 72% 100%, 72% 100%);
-      opacity: 0;
-      pointer-events: none;
-    }
-    @keyframes bmiBar {
-      0% { transform: scaleX(0); }
-      100% { transform: scaleX(1); }
-    }
-
-    /* Light editorial auth styling */
-    #auth-gate {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       background:
-        radial-gradient(circle at 12% 15%, rgba(185, 28, 28, 0.08), transparent 42%),
-        radial-gradient(circle at 88% 85%, rgba(20, 83, 45, 0.07), transparent 45%),
-        #f3f0e8 !important;
-    }
-    .bmi-auth-card {
-      background: var(--bmi-surface);
-      border: 1px solid var(--bmi-line);
-      box-shadow: 0 24px 60px -24px rgba(17, 24, 39, 0.22);
-      border-radius: 24px;
-    }
-    .bmi-auth-header {
-      background: linear-gradient(135deg, #18181b 0%, #27272a 65%, #7f1d1d 100%);
-      color: #fff;
+        radial-gradient(circle at 12% 0%, rgba(220, 38, 38, 0.14), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(244, 63, 94, 0.08), transparent 34%),
+        var(--bmi-bg);
+      color: var(--bmi-text);
+      margin: 0;
     }
 
-    @media (max-width: 640px) {
-      #staff-sheet-modal .sheet-top-grid,
-      #staff-sheet-modal .sheet-meta-grid,
-      #staff-sheet-modal .sheet-deductions-grid,
-      #staff-sheet-modal .sheet-totals-grid,
-      #staff-sheet-modal .sheet-sig-grid {
-        grid-template-columns: 1fr !important;
-      }
-      #staff-sheet-modal .sheet-top-grid > div,
-      #staff-sheet-modal .sheet-meta-grid > div,
-      #staff-sheet-modal .sheet-deductions-grid > div,
-      #staff-sheet-modal .sheet-totals-grid > div,
-      #staff-sheet-modal .sheet-sig-grid > div {
-        border-right: 0 !important;
-        border-bottom: 1px solid #1e3a8a;
-      }
-      #staff-sheet-modal .sheet-sig-grid > div {
-        padding-top: 14px !important;
-        padding-bottom: 10px !important;
-      }
+    /* Maangas Dark + Crimson Override para sa existing utility cards/tables */
+    .bg-white { background-color: var(--bmi-surface) !important; color: var(--bmi-text) !important; }
+    .bg-\[\#faf9f6\], .bg-\[\#f6f4ef\] { background-color: var(--bmi-surface-2) !important; color: var(--bmi-text) !important; }
+    .bg-\[\#f2efe9\] { background-color: #23242d !important; color: #e5e7eb !important; }
+    .border-\[\#dcd5c7\], .border-\[\#e5dfd3\], .border-slate-200, .border-slate-300 { border-color: var(--bmi-border) !important; }
+    .text-slate-900 { color: #f8fafc !important; }
+    .text-slate-700, .text-slate-600 { color: #cbd5e1 !important; }
+    .text-slate-500, .text-slate-400 { color: #94a3b8 !important; }
+    input, select, textarea {
+      background-color: #0f1015 !important;
+      color: #f8fafc !important;
+      border-color: #343644 !important;
     }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--bmi-accent) !important;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
+    }
+
+    .bmi-pressable { transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease; }
+    .bmi-pressable:active { transform: scale(0.96); }
+    @keyframes bmiTabEnter {
+      from { opacity: 0; transform: translateY(8px) scale(0.992); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .bmi-tab-enter { animation: bmiTabEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    /* Staff privacy rules */
+    body.staff-mode .staff-money-hide { display: none !important; }
+    body.staff-mode.simple-payroll .payroll-rate-col { display: none !important; }
+    body.admin-full-mode .staff-money-hide,
+    body.admin-full-mode .payroll-rate-col { display: revert !important; }
+
+    /* Preloader */
+    #bmi-preloader {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 42%, #24090d 0%, #09090b 72%);
+      transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), visibility 720ms ease;
+    }
+    #bmi-preloader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    .bmi-preloader-stage {
+      position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
+      opacity: 0; transform: translateY(14px) scale(0.96);
+      transition: opacity 520ms ease, transform 520ms ease;
+      pointer-events: none;
+    }
+    .bmi-preloader-stage.is-active { opacity: 1; transform: translateY(0) scale(1); }
+    .bmi-preloader-stage.is-exit { opacity: 0; transform: translateY(-14px) scale(1.03); }
+    .bmi-logo-plate {
+      width: 96px; height: 96px; border-radius: 24px;
+      background: linear-gradient(145deg, #18181b, #09090b);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 22px 54px rgba(220, 38, 38, 0.28);
+    }
+    .bmi-logo-plate span { font-size: 32px; font-weight: 900; letter-spacing: -0.04em; color: #fff; font-style: italic; }
+    .bmi-brand-wordmark { font-size: clamp(26px, 4.2vw, 42px); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; font-style: italic; text-align: center; }
+    .bmi-brand-sub { font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: #fca5a5; font-weight: 700; }
 
     @media print {
       .no-print { display: none !important; }
-      body { background: #fff !important; }
+      body { background: #fff !important; color: #000 !important; }
       body:not(.print-invoice):not(.print-payslip):not(.print-staff-sheet) #app-shell { display: none !important; }
-      body.print-invoice #app-shell,
-      body.print-invoice #payslip-modal,
-      body.print-invoice #staff-sheet-modal { display: none !important; }
-      body.print-invoice #details-modal { position: static !important; background: #fff !important; padding: 0 !important; }
-      body.print-payslip #app-shell,
-      body.print-payslip #details-modal,
-      body.print-payslip #staff-sheet-modal { display: none !important; }
-      body.print-payslip #payslip-modal { position: static !important; background: #fff !important; padding: 0 !important; }
-      body.print-staff-sheet #app-shell,
-      body.print-staff-sheet #details-modal,
-      body.print-staff-sheet #payslip-modal { display: none !important; }
-      body.print-staff-sheet #staff-sheet-modal { position: static !important; background: #fff !important; padding: 0 !important; }
-      body.print-staff-sheet #printable-staff-sheet-area { border: 2px solid #1e3a8a !important; width: 100% !important; }
+      body.print-invoice #details-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+      body.print-payslip #payslip-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+      body.print-staff-sheet #staff-sheet-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
     }
   </style>
 </head>
-<body class="bg-[#f6f4ef] text-slate-900 antialiased pb-20 md:pb-8">
-  <!-- 2-STAGE BMI LOGO + TAGLINE PRELOADER -->
-  <div id="bmi-preloader" class="bmi-preloader" aria-hidden="true">
-    <div class="bmi-preloader-inner">
-      <div id="bmi-stage-logo" class="bmi-stage is-active flex flex-col items-center gap-4">
-        <img
-          src="./BMI%20Sportswear%20Logo%20%281%29.png"
-          alt="BMI Sportswear Apparel"
-          class="bmi-preloader-logo"
-          onerror="this.style.display='none'; document.getElementById('bmi-logo-fallback').classList.remove('hidden');"
-        />
-        <div id="bmi-logo-fallback" class="hidden text-center select-none">
-          <div class="text-6xl font-black italic tracking-tight text-white leading-none">BMI</div>
-          <div class="text-xs font-bold tracking-[0.35em] text-zinc-300 mt-2 uppercase">Sportswear Apparel</div>
-        </div>
-        <div class="bmi-preloader-bar"><span></span></div>
-      </div>
-
-      <div id="bmi-stage-text" class="bmi-stage text-center select-none px-4">
-        <div class="bmi-kicker">PRODUCTION • DTR • PAYROLL</div>
-        <div class="bmi-hero-text">BASTA MONG ISUOT</div>
-        <div class="bmi-sub-text">BUILT FOR THE COURT • SUBLIMATION &amp; DTF</div>
-      </div>
+<body class="min-h-screen staff-mode">
+  <!-- PRELOADER -->
+  <div id="bmi-preloader" aria-hidden="true">
+    <div id="bmi-stage-logo" class="bmi-preloader-stage is-active">
+      <div class="bmi-logo-plate"><span>BMI</span></div>
+      <div class="bmi-brand-sub">Apparel &amp; Print Hub</div>
+    </div>
+    <div id="bmi-stage-text" class="bmi-preloader-stage">
+      <div class="bmi-brand-wordmark">BASTA MONG ISUOT</div>
+      <div class="bmi-brand-sub">Sales • Logbook • Payroll</div>
     </div>
   </div>
 
+  <!-- TOAST -->
+  <div id="toast" class="no-print hidden fixed top-4 right-4 z-[70] bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg">
+    <span id="toast-msg">Saved</span>
+  </div>
 
-
-  <!-- AUTH GATE (Light Editorial Sportswear Styled) -->
-  <div id="auth-gate" class="no-print fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bmi-auth-card w-full max-w-md overflow-hidden my-auto">
-      <div class="bmi-auth-header px-6 py-4 flex items-center justify-between">
-        <div>
-          <p class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-red-300">Sports Apparel • Operations</p>
-          <h1 class="text-lg font-black italic tracking-wide uppercase">Basta Mong Isuot</h1>
+  <!-- AUTH GATE -->
+  <div id="auth-gate" class="no-print fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/95 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-[#141419] border border-red-900/50 rounded-3xl shadow-2xl overflow-hidden bmi-tab-enter">
+      <div class="px-7 pt-7 pb-5 bg-gradient-to-br from-zinc-950 via-[#1b0b0e] to-zinc-900 text-white relative border-b border-red-900/40">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-red-600/15 border border-red-500/40 flex items-center justify-center font-black italic text-lg tracking-tight text-red-400">BMI</div>
+            <div>
+              <p class="text-[10px] uppercase tracking-[0.22em] text-red-400 font-semibold">Basta Mong Isuot</p>
+              <h1 class="text-xl font-bold tracking-tight text-white">Operations &amp; Payroll</h1>
+            </div>
+          </div>
+          <span id="auth-form-date" class="text-[11px] font-medium text-zinc-300 bg-white/5 border border-white/10 px-2.5 py-1 rounded-full"></span>
         </div>
-        <span id="auth-form-date" class="text-[11px] font-bold bg-white/15 px-2.5 py-1 rounded-lg"></span>
+        <p class="text-xs text-zinc-400 mt-3.5 leading-relaxed">Sign in with your assigned PIN. Staff accounts auto-lock their own time clock; Owner • Admin requires the Admin PIN.</p>
       </div>
 
-      <div class="grid grid-cols-2 p-1.5 m-4 mb-0 rounded-2xl bg-[#f3f0e8] border border-[#ded8cc] text-xs font-bold">
-        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm">Log In</button>
-        <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900">Register Account</button>
-      </div>
-
-      <div class="p-6 space-y-4">
-        <div class="text-center border-b border-stone-200 pb-3">
-          <h2 id="auth-title" class="text-base font-extrabold text-zinc-900 uppercase tracking-wide">Employee Log In</h2>
-          <p class="text-xs text-stone-500 mt-0.5">Time clock, orders &amp; payroll workspace</p>
+      <div class="p-7">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-zinc-900 border border-zinc-800 mb-5 text-xs font-semibold">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="bmi-pressable py-2.5 rounded-xl bg-red-600 text-white shadow-sm">Log In</button>
+          <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="bmi-pressable py-2.5 rounded-xl text-zinc-400 hover:text-white">Create Account</button>
         </div>
 
-        <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3">
+        <h2 id="auth-title" class="text-lg font-bold text-white mb-4">Employee Log In</h2>
+
+        <form id="auth-form" onsubmit="handleSignIn(event)" class="space-y-3.5">
           <div>
-            <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Account Name</label>
-            <input id="auth-email" type="text" required placeholder="e.g. admin, ej, dave" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900" />
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Username or Name</label>
+            <input id="auth-email" type="text" required placeholder="e.g. Ayan, EJ, Dave, or admin" class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">PIN / Password</label>
-            <input id="auth-password" type="password" required placeholder="••••" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900" />
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">PIN / Password</label>
+            <input id="auth-password" type="password" required placeholder="Enter PIN" class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div>
-            <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Role View</label>
-            <select id="auth-role" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900">
-              <option value="Staff • Time Clock">Staff • Time Clock (Limited)</option>
-              <option value="Owner • Admin">Owner • Admin (Full Access)</option>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Access Role</label>
+            <select id="auth-role" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+              <option value="Staff • Time Clock">Staff • Time Clock (Own DTR &amp; Sheet Only)</option>
+              <option value="Owner • Admin">Owner • Admin (Full Access + PIN)</option>
             </select>
           </div>
-          <p id="auth-error" class="text-xs text-rose-600 font-medium hidden"></p>
-          <button type="submit" class="bmi-pressable w-full bg-zinc-900 hover:bg-red-800 text-white font-extrabold py-2.5 rounded-xl text-sm uppercase tracking-wider">Sign In</button>
+          <p id="auth-error" class="hidden text-xs text-rose-400 font-medium bg-rose-950/60 border border-rose-800/60 rounded-xl px-3 py-2"></p>
+          <button type="submit" class="bmi-pressable w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-lg shadow-red-950/50">Continue to Tracker</button>
         </form>
 
-        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3 hidden">
+        <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3.5">
           <div>
-            <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Full Name / Username</label>
-            <input id="reg-name" type="text" required placeholder="e.g. Carlo" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900" />
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Full Name</label>
+            <input id="reg-name" type="text" required placeholder="e.g. Ayan" class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Department / Role</label>
-              <select id="reg-station" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-zinc-900">
-                <option value="Layout Artist">Layout Artist</option>
-                <option value="Sublimation / Press">Sublimation / Press</option>
-                <option value="DTF / Cutter">DTF / Cutter</option>
-                <option value="Admin">Admin</option>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Station</label>
+              <select id="reg-station" class="w-full rounded-xl px-3 py-2.5 text-sm">
+                <option>Layout Artist</option>
+                <option>Sublimation / Press</option>
+                <option>DTF / Cutter</option>
+                <option>Admin</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Account Access</label>
-              <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-zinc-900">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Account Role</label>
+              <select id="reg-role" onchange="toggleRegAdminPin()" class="w-full rounded-xl px-3 py-2.5 text-sm">
                 <option value="Staff • Time Clock">Staff • Time Clock</option>
                 <option value="Owner • Admin">Owner • Admin</option>
               </select>
             </div>
           </div>
-          <div id="reg-admin-pin-wrap" class="hidden rounded-2xl border border-red-200 bg-red-50/80 p-3">
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-red-800">Create Admin PIN</label>
-              <span class="text-[10px] font-semibold text-red-700/80">Required for Owner • Admin</span>
-            </div>
-            <input id="reg-admin-pin" type="password" placeholder="Enter owner PIN (default 1234)" class="w-full bg-white border border-red-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-red-700" />
-          </div>
           <div>
-            <label class="block text-[11px] font-bold uppercase text-stone-600 mb-1">Create PIN / Password</label>
-            <input id="reg-password" type="password" required minlength="4" placeholder="At least 4 characters" class="w-full bg-[#faf9f6] border border-stone-300 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900" />
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Create PIN (min 4 chars)</label>
+            <input id="reg-password" type="password" required minlength="4" placeholder="Create PIN" class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
-          <p id="reg-error" class="text-xs text-rose-600 font-medium hidden"></p>
-          <button type="submit" class="bmi-pressable w-full bg-[#14532d] hover:bg-[#0f3f22] text-white font-extrabold py-2.5 rounded-xl text-sm uppercase tracking-wider">Create Account &amp; Enter</button>
+          <div id="reg-admin-pin-wrap" class="hidden">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-400 mb-1">Create Admin PIN (Owner Gate)</label>
+            <input id="reg-admin-pin" type="password" minlength="4" placeholder="Set Owner PIN (e.g. 1234)" class="w-full rounded-xl px-3.5 py-2.5 text-sm border-amber-500/50" />
+          </div>
+          <p id="reg-error" class="hidden text-xs text-rose-400 font-medium bg-rose-950/60 border border-rose-800/60 rounded-xl px-3 py-2"></p>
+          <button type="submit" class="bmi-pressable w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm shadow-lg">Create Account &amp; Enter</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- TOAST -->
-  <div id="toast" class="no-print fixed top-4 right-4 z-[70] hidden bg-[#14532d] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg">
-    <span id="toast-msg">Saved</span>
-  </div>
-
+  <!-- APP SHELL -->
   <div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
-    <!-- MOBILE HEADER -->
-    <header class="no-print md:hidden sticky top-0 z-30 bg-[#f6f4ef]/95 backdrop-blur border-b border-[#dcd5c7] px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center font-black italic text-sm border-b-2 border-red-600">BMI</div>
-        <div>
-          <p class="text-sm font-bold text-slate-900 leading-tight">BMI Apparel</p>
-          <p id="signed-user-mob" class="text-[11px] text-slate-500">Not signed in</p>
-        </div>
-      </div>
-      <button type="button" onclick="signOutApp()" class="bmi-pressable px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 bg-white">Sign out</button>
-    </header>
-
     <!-- DESKTOP SIDEBAR -->
-    <aside class="no-print hidden md:flex md:w-64 md:shrink-0 md:flex-col md:sticky md:top-0 md:h-screen bg-[#efece4] border-r border-[#dcd5c7] p-4 justify-between">
-      <div class="space-y-6">
-        <div class="flex items-center gap-3 px-2">
-          <div class="w-10 h-10 rounded-xl bg-zinc-900 text-white flex items-center justify-center font-black italic border-b-2 border-red-600">BMI</div>
-          <div>
-            <p class="text-sm font-bold text-slate-900">BMI Apparel</p>
-            <p class="text-[11px] text-slate-500">Operations &amp; Payroll</p>
-          </div>
+    <aside class="no-print hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#111116] border-r border-[#272832] z-20">
+      <div class="p-5 border-b border-[#272832] flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center text-white font-black italic text-sm shadow-md shadow-red-950/60">BMI</div>
+        <div>
+          <div class="text-sm font-bold text-white tracking-tight">BMI Apparel</div>
+          <div class="text-[11px] text-zinc-400">Operations &amp; Payroll</div>
         </div>
-        <nav class="space-y-1">
-          <button type="button" id="desk-nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition"><i data-lucide="layout-dashboard" class="w-4 h-4 text-red-700"></i>Dashboard</button>
-          <button type="button" id="desk-nav-orders" onclick="switchTab('orders')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="clipboard-list" class="w-4 h-4"></i>Order Logbook</button>
-          <button type="button" id="desk-nav-invoices" onclick="switchTab('invoices')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="file-text" class="w-4 h-4"></i>Invoices</button>
-          <button type="button" id="desk-nav-expenses" onclick="switchTab('expenses')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="receipt" class="w-4 h-4"></i>Expenses</button>
-          <button type="button" id="desk-nav-clients" onclick="switchTab('clients')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="users" class="w-4 h-4"></i>Clients</button>
-          <button type="button" id="desk-nav-attendance" onclick="switchTab('attendance')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="clock" class="w-4 h-4"></i>Attendance &amp; Pay</button>
-          <button type="button" id="desk-nav-activity" onclick="switchTab('activity')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition"><i data-lucide="activity" class="w-4 h-4"></i>Activity</button>
-        </nav>
       </div>
-      <div class="space-y-2 border-t border-[#dcd5c7] pt-3">
-        <div class="px-2">
-          <p id="signed-user-desk" class="text-xs font-bold text-slate-800 truncate">Not signed in</p>
-          <p id="signed-role-desk" class="text-[11px] text-slate-500 truncate"></p>
-          <p id="conn-status" class="text-[11px] text-emerald-700 font-medium mt-0.5">Supabase Ready</p>
+
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <button type="button" id="desk-nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span>
+        </button>
+        <button type="button" id="desk-nav-orders" onclick="switchTab('orders')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Order Logbook</span>
+        </button>
+        <button type="button" id="desk-nav-invoices" onclick="switchTab('invoices')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i><span>Invoices</span>
+        </button>
+        <button type="button" id="desk-nav-expenses" onclick="switchTab('expenses')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i><span>Expenses</span>
+        </button>
+        <button type="button" id="desk-nav-clients" onclick="switchTab('clients')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="users" class="w-4 h-4"></i><span>Clients</span>
+        </button>
+        <button type="button" id="desk-nav-attendance" onclick="switchTab('attendance')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600/15 text-red-400 border border-red-500/35 transition">
+          <i data-lucide="clock" class="w-4 h-4"></i><span>Attendance &amp; Pay</span>
+        </button>
+        <button type="button" id="desk-nav-activity" onclick="switchTab('activity')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition">
+          <i data-lucide="activity" class="w-4 h-4"></i><span>Activity</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-[#272832] space-y-2.5 bg-[#0d0d11]">
+        <div class="text-xs">
+          <div id="signed-user-desk" class="font-semibold text-white truncate">Guest</div>
+          <div id="signed-role-desk" class="text-[11px] text-zinc-400 truncate">Not signed in</div>
+          <div id="conn-status" class="text-[10px] text-emerald-400 font-medium mt-0.5">Supabase Sync</div>
         </div>
-        <button type="button" onclick="signOutApp()" class="bmi-pressable w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50">Sign out</button>
+        <button type="button" onclick="signOutApp()" class="bmi-pressable w-full py-2 px-3 rounded-xl border border-zinc-700 text-xs font-semibold text-zinc-200 hover:bg-red-600/20 hover:border-red-500/50 transition">Sign out</button>
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
-    <main class="flex-1 min-w-0 p-4 md:p-7 max-w-7xl w-full mx-auto space-y-5">
+    <!-- MOBILE HEADER -->
+    <header class="no-print md:hidden sticky top-0 z-20 bg-[#111116]/95 backdrop-blur border-b border-[#272832] px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white font-black italic text-xs">BMI</div>
+        <div>
+          <div class="text-sm font-bold text-white leading-tight">BMI Tracker</div>
+          <div id="signed-user-mob" class="text-[10px] text-zinc-400">Not signed in</div>
+        </div>
+      </div>
+      <button type="button" onclick="signOutApp()" class="bmi-pressable px-3 py-1.5 rounded-lg border border-zinc-700 text-xs font-semibold text-zinc-200">Sign out</button>
+    </header>
+
+
+
+<!-- MAIN CONTENT -->
+    <main class="flex-1 md:ml-64 p-4 md:p-7 pb-24 md:pb-10 space-y-6 max-w-[1440px]">
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">Dashboard</h1>
-            <p class="text-sm text-slate-500"><span id="period-label">2026 • All months</span> • Sales, collections &amp; cash flow</p>
+            <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900">Executive Dashboard</h1>
+            <p class="text-xs text-slate-500 mt-0.5"><span id="period-label">All periods</span> • Multi-device synchronized</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="filter-year" onchange="applyFiltersAndRender()" class="bg-white border border-[#d8d1c5] rounded-xl px-3 py-2 text-xs font-semibold">
+            <select id="filter-year" onchange="applyFiltersAndRender()" class="bg-white border border-[#dcd5c7] rounded-xl px-3 py-2 text-xs font-semibold">
               <option value="ALL">All Years</option>
               <option value="2026" selected>2026</option>
               <option value="2025">2025</option>
             </select>
-            <select id="filter-month" onchange="applyFiltersAndRender()" class="bg-white border border-[#d8d1c5] rounded-xl px-3 py-2 text-xs font-semibold">
+            <select id="filter-month" onchange="applyFiltersAndRender()" class="bg-white border border-[#dcd5c7] rounded-xl px-3 py-2 text-xs font-semibold">
               <option value="ALL">All Months</option>
               <option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option>
               <option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option>
               <option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option>
             </select>
-            <button type="button" onclick="openAddModal()" class="bmi-pressable inline-flex items-center gap-1.5 bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm">+ New Invoice</button>
+            <button type="button" onclick="openAddModal()" class="bmi-pressable bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm">+ New Invoice</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Gross Sales</p><p id="kpi-sales" class="text-lg font-bold text-slate-900 mt-1">₱0.00</p><p id="kpi-sales-sub" class="text-[11px] text-slate-500 mt-1">0 entries</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Collected</p><p id="kpi-collected" class="text-lg font-bold text-emerald-700 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">Cash received</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receivables</p><p id="kpi-receivables" class="text-lg font-bold text-amber-700 mt-1">₱0.00</p><p id="kpi-unpaid-sub" class="text-[11px] text-slate-500 mt-1">0 unpaid</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Gross Profit</p><p id="kpi-gross" class="text-lg font-bold text-[#14532d] mt-1">₱0.00</p><p id="kpi-margin-sub" class="text-[11px] text-slate-500 mt-1">0.0% margin</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Expenses</p><p id="kpi-expenses" class="text-lg font-bold text-rose-700 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">COGS + shop</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Net Profit</p><p id="kpi-net" class="text-lg font-bold text-slate-900 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">After expenses</p></div>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Gross Sales</p><p id="kpi-sales" class="text-xl font-bold text-slate-900 mt-1">₱0.00</p><p id="kpi-sales-sub" class="text-[11px] text-slate-500 mt-1">0 entries</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Collected</p><p id="kpi-collected" class="text-xl font-bold text-emerald-400 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">Cash received</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Receivables</p><p id="kpi-receivables" class="text-xl font-bold text-rose-400 mt-1">₱0.00</p><p id="kpi-unpaid-sub" class="text-[11px] text-slate-500 mt-1">0 unpaid</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Gross Profit</p><p id="kpi-gross" class="text-xl font-bold text-slate-900 mt-1">₱0.00</p><p id="kpi-margin-sub" class="text-[11px] text-slate-500 mt-1">0.0% margin</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Expenses</p><p id="kpi-expenses" class="text-xl font-bold text-rose-400 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">Operating costs</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Est. Net</p><p id="kpi-net" class="text-xl font-bold text-emerald-400 mt-1">₱0.00</p><p class="text-[11px] text-slate-500 mt-1">After COGS &amp; exp</p></div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div class="lg:col-span-2 bg-white border border-[#dcd5c7] rounded-2xl p-5">
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div class="xl:col-span-2 bg-white border border-[#dcd5c7] rounded-2xl p-5">
             <div class="flex items-center justify-between mb-3">
-              <h2 class="text-base font-bold text-slate-900">Monthly Performance</h2>
-              <span class="text-xs text-slate-400">Sales vs Collected vs Expenses</span>
+              <div><h2 class="text-base font-bold text-slate-900">Monthly Performance</h2><p class="text-xs text-slate-500">Sales, collected cash &amp; expenses</p></div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#f6f4ef] text-slate-600">PHP (₱)</span>
             </div>
             <div class="h-64"><canvas id="monthlyChart"></canvas></div>
           </div>
@@ -443,15 +312,15 @@
               <h2 class="text-base font-bold text-slate-900 mb-3">Recent Orders</h2>
               <div id="recent-list" class="space-y-2.5"></div>
             </div>
-            <button type="button" onclick="switchTab('orders')" class="bmi-pressable mt-4 w-full py-2 rounded-xl border border-[#d8d1c5] text-xs font-semibold text-slate-700 hover:bg-[#faf9f6]">Open Order Logbook</button>
+            <button type="button" onclick="switchTab('orders')" class="bmi-pressable mt-4 w-full py-2.5 rounded-xl border border-red-500/40 text-xs font-semibold text-red-300 hover:bg-red-600/15">Open Order Logbook</button>
           </div>
         </div>
 
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-5">
-          <h2 class="text-base font-bold text-slate-900 mb-3">Monthly Cash Flow Summary</h2>
+          <h2 class="text-base font-bold text-slate-900 mb-3">Monthly Cashflow Summary</h2>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left text-xs border-collapse min-w-[760px]">
-              <thead><tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600"><th class="py-2.5 px-3">Metric</th><th class="py-2.5 px-2">Jan</th><th class="py-2.5 px-2">Feb</th><th class="py-2.5 px-2">Mar</th><th class="py-2.5 px-2">Apr</th><th class="py-2.5 px-2">May</th><th class="py-2.5 px-2">Jun</th><th class="py-2.5 px-2">Jul</th><th class="py-2.5 px-2">Aug</th><th class="py-2.5 px-2">Sep</th><th class="py-2.5 px-2">Oct</th><th class="py-2.5 px-2">Nov</th><th class="py-2.5 px-2">Dec</th></tr></thead>
+            <table class="w-full text-right text-xs border-collapse min-w-[760px]">
+              <thead><tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600"><th class="py-2.5 px-3 text-left">Metric</th><th class="py-2.5 px-2">Jan</th><th class="py-2.5 px-2">Feb</th><th class="py-2.5 px-2">Mar</th><th class="py-2.5 px-2">Apr</th><th class="py-2.5 px-2">May</th><th class="py-2.5 px-2">Jun</th><th class="py-2.5 px-2">Jul</th><th class="py-2.5 px-2">Aug</th><th class="py-2.5 px-2">Sep</th><th class="py-2.5 px-2">Oct</th><th class="py-2.5 px-2">Nov</th><th class="py-2.5 px-2">Dec</th></tr></thead>
               <tbody id="cashflow-tbody" class="divide-y divide-slate-200 font-semibold"></tbody>
             </table>
           </div>
@@ -460,21 +329,14 @@
 
       <!-- ORDER LOGBOOK TAB -->
       <section id="tab-orders" class="hidden space-y-4">
-        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-bold text-slate-900">Order Logbook</h1>
-            <p class="text-xs text-slate-500">Click stage pill to advance production status</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="search-input" type="text" oninput="renderOrders()" placeholder="Search invoice, client, staff..." class="bg-[#faf9f6] border border-[#d8d1c5] rounded-xl px-3 py-2 text-xs w-56" />
-            <select id="logbook-status-filter" onchange="renderOrders()" class="bg-[#faf9f6] border border-[#d8d1c5] rounded-xl px-3 py-2 text-xs font-semibold">
-              <option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option>
-            </select>
-            <select id="logbook-sort-by" onchange="renderOrders()" class="bg-[#faf9f6] border border-[#d8d1c5] rounded-xl px-3 py-2 text-xs font-semibold">
-              <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Staff</option>
-            </select>
-            <button type="button" onclick="openAddModal()" class="bmi-pressable staff-money-hide bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">+ New Invoice</button>
-          </div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div><h1 class="text-2xl font-bold text-slate-900">Order Logbook</h1><p class="text-xs text-slate-500">Tap stage badge to advance production status</p></div>
+          <button type="button" onclick="openAddModal()" class="staff-money-hide bmi-pressable bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Invoice</button>
+        </div>
+        <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 flex flex-wrap gap-2.5">
+          <input id="search-input" type="text" oninput="renderOrders()" placeholder="Search invoice, client, team, staff..." class="flex-1 min-w-[200px] bg-[#faf9f6] border border-slate-200 rounded-xl px-3.5 py-2 text-xs" />
+          <select id="logbook-status-filter" onchange="renderOrders()" class="bg-[#faf9f6] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select>
+          <select id="logbook-sort-by" onchange="renderOrders()" class="bg-[#faf9f6] border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Staff</option></select>
         </div>
         <div id="orders-container" class="space-y-3"></div>
       </section>
@@ -482,31 +344,31 @@
       <!-- INVOICES TAB -->
       <section id="tab-invoices" class="staff-money-hide hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h1 class="text-2xl font-bold text-slate-900">Invoices</h1><p class="text-xs text-slate-500">Billing, balances &amp; archive</p></div>
-          <button type="button" onclick="openAddModal()" class="bmi-pressable bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ Create Invoice</button>
+          <div><h1 class="text-2xl font-bold text-slate-900">Invoices</h1><p class="text-xs text-slate-500">Sales invoices, collections &amp; archive</p></div>
+          <button type="button" onclick="openAddModal()" class="bmi-pressable bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Invoice</button>
         </div>
-        <div class="flex gap-5 border-b border-[#dcd5c7] text-sm font-semibold">
-          <button type="button" id="inv-subtab-active" onclick="setInvoiceArchiveMode(false)" class="pb-2 border-b-2 border-red-700 text-slate-900">Active (<span id="inv-count-active">0</span>)</button>
-          <button type="button" id="inv-subtab-archive" onclick="setInvoiceArchiveMode(true)" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700">Archive (<span id="inv-count-archive">0</span>)</button>
+        <div class="flex gap-5 border-b border-[#dcd5c7] text-xs font-bold">
+          <button type="button" id="inv-subtab-active" onclick="setInvoiceArchiveMode(false)" class="pb-2 border-b-2 border-red-500 text-white">Active (<span id="inv-count-active">0</span>)</button>
+          <button type="button" id="inv-subtab-archive" onclick="setInvoiceArchiveMode(true)" class="pb-2 border-b-2 border-transparent text-slate-400 hover:text-white">Archive (<span id="inv-count-archive">0</span>)</button>
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Total</p><p id="inv-kpi-total" class="text-lg font-bold text-slate-900 mt-1">₱0.00</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Collected</p><p id="inv-kpi-paid" class="text-lg font-bold text-emerald-700 mt-1">₱0.00</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Balance Due</p><p id="inv-kpi-pending" class="text-lg font-bold text-rose-700 mt-1">₱0.00</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Invoices</p><p id="inv-kpi-count" class="text-lg font-bold text-slate-900 mt-1">0</p></div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Total</p><p id="inv-kpi-total" class="text-xl font-bold text-slate-900 mt-1">₱0.00</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Paid</p><p id="inv-kpi-paid" class="text-xl font-bold text-emerald-400 mt-1">₱0.00</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Balance</p><p id="inv-kpi-pending" class="text-xl font-bold text-rose-400 mt-1">₱0.00</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Invoices</p><p id="inv-kpi-count" class="text-xl font-bold text-slate-900 mt-1">0</p></div>
         </div>
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 space-y-3">
           <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
-            <input id="inv-search" type="text" oninput="renderInvoiceTracker()" placeholder="Invoice / PO..." class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs" />
+            <input id="inv-search" type="text" oninput="renderInvoiceTracker()" placeholder="Invoice #, PO #, client..." class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs col-span-2" />
             <select id="inv-client-filter" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs"><option value="ALL">All clients</option></select>
             <input id="inv-from" type="date" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs" />
             <input id="inv-to" type="date" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs" />
             <select id="inv-status-filter" onchange="renderInvoiceTracker()" class="bg-[#faf9f6] border rounded-xl px-3 py-2 text-xs"><option value="ALL">All status</option><option value="Paid">Paid</option><option value="Partial">Partial</option><option value="Unpaid">Unpaid</option></select>
-            <button type="button" onclick="clearInvoiceFilters()" class="border rounded-xl px-3 py-2 text-xs font-semibold">Reset</button>
           </div>
+          <div class="flex justify-end"><button type="button" onclick="clearInvoiceFilters()" class="text-xs font-semibold text-slate-400 hover:text-white">Clear filters</button></div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left text-xs border-collapse min-w-[920px]">
-              <thead><tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600"><th class="py-2.5 px-3">Invoice</th><th class="py-2.5 px-3">PO</th><th class="py-2.5 px-3">Date</th><th class="py-2.5 px-3">Client</th><th class="py-2.5 px-3">Team</th><th class="py-2.5 px-3">Platform</th><th class="py-2.5 px-3">Total</th><th class="py-2.5 px-3">Paid</th><th class="py-2.5 px-3">Balance</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3 text-right">Actions</th></tr></thead>
+            <table class="w-full text-left text-xs border-collapse min-w-[980px]">
+              <thead><tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600"><th class="py-2.5 px-3">Invoice #</th><th class="py-2.5 px-3">PO #</th><th class="py-2.5 px-3">Date</th><th class="py-2.5 px-3">Client</th><th class="py-2.5 px-3">Team</th><th class="py-2.5 px-3">Platform</th><th class="py-2.5 px-3">Total</th><th class="py-2.5 px-3">Paid</th><th class="py-2.5 px-3">Balance</th><th class="py-2.5 px-3">Status</th><th class="py-2.5 px-3 text-right">Actions</th></tr></thead>
               <tbody id="invoice-tracker-tbody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
@@ -514,13 +376,14 @@
       </section>
 
 
-<!-- EXPENSES TAB -->
+
+      <!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div><h1 class="text-2xl font-bold text-slate-900">Expenses</h1><p class="text-xs text-slate-500">Shop &amp; production costs</p></div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Total</p><p id="exp-kpi-total" class="text-xl font-bold text-rose-700 mt-1">₱0.00</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Total</p><p id="exp-kpi-total" class="text-xl font-bold text-rose-400 mt-1">₱0.00</p></div>
           <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Entries</p><p id="exp-kpi-count" class="text-xl font-bold text-slate-900 mt-1">0</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Top Category</p><p id="exp-kpi-topcat" class="text-xl font-bold text-[#14532d] mt-1">—</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Top Category</p><p id="exp-kpi-topcat" class="text-xl font-bold text-emerald-400 mt-1">—</p></div>
         </div>
         <form onsubmit="addExpenseEntry(event)" class="bg-white border border-[#dcd5c7] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-6 gap-2.5 text-xs">
           <input type="hidden" id="exp-edit-id" value="" />
@@ -532,7 +395,7 @@
           <input type="number" id="exp-amount" required min="0" step="0.01" placeholder="Amount (₱)" class="bg-[#faf9f6] border rounded-xl px-3 py-2" />
           <input type="text" id="exp-ref" placeholder="Ref / OR #" class="bg-[#faf9f6] border rounded-xl px-3 py-2" />
           <div class="sm:col-span-4 flex items-center gap-2">
-            <button type="submit" id="exp-submit-btn" class="bmi-pressable bg-zinc-900 hover:bg-red-800 text-white font-semibold px-4 py-2 rounded-xl">Add expense</button>
+            <button type="submit" id="exp-submit-btn" class="bmi-pressable bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl">Add expense</button>
             <button type="button" id="exp-cancel-edit" onclick="resetExpenseForm()" class="hidden border px-3 py-2 rounded-xl">Cancel</button>
           </div>
         </form>
@@ -556,7 +419,7 @@
       <section id="tab-clients" class="staff-money-hide hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div><h1 class="text-2xl font-bold text-slate-900">Clients</h1><p class="text-xs text-slate-500">Customer directory &amp; balances</p></div>
-          <button type="button" onclick="openClientModal()" class="bmi-pressable bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ Add Client</button>
+          <button type="button" onclick="openClientModal()" class="bmi-pressable bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ Add Client</button>
         </div>
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -577,18 +440,18 @@
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h1 class="text-2xl font-bold text-slate-900">Attendance &amp; Weekly Payroll</h1>
-            <p class="text-xs text-slate-500"><span id="att-today-label">—</span> • Live Clock: <strong id="att-live-clock" class="text-red-700">—</strong></p>
+            <p class="text-xs text-slate-500"><span id="att-today-label">—</span> • Live Clock: <strong id="att-live-clock" class="text-red-400">—</strong></p>
           </div>
           <div id="att-owner-quick-bar" class="flex flex-wrap gap-2">
-            <button type="button" id="att-mark-all-btn" onclick="markAllTimedOutToday()" class="bmi-pressable px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-slate-50">Time Out All Open</button>
-            <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="bmi-pressable px-3 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">+ Save Staff</button>
+            <button type="button" id="att-mark-all-btn" onclick="markAllTimedOutToday()" class="bmi-pressable px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold hover:bg-white/5">Time Out All Open</button>
+            <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="bmi-pressable px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">+ Save Staff</button>
           </div>
         </div>
 
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div id="quick-staff-chips" class="flex flex-wrap gap-1.5"></div>
-            <span class="text-[11px] text-slate-500">1-tap time clock</span>
+            <span id="att-lock-badge" class="text-[11px] text-slate-500">1-tap time clock</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
             <input id="att-staff-name" list="staff-datalist" oninput="syncTimeButtonsState()" placeholder="Staff name (e.g. EJ, Dave)" class="bg-[#faf9f6] border rounded-xl px-3 py-2.5 font-semibold" />
@@ -598,10 +461,10 @@
             <input id="att-note" placeholder="Note / jersey project (optional)" class="bg-[#faf9f6] border rounded-xl px-3 py-2.5" />
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" id="btn-time-in" onclick="quickAttendanceAction('in')" class="bmi-pressable px-4 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#0f3f22] text-white text-xs font-extrabold">TIME IN NOW</button>
-            <button type="button" id="btn-time-out" onclick="quickAttendanceAction('out')" class="bmi-pressable hidden px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold">TIME OUT NOW</button>
+            <button type="button" id="btn-time-in" onclick="quickAttendanceAction('in')" class="bmi-pressable px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">TIME IN NOW</button>
+            <button type="button" id="btn-time-out" onclick="quickAttendanceAction('out')" class="bmi-pressable hidden px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">TIME OUT NOW</button>
             <button type="button" id="btn-ot-in" onclick="quickAttendanceAction('ot-in')" class="bmi-pressable hidden px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">OT IN NOW</button>
-            <button type="button" id="btn-ot-out" onclick="quickAttendanceAction('ot-out')" class="bmi-pressable hidden px-4 py-2.5 rounded-xl bg-orange-700 hover:bg-orange-800 text-white text-xs font-extrabold">OT OUT NOW</button>
+            <button type="button" id="btn-ot-out" onclick="quickAttendanceAction('ot-out')" class="bmi-pressable hidden px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold">OT OUT NOW</button>
           </div>
         </div>
 
@@ -616,11 +479,11 @@
               <button type="button" onclick="applyPayrollPreset('this-week')" class="bmi-pressable px-2.5 py-1.5 rounded-xl border font-semibold">This Wk</button>
               <button type="button" onclick="applyPayrollPreset('last-week')" class="bmi-pressable px-2.5 py-1.5 rounded-xl border font-semibold">Last Wk</button>
               <button type="button" id="simple-mode-btn" onclick="toggleSimplePayrollMode()" class="bmi-pressable px-2.5 py-1.5 rounded-xl border font-semibold">Simple View</button>
-              <button type="button" onclick="openPayrollSettingsModal()" class="bmi-pressable staff-money-hide px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Rules</button>
+              <button type="button" onclick="openPayrollSettingsModal()" class="bmi-pressable staff-money-hide px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Rules</button>
             </div>
           </div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
-            <table class="w-full text-left text-xs border-collapse min-w-[980px]">
+            <table class="w-full text-left text-xs border-collapse min-w-[1040px]">
               <thead>
                 <tr class="bg-[#f2efe9] text-[10px] font-bold uppercase text-slate-600">
                   <th class="py-2.5 px-2.5">Staff</th>
@@ -637,14 +500,14 @@
           </div>
         </div>
 
-        <!-- STAFF OWN READ-ONLY PAYROLL SHEET (BETWEEN WEEKLY DTR & DAILY LOGS) -->
-        <div id="staff-self-sheet-card" class="hidden bg-white border-2 border-[#1e3a8a] rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] pb-2">
+        <!-- STAFF OWN READ-ONLY PAYROLL SHEET -->
+        <div id="staff-self-sheet-card" class="hidden bg-white border-2 border-red-600/70 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2">
             <div>
-              <h2 id="self-sh-title" class="text-base font-extrabold text-[#1e3a8a]">My Payroll Sheet</h2>
+              <h2 id="self-sh-title" class="text-base font-extrabold text-red-400">My Payroll Sheet</h2>
               <p id="self-sh-range" class="text-xs text-slate-500">Read-only summary • Sarili mong earnings lang</p>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">View Only</span>
+            <span class="px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-200 text-[11px] font-bold">View Only</span>
           </div>
           <div id="self-sh-body" class="overflow-x-auto text-xs space-y-3"></div>
         </div>
@@ -666,8 +529,8 @@
         <div><h1 class="text-2xl font-bold text-slate-900">Activity Log</h1><p class="text-xs text-slate-500">Audit trail across devices</p></div>
         <div class="grid grid-cols-3 gap-3">
           <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Entries</p><p id="act-kpi-entries" class="text-xl font-bold text-slate-900 mt-1">0</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Users</p><p id="act-kpi-users" class="text-xl font-bold text-[#14532d] mt-1">0</p></div>
-          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Today</p><p id="act-kpi-today" class="text-xl font-bold text-red-700 mt-1">0</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Users</p><p id="act-kpi-users" class="text-xl font-bold text-emerald-400 mt-1">0</p></div>
+          <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Today</p><p id="act-kpi-today" class="text-xl font-bold text-rose-400 mt-1">0</p></div>
         </div>
         <div class="bg-white border border-[#dcd5c7] rounded-2xl overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse min-w-[640px]">
@@ -680,27 +543,27 @@
   </div>
 
   <!-- MOBILE BOTTOM NAV -->
-  <nav id="mob-bottom-nav" class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-[#dcd5c7] grid grid-cols-4 py-1.5 text-[11px]">
-    <button type="button" id="mob-nav-dashboard" onclick="switchTab('dashboard')" class="staff-money-hide flex flex-col items-center py-1 text-slate-500"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></button>
-    <button type="button" id="mob-nav-orders" onclick="switchTab('orders')" class="flex flex-col items-center py-1 text-slate-500"><i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Logbook</span></button>
-    <button type="button" id="mob-nav-attendance" onclick="switchTab('attendance')" class="flex flex-col items-center py-1 text-slate-500"><i data-lucide="clock" class="w-4 h-4"></i><span>Attendance</span></button>
-    <button type="button" id="mob-nav-more" onclick="toggleMobileMoreMenu()" class="staff-money-hide flex flex-col items-center py-1 text-slate-500"><i data-lucide="menu" class="w-4 h-4"></i><span>More</span></button>
+  <nav id="mob-bottom-nav" class="no-print md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#111116]/95 backdrop-blur border-t border-[#272832] grid grid-cols-4 py-1.5 text-[11px]">
+    <button type="button" id="mob-nav-dashboard" onclick="switchTab('dashboard')" class="staff-money-hide flex flex-col items-center py-1 text-slate-400"><i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Dashboard</span></button>
+    <button type="button" id="mob-nav-orders" onclick="switchTab('orders')" class="flex flex-col items-center py-1 text-slate-400"><i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Logbook</span></button>
+    <button type="button" id="mob-nav-attendance" onclick="switchTab('attendance')" class="flex flex-col items-center py-1 text-slate-400"><i data-lucide="clock" class="w-4 h-4"></i><span>Attendance</span></button>
+    <button type="button" id="mob-nav-more" onclick="toggleMobileMoreMenu()" class="staff-money-hide flex flex-col items-center py-1 text-slate-400"><i data-lucide="menu" class="w-4 h-4"></i><span>More</span></button>
   </nav>
 
   <!-- MOBILE MORE MENU -->
-  <div id="mob-more-menu" class="no-print md:hidden hidden fixed bottom-14 inset-x-3 z-40 bg-white border border-[#dcd5c7] rounded-2xl shadow-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-semibold">
-    <button type="button" onclick="switchTab('invoices'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left"><i data-lucide="file-text" class="w-4 h-4 text-red-700"></i>Invoices</button>
-    <button type="button" onclick="switchTab('expenses'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left"><i data-lucide="receipt" class="w-4 h-4 text-red-700"></i>Expenses</button>
-    <button type="button" onclick="switchTab('clients'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left"><i data-lucide="users" class="w-4 h-4 text-red-700"></i>Clients</button>
-    <button type="button" onclick="switchTab('activity'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left"><i data-lucide="activity" class="w-4 h-4 text-red-700"></i>Activity</button>
+  <div id="mob-more-menu" class="no-print md:hidden hidden fixed bottom-14 inset-x-3 z-40 bg-[#141419] border border-[#2c2d37] rounded-2xl shadow-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-semibold">
+    <button type="button" onclick="switchTab('invoices'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left"><i data-lucide="file-text" class="w-4 h-4 text-red-400"></i>Invoices</button>
+    <button type="button" onclick="switchTab('expenses'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left"><i data-lucide="receipt" class="w-4 h-4 text-red-400"></i>Expenses</button>
+    <button type="button" onclick="switchTab('clients'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left"><i data-lucide="users" class="w-4 h-4 text-red-400"></i>Clients</button>
+    <button type="button" onclick="switchTab('activity'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left"><i data-lucide="activity" class="w-4 h-4 text-red-400"></i>Activity</button>
   </div>
 
-  <!-- ADD / EDIT INVOICE MODAL (ADDED PO # FIELD) -->
-  <div id="add-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-3 md:p-6 overflow-y-auto">
+  <!-- ADD / EDIT INVOICE MODAL -->
+  <div id="add-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 p-3 md:p-6 overflow-y-auto">
     <div class="max-w-4xl mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-4 bg-[#f6f4ef] border-b border-[#dcd5c7] flex items-center justify-between">
         <h2 id="add-modal-title" class="text-lg font-bold text-slate-900">New Sales Invoice</h2>
-        <button type="button" onclick="closeAddModal()" class="text-slate-500 hover:text-slate-800 text-xl font-bold">&times;</button>
+        <button type="button" onclick="closeAddModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
       </div>
       <form onsubmit="submitOrder(event)" class="p-5 space-y-4 text-xs">
         <input type="hidden" id="edit-order-id" />
@@ -723,35 +586,33 @@
             <tbody id="invoice-items-tbody" class="divide-y divide-slate-200"></tbody>
           </table>
         </div>
-        <button type="button" onclick="addInvoiceLineRow()" class="bmi-pressable px-3 py-1.5 rounded-xl border border-zinc-900 text-zinc-900 font-semibold">+ Add Line Item</button>
+        <button type="button" onclick="addInvoiceLineRow()" class="bmi-pressable px-3 py-1.5 rounded-xl border border-red-500/50 text-red-300 font-semibold">+ Add Line Item</button>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bg-[#faf9f6] p-4 rounded-xl border border-[#e5dfd3]">
-          <div><label class="font-bold text-slate-600">Discount (₱)</label><input id="f-discount" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2 bg-white" /></div>
-          <div><label class="font-bold text-slate-600">Shipping (₱)</label><input id="f-shipping" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2 bg-white" /></div>
-          <div><label class="font-bold text-slate-600">Amount Paid (₱)</label><input id="f-paid" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2 bg-white" /></div>
-          <div><label class="font-bold text-slate-600">Payment Method</label><select id="f-mop" class="mt-1 w-full border rounded-xl px-3 py-2 bg-white"><option>GCash</option><option>Cash</option><option>Bank Transfer</option></select></div>
+          <div><label class="font-bold text-slate-600">Discount (₱)</label><input id="f-discount" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-bold text-slate-600">Shipping (₱)</label><input id="f-shipping" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-bold text-slate-600">Amount Paid (₱)</label><input id="f-paid" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-bold text-slate-600">Payment Method</label><select id="f-mop" class="mt-1 w-full border rounded-xl px-3 py-2"><option>GCash</option><option>Cash</option><option>Bank Transfer</option></select></div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-700">
           <div class="flex gap-5 text-sm font-bold">
             <span>Subtotal: <span id="inv-subtotal-label">₱0.00</span></span>
-            <span class="text-[#14532d]">Total: <span id="inv-grandtotal-label">₱0.00</span></span>
-            <span class="text-rose-700">Balance: <span id="inv-balance-label">₱0.00</span></span>
+            <span class="text-emerald-400">Total: <span id="inv-grandtotal-label">₱0.00</span></span>
+            <span class="text-rose-400">Balance: <span id="inv-balance-label">₱0.00</span></span>
           </div>
           <div class="flex gap-2">
             <button type="button" id="delete-order-btn" onclick="deleteCurrentOrder()" class="bmi-pressable hidden px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold">Delete</button>
             <button type="button" onclick="closeAddModal()" class="bmi-pressable px-4 py-2 rounded-xl border font-semibold">Cancel</button>
-            <button type="submit" class="bmi-pressable px-5 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Invoice</button>
+            <button type="submit" class="bmi-pressable px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Save Invoice</button>
           </div>
         </div>
       </form>
     </div>
   </div>
 
-      
-
 
 
   <!-- CLIENT MODAL -->
-  <div id="client-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
+  <div id="client-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 p-4 overflow-y-auto">
     <div class="max-w-lg mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-4 bg-[#f6f4ef] border-b flex items-center justify-between">
         <h3 id="client-modal-title" class="font-bold text-slate-900">Add Client</h3>
@@ -771,19 +632,19 @@
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeClientModal()" class="bmi-pressable px-4 py-2 rounded-xl border">Cancel</button>
-          <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save</button>
+          <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Save</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- INVOICE DETAILS / PRINT MODAL -->
-  <div id="details-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
+  <div id="details-modal" class="fixed inset-0 z-50 hidden bg-black/75 p-4 overflow-y-auto">
     <div class="max-w-2xl mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="no-print px-5 py-3.5 bg-[#f6f4ef] border-b flex items-center justify-between">
         <h3 class="font-bold text-slate-900">Invoice Details</h3>
         <div class="flex gap-2">
-          <button type="button" onclick="printInvoiceModal()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">Print</button>
+          <button type="button" onclick="printInvoiceModal()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Print</button>
           <button type="button" onclick="closeDetailsModal()" class="text-xl font-bold px-2">&times;</button>
         </div>
       </div>
@@ -792,7 +653,7 @@
   </div>
 
   <!-- ATTENDANCE EDIT MODAL (WITH DELETE BUTTON) -->
-  <div id="att-edit-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
+  <div id="att-edit-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 p-4 overflow-y-auto">
     <div class="max-w-md mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-3.5 bg-[#f6f4ef] border-b flex items-center justify-between">
         <h3 class="font-bold text-slate-900">Edit Attendance Log</h3>
@@ -814,7 +675,7 @@
           <button type="button" onclick="deleteAttendanceFromModal()" class="bmi-pressable px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete Log</button>
           <div class="flex gap-2">
             <button type="button" onclick="closeAttendanceEditModal()" class="bmi-pressable px-4 py-2 rounded-xl border">Cancel</button>
-            <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Changes</button>
+            <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Save Changes</button>
           </div>
         </div>
       </form>
@@ -822,7 +683,7 @@
   </div>
 
   <!-- PAYROLL RULES MODAL -->
-  <div id="payroll-settings-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
+  <div id="payroll-settings-modal" class="no-print fixed inset-0 z-50 hidden bg-black/75 p-4 overflow-y-auto">
     <div class="max-w-md mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-3.5 bg-[#f6f4ef] border-b flex items-center justify-between">
         <h3 class="font-bold text-slate-900">Payroll Rules</h3>
@@ -840,107 +701,107 @@
         <label class="flex items-center gap-2"><input id="rule-auto-break-10h" type="checkbox" /> Auto-deduct 2h break on 10h+ shift</label>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closePayrollSettingsModal()" class="bmi-pressable px-4 py-2 rounded-xl border">Cancel</button>
-          <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Rules</button>
+          <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Save Rules</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- PAYSLIP MODAL -->
-  <div id="payslip-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
+  <div id="payslip-modal" class="fixed inset-0 z-50 hidden bg-black/75 p-4 overflow-y-auto">
     <div class="max-w-lg mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="no-print px-5 py-3.5 bg-[#f6f4ef] border-b flex items-center justify-between">
         <h3 class="font-bold text-slate-900">Weekly Payslip</h3>
         <div class="flex gap-2">
-          <button type="button" onclick="downloadPayslipJPG()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">JPG</button>
-          <button type="button" onclick="printPayslipModal()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-[#14532d] text-white text-xs font-semibold">Print</button>
+          <button type="button" onclick="downloadPayslipJPG()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-red-700 text-white text-xs font-semibold">JPG</button>
+          <button type="button" onclick="printPayslipModal()" class="bmi-pressable px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Print</button>
           <button type="button" onclick="closePayslipModal()" class="text-xl font-bold px-2">&times;</button>
         </div>
       </div>
       <div class="p-6 text-xs space-y-3">
         <div class="flex justify-between border-b pb-2">
-          <div><p class="font-black italic text-base text-zinc-900">BASTA MONG ISUOT</p><p id="ps-week-label" class="text-slate-500"></p></div>
+          <div><p class="font-black italic text-base text-white">BASTA MONG ISUOT</p><p id="ps-week-label" class="text-slate-500"></p></div>
           <div class="text-right"><p id="ps-staff" class="font-bold text-sm"></p><p class="text-slate-500">Payroll Slip</p></div>
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between"><span>Basic Pay</span><strong id="ps-basic">₱0.00</strong></div>
-          <div class="flex justify-between text-amber-700"><span>Overtime</span><strong id="ps-ot">₱0.00</strong></div>
-          <div class="flex justify-between text-rose-700"><span>Late Deduction</span><strong id="ps-late">₱0.00</strong></div>
-          <div class="flex justify-between text-base border-t pt-2 text-[#14532d]"><span>Net Pay</span><strong id="ps-net">₱0.00</strong></div>
+          <div class="flex justify-between text-amber-400"><span>Overtime</span><strong id="ps-ot">₱0.00</strong></div>
+          <div class="flex justify-between text-rose-400"><span>Late Deduction</span><strong id="ps-late">₱0.00</strong></div>
+          <div class="flex justify-between text-base border-t pt-2 text-emerald-400"><span>Net Pay</span><strong id="ps-net">₱0.00</strong></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL (EDITABLE TIME IN/OUT & OT IN/OUT) -->
-  <div id="staff-sheet-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 p-2 md:p-5 overflow-y-auto">
-    <div class="max-w-6xl mx-auto bg-white border-2 border-[#1e3a8a] rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
-      <div class="no-print px-4 py-3 bg-[#1e3a8a] text-white flex flex-wrap items-center justify-between gap-2">
+  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL -->
+  <div id="staff-sheet-modal" class="fixed inset-0 z-50 hidden bg-black/80 p-2 md:p-5 overflow-y-auto">
+    <div class="max-w-6xl mx-auto bg-white border-2 border-red-600/70 rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
+      <div class="no-print px-4 py-3 bg-zinc-950 border-b border-red-900/50 text-white flex flex-wrap items-center justify-between gap-2">
         <h3 id="sheet-modal-title" class="font-bold text-sm">Staff Payroll Sheet</h3>
         <div class="flex flex-wrap gap-2 text-xs">
           <button type="button" onclick="saveStaffSheetMeta()" class="bmi-pressable px-3 py-1.5 rounded bg-emerald-600 font-bold">Save Sheet</button>
           <button type="button" onclick="downloadStaffSheetJPG()" class="bmi-pressable px-3 py-1.5 rounded bg-amber-500 text-slate-950 font-bold">Export JPG</button>
-          <button type="button" onclick="printStaffSheetModal()" class="bmi-pressable px-3 py-1.5 rounded bg-white text-[#1e3a8a] font-bold">Print</button>
+          <button type="button" onclick="printStaffSheetModal()" class="bmi-pressable px-3 py-1.5 rounded bg-red-600 text-white font-bold">Print</button>
           <button type="button" onclick="closeStaffSheetModal()" class="px-2.5 py-1 text-lg font-bold">&times;</button>
         </div>
       </div>
       <div id="printable-staff-sheet-area" class="p-3 md:p-5 text-xs space-y-3">
-        <div class="sheet-top-grid grid grid-cols-3 border border-[#1e3a8a]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2c5aa0]">DEPARTMENT</span><input id="sh-dept" class="w-full font-bold uppercase outline-none" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2c5aa0]">POSITION</span><input id="sh-pos" class="w-full font-bold uppercase outline-none" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-[#2c5aa0]">DATE RANGE</span><input id="sh-range" class="w-full font-bold outline-none" readonly /></div>
+        <div class="sheet-top-grid grid grid-cols-3 border border-slate-700">
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400">DEPARTMENT</span><input id="sh-dept" class="w-full font-bold uppercase outline-none" oninput="recalcStaffSheet()" /></div>
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400">POSITION</span><input id="sh-pos" class="w-full font-bold uppercase outline-none" oninput="recalcStaffSheet()" /></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-red-400">DATE RANGE</span><input id="sh-range" class="w-full font-bold outline-none" readonly /></div>
         </div>
-        <div class="sheet-meta-grid grid grid-cols-3 border border-[#1e3a8a]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500">NAME</span><p id="sh-name" class="font-extrabold text-sm uppercase"></p></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2c5aa0]">DAILY RATE (₱)</span><input id="sh-daily-rate" type="number" step="0.01" class="w-full font-bold outline-none" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-[#2c5aa0]">HOUR RATE (₱)</span><input id="sh-hour-rate" type="number" step="0.01" class="w-full font-bold outline-none" oninput="recalcStaffSheet()" /></div>
+        <div class="sheet-meta-grid grid grid-cols-3 border border-slate-700">
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-slate-400">NAME</span><p id="sh-name" class="font-extrabold text-sm uppercase"></p></div>
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400">DAILY RATE (₱)</span><input id="sh-daily-rate" type="number" step="0.01" class="w-full font-bold outline-none" oninput="recalcStaffSheet()" /></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-red-400">HOUR RATE (₱)</span><input id="sh-hour-rate" type="number" step="0.01" class="w-full font-bold outline-none" oninput="recalcStaffSheet()" /></div>
         </div>
-        <div class="overflow-x-auto border border-[#1e3a8a]">
+        <div class="overflow-x-auto border border-slate-700">
           <table class="w-full text-center border-collapse min-w-[920px]">
             <thead>
-              <tr class="bg-[#2c5aa0] text-white text-[10px] uppercase">
-                <th class="p-1.5 border border-[#1e3a8a]">Event / Project</th>
-                <th class="p-1.5 border border-[#1e3a8a]">Day</th>
-                <th class="p-1.5 border border-[#1e3a8a]">Time In</th>
-                <th class="p-1.5 border border-[#1e3a8a]">Time Out</th>
-                <th class="p-1.5 border border-[#1e3a8a]">Daily Hrs</th>
-                <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT In</th>
-                <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Out</th>
-                <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Hrs</th>
+              <tr class="bg-zinc-900 text-white text-[10px] uppercase">
+                <th class="p-1.5 border border-slate-700">Event / Project</th>
+                <th class="p-1.5 border border-slate-700">Day</th>
+                <th class="p-1.5 border border-slate-700">Time In</th>
+                <th class="p-1.5 border border-slate-700">Time Out</th>
+                <th class="p-1.5 border border-slate-700">Daily Hrs</th>
+                <th class="p-1.5 border border-slate-700 bg-amber-700">OT In</th>
+                <th class="p-1.5 border border-slate-700 bg-amber-700">OT Out</th>
+                <th class="p-1.5 border border-slate-700 bg-amber-700">OT Hrs</th>
               </tr>
             </thead>
             <tbody id="sh-days-tbody"></tbody>
           </table>
         </div>
-        <div class="flex flex-wrap justify-between gap-3 bg-[#eef2ff] border border-[#1e3a8a] px-3 py-2 font-bold">
+        <div class="flex flex-wrap justify-between gap-3 bg-[#1c1d24] border border-slate-700 px-3 py-2 font-bold">
           <span>Total Daily Hrs: <strong id="sh-total-daily-hrs">0.0h</strong></span>
-          <span class="text-[#b45309]">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
+          <span class="text-amber-400">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
         </div>
-        <div class="sheet-deductions-grid grid grid-cols-2 border border-[#1e3a8a]">
-          <div class="p-2.5 border-r border-[#1e3a8a] space-y-1">
-            <p class="text-[10px] font-bold text-[#2563eb] uppercase">Cash Advance &amp; Details</p>
+        <div class="sheet-deductions-grid grid grid-cols-2 border border-slate-700">
+          <div class="p-2.5 border-r border-slate-700 space-y-1">
+            <p class="text-[10px] font-bold text-red-400 uppercase">Cash Advance &amp; Details</p>
             <div class="flex gap-2">
               <input id="sh-ca-amt" type="number" step="0.01" class="w-28 border rounded px-2 py-1 font-bold" oninput="recalcStaffSheet()" />
               <input id="sh-ca-note" placeholder="Notes" class="flex-1 border rounded px-2 py-1" oninput="recalcStaffSheet()" />
             </div>
           </div>
           <div class="p-2.5 space-y-1">
-            <p class="text-[10px] font-bold text-[#2563eb] uppercase">Reimbursement &amp; Details</p>
+            <p class="text-[10px] font-bold text-red-400 uppercase">Reimbursement &amp; Details</p>
             <div class="flex gap-2">
               <input id="sh-reimb-amt" type="number" step="0.01" class="w-28 border rounded px-2 py-1 font-bold" oninput="recalcStaffSheet()" />
               <input id="sh-reimb-note" placeholder="Notes" class="flex-1 border rounded px-2 py-1" oninput="recalcStaffSheet()" />
             </div>
           </div>
         </div>
-        <div class="sheet-totals-grid grid grid-cols-4 border border-[#1e3a8a] text-center">
-          <div class="p-2 border-r border-[#1e3a8a]"><p class="text-[10px] font-bold text-[#2563eb]">DAYS OF DUTY</p><p id="sh-days-duty" class="text-base font-extrabold mt-0.5">0 DAYS</p></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><p class="text-[10px] font-bold text-[#2563eb]">OVERTIME AMT</p><p id="sh-ot-amt" class="text-base font-extrabold text-[#1e3a8a] mt-0.5">₱0.00</p></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><p class="text-[10px] font-bold text-[#2563eb]">TOTAL EARN</p><p id="sh-total-earn" class="text-base font-extrabold text-emerald-700 mt-0.5">₱0.00</p></div>
-          <div class="p-2"><p class="text-[10px] font-bold text-[#2563eb]">TOTAL SALARY</p><p id="sh-total-salary" class="text-base font-extrabold text-[#1e3a8a] mt-0.5">₱0.00</p></div>
+        <div class="sheet-totals-grid grid grid-cols-4 border border-slate-700 text-center">
+          <div class="p-2 border-r border-slate-700"><p class="text-[10px] font-bold text-red-400">DAYS OF DUTY</p><p id="sh-days-duty" class="text-base font-extrabold mt-0.5">0 DAYS</p></div>
+          <div class="p-2 border-r border-slate-700"><p class="text-[10px] font-bold text-red-400">OVERTIME AMT</p><p id="sh-ot-amt" class="text-base font-extrabold text-amber-400 mt-0.5">₱0.00</p></div>
+          <div class="p-2 border-r border-slate-700"><p class="text-[10px] font-bold text-red-400">TOTAL EARN</p><p id="sh-total-earn" class="text-base font-extrabold text-emerald-400 mt-0.5">₱0.00</p></div>
+          <div class="p-2"><p class="text-[10px] font-bold text-red-400">TOTAL SALARY</p><p id="sh-total-salary" class="text-base font-extrabold text-white mt-0.5">₱0.00</p></div>
         </div>
-        <div class="sheet-sig-grid grid grid-cols-3 border border-[#1e3a8a] text-center text-[10px] text-slate-500">
-          <div class="p-4 border-r border-[#1e3a8a]">EMPLOYEE NAME &amp; SIGNATURE</div>
-          <div class="p-4 border-r border-[#1e3a8a]">SUPERVISOR PRINT NAME &amp; SIGNATURE</div>
+        <div class="sheet-sig-grid grid grid-cols-3 border border-slate-700 text-center text-[10px] text-slate-400">
+          <div class="p-4 border-r border-slate-700">EMPLOYEE NAME &amp; SIGNATURE</div>
+          <div class="p-4 border-r border-slate-700">SUPERVISOR PRINT NAME &amp; SIGNATURE</div>
           <div class="p-4">ACCOUNTANT NAME &amp; SIGNATURE</div>
         </div>
       </div>
@@ -1028,10 +889,18 @@
       const txt = document.getElementById('toast-msg');
       if (!el || !txt) return;
       txt.textContent = msg;
-      el.className = `no-print fixed top-4 right-4 z-[70] ${isError ? 'bg-rose-700' : 'bg-[#14532d]'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg`;
+      el.className = `no-print fixed top-4 right-4 z-[70] ${isError ? 'bg-rose-700' : 'bg-emerald-700'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg`;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function isAdminAccountName(name) {
+      const low = String(name || '').trim().toLowerCase();
+      if (!low) return false;
+      if (low === 'admin' || low === 'owner' || /^admin\d*$/i.test(low)) return true;
+      const u = (appState?.users || []).find(x => String(x.name || '').trim().toLowerCase() === low);
+      return u?.role === 'Owner • Admin';
     }
 
     function getOwnerPin() {
@@ -1071,8 +940,7 @@
         ],
         staffRates: {
           EJ: { role: 'Layout Artist', dailyRate: 600, hourRate: 75, dept: 'DESIGN', position: 'JERSEY LAYOUT' },
-          Dave: { role: 'Sublimation / Press', dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS OPERATOR' },
-          admin: { role: 'Admin', dailyRate: 550, hourRate: 68.75, dept: 'ADMIN', position: 'OWNER' }
+          Dave: { role: 'Sublimation / Press', dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS OPERATOR' }
         },
         staffPayrollSheets: {},
         deletedStaff: [],
@@ -1217,11 +1085,10 @@
       if (appState.activity.length > 200) appState.activity.length = 200;
     }
 
-    // AUTH + STRICT PIN CHECK + CREATE ADMIN PIN
     function setAuthMode(mode) {
       const isReg = mode === 'register';
-      document.getElementById('auth-tab-login').className = !isReg ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
-      document.getElementById('auth-tab-register').className = isReg ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
+      document.getElementById('auth-tab-login').className = !isReg ? 'bmi-pressable py-2.5 rounded-xl bg-red-600 text-white shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-zinc-400 hover:text-white';
+      document.getElementById('auth-tab-register').className = isReg ? 'bmi-pressable py-2.5 rounded-xl bg-red-600 text-white shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-zinc-400 hover:text-white';
       document.getElementById('auth-title').textContent = isReg ? 'Create Staff / Admin Account' : 'Employee Log In';
       document.getElementById('auth-form').classList.toggle('hidden', isReg);
       document.getElementById('register-form').classList.toggle('hidden', !isReg);
@@ -1308,8 +1175,8 @@
       else appState.users.push(userObj);
 
       appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== name.toLowerCase());
-      if (!appState.staffRates[name]) {
-        appState.staffRates[name] = { role: station, dailyRate: 550, hourRate: 68.75, dept: role === 'Owner • Admin' ? 'ADMIN' : 'PRODUCTION', position: station.toUpperCase() };
+      if (role !== 'Owner • Admin' && !isAdminAccountName(name) && !appState.staffRates[name]) {
+        appState.staffRates[name] = { role: station, dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: station.toUpperCase() };
       }
 
       currentSession = { name, role, station };
@@ -1346,8 +1213,23 @@
       document.getElementById('signed-role-desk').textContent = currentSession.role;
       document.getElementById('signed-user-mob').textContent = `${currentSession.name} • ${owner ? 'Admin' : 'Staff'}`;
       document.getElementById('payroll-access-note').textContent = owner
-        ? 'Admin access: full rates, Sheet, Slip, and Delete controls enabled.'
-        : 'Staff view: your own attendance, weekly hours & read-only payroll sheet.';
+        ? 'Admin access: staff-only payroll rows, Sheet, Slip & Delete controls.'
+        : 'Staff view: auto-locked to your own DTR & read-only payroll sheet.';
+
+      const attNameInput = document.getElementById('att-staff-name');
+      const attBadge = document.getElementById('att-lock-badge');
+      if (attNameInput) {
+        if (!owner) {
+          attNameInput.value = currentSession.name;
+          attNameInput.readOnly = true;
+          attNameInput.classList.add('opacity-80', 'cursor-not-allowed');
+          if (attBadge) attBadge.textContent = `Locked to ${currentSession.name}`;
+        } else {
+          attNameInput.readOnly = false;
+          attNameInput.classList.remove('opacity-80', 'cursor-not-allowed');
+          if (attBadge) attBadge.textContent = '1-tap time clock';
+        }
+      }
 
       const mobNav = document.getElementById('mob-bottom-nav');
       if (mobNav) {
@@ -1361,6 +1243,7 @@
 
 
 
+    
 
 
 function toggleMobileMoreMenu(force) {
@@ -1389,16 +1272,16 @@ function toggleMobileMoreMenu(force) {
         const btn = document.getElementById(`desk-nav-${t}`);
         if (btn) {
           btn.className = t === tab
-            ? 'nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition'
-            : 'nav-btn ' + (['orders', 'attendance'].includes(t) ? '' : 'staff-money-hide ') + 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition';
+            ? 'nav-btn ' + (['orders', 'attendance'].includes(t) ? '' : 'staff-money-hide ') + 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-red-600/15 text-red-400 border border-red-500/35 transition'
+            : 'nav-btn ' + (['orders', 'attendance'].includes(t) ? '' : 'staff-money-hide ') + 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:bg-white/5 hover:text-white transition';
         }
         const mbtn = document.getElementById(`mob-nav-${t}`);
-        if (mbtn) mbtn.classList.toggle('text-red-700', t === tab);
+        if (mbtn) mbtn.classList.toggle('text-red-400', t === tab);
       });
       const moreBtn = document.getElementById('mob-nav-more');
       if (moreBtn) {
         const isMoreTab = ['invoices', 'expenses', 'clients', 'activity'].includes(tab);
-        moreBtn.classList.toggle('text-red-700', isMoreTab);
+        moreBtn.classList.toggle('text-red-400', isMoreTab);
       }
 
       if (tab === 'dashboard') renderDashboard();
@@ -1407,6 +1290,7 @@ function toggleMobileMoreMenu(force) {
       if (tab === 'expenses') renderExpenses();
       if (tab === 'clients') renderClients();
       if (tab === 'attendance') {
+        applySessionUI();
         renderStaffChipsAndDatalist();
         syncTimeButtonsState();
         renderWeeklyPayroll();
@@ -1500,7 +1384,7 @@ function toggleMobileMoreMenu(force) {
 
       document.getElementById('recent-list').innerHTML = appState.orders.filter(o => !o.archived).slice(0, 4).map(o => {
         const t = calcOrderTotals(o);
-        return `<div class="p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] flex items-center justify-between"><div><p class="text-xs font-bold text-slate-900">${escapeHtml(o.client)}</p><p class="text-[11px] text-slate-500">${escapeHtml(o.invoiceNo)} • ${escapeHtml(o.status)}</p></div><span class="text-xs font-extrabold text-[#14532d]">${peso(t.total)}</span></div>`;
+        return `<div class="p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] flex items-center justify-between"><div><p class="text-xs font-bold text-slate-900">${escapeHtml(o.client)}</p><p class="text-[11px] text-slate-500">${escapeHtml(o.invoiceNo)} • ${escapeHtml(o.status)}</p></div><span class="text-xs font-extrabold text-emerald-400">${peso(t.total)}</span></div>`;
       }).join('') || '<p class="text-xs text-slate-400">No orders yet.</p>';
 
       const mSales = Array(12).fill(0), mPaid = Array(12).fill(0), mExp = Array(12).fill(0);
@@ -1519,9 +1403,9 @@ function toggleMobileMoreMenu(force) {
 
       document.getElementById('cashflow-tbody').innerHTML = [
         ['Sales', mSales, 'text-slate-900'],
-        ['Collected', mPaid, 'text-emerald-700'],
-        ['Expenses', mExp, 'text-rose-700'],
-        ['Net Cash', mPaid.map((v, i) => v - mExp[i]), 'text-[#14532d]']
+        ['Collected', mPaid, 'text-emerald-400'],
+        ['Expenses', mExp, 'text-rose-400'],
+        ['Net Cash', mPaid.map((v, i) => v - mExp[i]), 'text-emerald-400']
       ].map(([lbl, arr, cls]) => `<tr><td class="py-2 px-3">${lbl}</td>${arr.map(v => `<td class="py-2 px-2 ${cls}">${Math.round(v).toLocaleString('en-PH')}</td>`).join('')}</tr>`).join('');
 
       const ctx = document.getElementById('monthlyChart');
@@ -1532,17 +1416,16 @@ function toggleMobileMoreMenu(force) {
           data: {
             labels: months,
             datasets: [
-              { label: 'Sales', data: mSales, backgroundColor: '#18181b', borderRadius: 6 },
-              { label: 'Collected', data: mPaid, backgroundColor: '#14532d', borderRadius: 6 },
-              { label: 'Expenses', data: mExp, backgroundColor: '#b91c1c', borderRadius: 6 }
+              { label: 'Sales', data: mSales, backgroundColor: '#ef4444', borderRadius: 6 },
+              { label: 'Collected', data: mPaid, backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Expenses', data: mExp, backgroundColor: '#52525b', borderRadius: 6 }
             ]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#e5e7eb' } } } }
         });
       }
     }
 
-    // ORDERS & INVOICES
     function renderOrders() {
       const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const st = document.getElementById('logbook-status-filter')?.value || 'ALL';
@@ -1574,17 +1457,17 @@ function toggleMobileMoreMenu(force) {
           <div class="bmi-tab-enter bg-white border border-[#dcd5c7] rounded-2xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-extrabold text-[#14532d]">${escapeHtml(o.invoiceNo)}</span>
+                <span class="text-xs font-extrabold text-emerald-400">${escapeHtml(o.invoiceNo)}</span>
                 <span class="text-sm font-bold text-slate-900">${escapeHtml(o.client)}</span>
-                ${o.team ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(o.team)}</span>` : ''}
-                <button type="button" data-action="cycle-stage" data-id="${escapeHtml(o.id)}" class="bmi-pressable text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-800 border border-red-200 hover:bg-red-100">${escapeHtml(o.status)}</button>
+                ${o.team ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${escapeHtml(o.team)}</span>` : ''}
+                <button type="button" data-action="cycle-stage" data-id="${escapeHtml(o.id)}" class="bmi-pressable text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-600/20 text-red-300 border border-red-500/40 hover:bg-red-600/30">${escapeHtml(o.status)}</button>
               </div>
               <p class="text-xs text-slate-500">${escapeHtml(o.invoiceDate)} • Staff: <strong>${escapeHtml(o.staff || '—')}</strong> • ${itemsTxt || 'No items'}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               ${owner ? `<span class="text-sm font-extrabold text-slate-900 mr-2">${peso(t.total)}</span>` : ''}
-              <button type="button" data-action="view-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-slate-50">View</button>
-              ${owner ? `<button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">Edit</button>` : ''}
+              <button type="button" data-action="view-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-white/5">View</button>
+              ${owner ? `<button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Edit</button>` : ''}
             </div>
           </div>`;
       }).join('') || '<div class="bg-white border rounded-2xl p-6 text-center text-xs text-slate-400">No matching orders.</div>';
@@ -1603,8 +1486,8 @@ function toggleMobileMoreMenu(force) {
 
     function setInvoiceArchiveMode(archived) {
       showArchivedInvoices = archived;
-      document.getElementById('inv-subtab-active').className = !archived ? 'pb-2 border-b-2 border-red-700 text-slate-900' : 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700';
-      document.getElementById('inv-subtab-archive').className = archived ? 'pb-2 border-b-2 border-red-700 text-slate-900' : 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-700';
+      document.getElementById('inv-subtab-active').className = !archived ? 'pb-2 border-b-2 border-red-500 text-white' : 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-white';
+      document.getElementById('inv-subtab-archive').className = archived ? 'pb-2 border-b-2 border-red-500 text-white' : 'pb-2 border-b-2 border-transparent text-slate-400 hover:text-white';
       renderInvoiceTracker();
     }
 
@@ -1649,22 +1532,22 @@ function toggleMobileMoreMenu(force) {
       document.getElementById('invoice-tracker-tbody').innerHTML = rows.map(o => {
         const t = calcOrderTotals(o);
         sumTotal += t.total; sumPaid += t.paid; sumBal += t.balance;
-        const badge = t.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : t.status === 'Partial' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+        const badge = t.status === 'Paid' ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/50' : t.status === 'Partial' ? 'bg-amber-950 text-amber-300 border border-amber-700/50' : 'bg-rose-950 text-rose-300 border border-rose-700/50';
         return `
           <tr>
-            <td class="py-2.5 px-3 font-bold text-[#14532d]">${escapeHtml(o.invoiceNo)}</td>
+            <td class="py-2.5 px-3 font-bold text-emerald-400">${escapeHtml(o.invoiceNo)}</td>
             <td class="py-2.5 px-3">${escapeHtml(o.poNo || '—')}</td>
             <td class="py-2.5 px-3">${escapeHtml(o.invoiceDate)}</td>
             <td class="py-2.5 px-3 font-semibold">${escapeHtml(o.client)}</td>
             <td class="py-2.5 px-3">${escapeHtml(o.team || '—')}</td>
             <td class="py-2.5 px-3">${escapeHtml(o.platform || '—')}</td>
             <td class="py-2.5 px-3 font-bold">${peso(t.total)}</td>
-            <td class="py-2.5 px-3 text-emerald-700">${peso(t.paid)}</td>
-            <td class="py-2.5 px-3 text-rose-700">${peso(t.balance)}</td>
+            <td class="py-2.5 px-3 text-emerald-400">${peso(t.paid)}</td>
+            <td class="py-2.5 px-3 text-rose-400">${peso(t.balance)}</td>
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${t.status}</span></td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
               <button type="button" data-action="view-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">View</button>
-              <button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[11px]">Edit</button>
+              <button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px]">Edit</button>
               <button type="button" data-action="archive-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">${o.archived ? 'Restore' : 'Archive'}</button>
             </td>
           </tr>`;
@@ -1696,7 +1579,6 @@ function toggleMobileMoreMenu(force) {
       return `INV-${yr}-${String(maxSeq + 1).padStart(3, '0')}`;
     }
 
-    // INVOICE BUILDER MODAL
     function openAddModal() {
       if (!isOwnerSession()) return;
       document.getElementById('add-modal-title').textContent = 'New Sales Invoice';
@@ -1763,7 +1645,7 @@ function toggleMobileMoreMenu(force) {
         <td class="p-1.5"><input type="number" min="0" step="0.01" class="item-rate w-full border rounded-lg px-2 py-1.5" value="${item.rate}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="0.01" class="item-cost w-full border rounded-lg px-2 py-1.5" value="${item.cost}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">${peso((item.qty || 0) * (item.rate || 0))}</td>
-        <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
+        <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-400 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
     }
 
@@ -1848,7 +1730,7 @@ function toggleMobileMoreMenu(force) {
       const t = calcOrderTotals(ord);
       document.getElementById('printable-invoice-area').innerHTML = `
         <div class="flex justify-between border-b pb-3">
-          <div><p class="font-black italic text-lg text-zinc-900">BASTA MONG ISUOT</p><p class="text-slate-500">Binangonan, Rizal • Sportswear Apparel</p></div>
+          <div><p class="font-black italic text-lg text-white">BASTA MONG ISUOT</p><p class="text-slate-500">Binangonan, Rizal • Sportswear Apparel</p></div>
           <div class="text-right"><p class="font-bold text-base">${escapeHtml(ord.invoiceNo)}</p><p class="text-slate-500">${escapeHtml(ord.invoiceDate)}</p></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -1857,14 +1739,14 @@ function toggleMobileMoreMenu(force) {
           <div><strong>Stage:</strong> ${escapeHtml(ord.status)}</div>
           <div><strong>MOP:</strong> ${escapeHtml(ord.mop || '—')}</div>
         </div>
-        <table class="w-full border border-slate-200 text-left">
-          <thead><tr class="bg-slate-100"><th class="p-2">Item</th><th class="p-2">Qty</th><th class="p-2 text-right">Rate</th><th class="p-2 text-right">Total</th></tr></thead>
-          <tbody>${(ord.items || []).map(i => `<tr class="border-t"><td class="p-2">${escapeHtml(i.name)}</td><td class="p-2">${i.qty}</td><td class="p-2 text-right">${peso(i.rate)}</td><td class="p-2 text-right">${peso((i.qty || 0) * (i.rate || 0))}</td></tr>`).join('')}</tbody>
+        <table class="w-full border border-slate-700 text-left">
+          <thead><tr class="bg-zinc-900"><th class="p-2">Item</th><th class="p-2">Qty</th><th class="p-2 text-right">Rate</th><th class="p-2 text-right">Total</th></tr></thead>
+          <tbody>${(ord.items || []).map(i => `<tr class="border-t border-slate-700"><td class="p-2">${escapeHtml(i.name)}</td><td class="p-2">${i.qty}</td><td class="p-2 text-right">${peso(i.rate)}</td><td class="p-2 text-right">${peso((i.qty || 0) * (i.rate || 0))}</td></tr>`).join('')}</tbody>
         </table>
         <div class="text-right space-y-1 font-bold">
           <div>Total: ${peso(t.total)}</div>
-          <div class="text-emerald-700">Paid: ${peso(t.paid)}</div>
-          <div class="text-rose-700">Balance: ${peso(t.balance)}</div>
+          <div class="text-emerald-400">Paid: ${peso(t.paid)}</div>
+          <div class="text-rose-400">Balance: ${peso(t.balance)}</div>
         </div>`;
       document.getElementById('details-modal').classList.remove('hidden');
     }
@@ -1875,7 +1757,6 @@ function toggleMobileMoreMenu(force) {
       setTimeout(() => document.body.classList.remove('print-invoice'), 300);
     }
 
-    // EXPENSES
     function addExpenseEntry(e) {
       e.preventDefault();
       if (!isOwnerSession()) return;
@@ -1968,7 +1849,7 @@ function toggleMobileMoreMenu(force) {
           <td class="py-2 px-3">${escapeHtml(e.payee || '—')}</td>
           <td class="py-2 px-3">${escapeHtml(e.mop || '—')}</td>
           <td class="py-2 px-3">${escapeHtml(e.ref || '—')}</td>
-          <td class="py-2 px-3 font-bold text-rose-700">${peso(e.amount)}</td>
+          <td class="py-2 px-3 font-bold text-rose-400">${peso(e.amount)}</td>
           <td class="py-2 px-3 text-right space-x-1">
             <button type="button" data-action="edit-exp" data-id="${escapeHtml(e.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button>
             <button type="button" data-action="del-exp" data-id="${escapeHtml(e.id)}" class="bmi-pressable px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Del</button>
@@ -1976,7 +1857,6 @@ function toggleMobileMoreMenu(force) {
         </tr>`).join('') || '<tr><td colspan="8" class="py-6 text-center text-slate-400">No expenses.</td></tr>';
     }
 
-    // CLIENTS
     function refreshClientDatalist() {
       const dl = document.getElementById('client-datalist');
       if (!dl) return;
@@ -2043,39 +1923,51 @@ function toggleMobileMoreMenu(force) {
             <td class="py-2 px-3">${escapeHtml(c.tin || '—')}</td>
             <td class="py-2 px-3 text-center">${ords.length}</td>
             <td class="py-2 px-3 text-right font-bold">${peso(purchases)}</td>
-            <td class="py-2 px-3 text-right font-bold text-rose-700">${peso(balance)}</td>
+            <td class="py-2 px-3 text-right font-bold text-rose-400">${peso(balance)}</td>
             <td class="py-2 px-3 text-right"><button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button></td>
           </tr>`;
       }).join('') || '<tr><td colspan="10" class="py-6 text-center text-slate-400">No clients.</td></tr>';
     }
 
-    // ATTENDANCE & PAYROLL
-    function getAllStaffNames() {
+    function getAllStaffNames(includeAdmin = false) {
       const deleted = new Set((appState.deletedStaff || []).map(n => n.toLowerCase()));
       const names = new Set();
-      Object.keys(appState.staffRates || {}).forEach(n => { if (!deleted.has(n.toLowerCase())) names.add(n); });
-      (appState.attendance || []).forEach(a => { if (a.staff && !deleted.has(a.staff.toLowerCase())) names.add(a.staff); });
-      if (currentSession?.name && !isOwnerSession()) names.add(currentSession.name);
+      Object.keys(appState.staffRates || {}).forEach(n => {
+        if (!deleted.has(n.toLowerCase()) && (includeAdmin || !isAdminAccountName(n))) names.add(n);
+      });
+      (appState.attendance || []).forEach(a => {
+        if (a.staff && !deleted.has(a.staff.toLowerCase()) && (includeAdmin || !isAdminAccountName(a.staff))) names.add(a.staff);
+      });
+      (appState.users || []).forEach(u => {
+        if (u.name && u.role !== 'Owner • Admin' && !deleted.has(u.name.toLowerCase()) && (includeAdmin || !isAdminAccountName(u.name))) names.add(u.name);
+      });
+      if (currentSession?.name && !isOwnerSession()) return [currentSession.name];
       return [...names];
     }
 
     function renderStaffChipsAndDatalist() {
-      const names = getAllStaffNames();
+      const owner = isOwnerSession();
+      const names = getAllStaffNames(false);
       const dl = document.getElementById('staff-datalist');
       if (dl) dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
       const chips = document.getElementById('quick-staff-chips');
       if (chips) {
-        chips.innerHTML = names.map(n => `
-          <button type="button" data-action="select-staff" data-staff="${escapeHtml(n)}" class="bmi-pressable px-2.5 py-1 rounded-full border border-[#d8d1c5] bg-[#faf9f6] hover:bg-red-50 hover:border-red-200 text-xs font-semibold text-slate-700">${escapeHtml(n)}</button>
-        `).join('');
+        if (!owner && currentSession?.name) {
+          chips.innerHTML = `<span class="px-3 py-1 rounded-full border border-red-500/40 bg-red-600/15 text-xs font-bold text-red-300">${escapeHtml(currentSession.name)} (Auto-Locked)</span>`;
+        } else {
+          chips.innerHTML = names.map(n => `
+            <button type="button" data-action="select-staff" data-staff="${escapeHtml(n)}" class="bmi-pressable px-2.5 py-1 rounded-full border border-slate-700 bg-[#1c1d24] hover:bg-red-600/20 hover:border-red-500/50 text-xs font-semibold text-slate-200">${escapeHtml(n)}</button>
+          `).join('');
+        }
       }
       const inp = document.getElementById('att-staff-name');
-      if (inp && !inp.value.trim() && currentSession?.name && !isOwnerSession()) {
+      if (inp && !owner && currentSession?.name) {
         inp.value = currentSession.name;
       }
     }
 
     function selectStaffChip(name) {
+      if (!isOwnerSession()) return;
       document.getElementById('att-staff-name').value = name;
       syncTimeButtonsState();
     }
@@ -2085,6 +1977,7 @@ function toggleMobileMoreMenu(force) {
       const name = prompt('Enter staff name:');
       if (!name || !name.trim()) return;
       const clean = name.trim();
+      if (isAdminAccountName(clean)) return showToast('Admin accounts are excluded from payroll', true);
       appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== clean.toLowerCase());
       if (!appState.staffRates[clean]) {
         appState.staffRates[clean] = { role: 'Layout Artist', dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'STAFF' };
@@ -2096,8 +1989,31 @@ function toggleMobileMoreMenu(force) {
       showToast(`Saved ${clean}`);
     }
 
+    function deleteStaffFromPayroll(staff) {
+      if (!isOwnerSession() || !staff) return;
+      if (!confirm(`Remove "${staff}" from Weekly DTR & Payroll grid and delete their attendance logs?`)) return;
+      const low = staff.toLowerCase();
+      appState.deletedStaff = [...new Set([...(appState.deletedStaff || []), staff])];
+      Object.keys(appState.staffRates || {}).forEach(k => {
+        if (k.toLowerCase() === low) delete appState.staffRates[k];
+      });
+      Object.keys(appState.staffPayrollSheets || {}).forEach(k => {
+        if (k.toLowerCase().startsWith(`${low}__`)) delete appState.staffPayrollSheets[k];
+      });
+      appState.attendance = (appState.attendance || []).filter(a => a.staff.toLowerCase() !== low);
+      logActivity(`Removed ${staff} from payroll & DTR`, 'Payroll');
+      scheduleCloudSave();
+      renderStaffChipsAndDatalist();
+      renderWeeklyPayroll();
+      renderAttendance();
+      showToast(`Removed ${staff}`);
+    }
+
     function syncTimeButtonsState() {
-      const staff = (document.getElementById('att-staff-name')?.value || '').trim();
+      const owner = isOwnerSession();
+      const staff = (!owner && currentSession?.name)
+        ? currentSession.name
+        : (document.getElementById('att-staff-name')?.value || '').trim();
       const t = todayISO();
       const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === t);
       const btnIn = document.getElementById('btn-time-in');
@@ -2127,9 +2043,14 @@ function toggleMobileMoreMenu(force) {
     }
 
     function quickAttendanceAction(kind) {
+      const owner = isOwnerSession();
       const inp = document.getElementById('att-staff-name');
-      const staff = (inp?.value || currentSession?.name || '').trim();
+      const staff = (!owner && currentSession?.name)
+        ? currentSession.name
+        : (inp?.value || '').trim();
       if (!staff) return showToast('Enter staff name first', true);
+      if (!owner && inp) inp.value = staff;
+
       const role = document.getElementById('att-role').value;
       const status = document.getElementById('att-status').value;
       const note = document.getElementById('att-note').value.trim();
@@ -2218,7 +2139,6 @@ function toggleMobileMoreMenu(force) {
       return Math.round(((inM - cutM) / 60) * 100) / 100;
     }
 
-    // UNIFIED PAYROLL CALCULATOR (Table, Self Sheet, Sheet Modal, Payslip)
     function computeStaffWeekPayroll(staff, monday) {
       const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
       const rateInfo = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'STAFF' };
@@ -2290,14 +2210,14 @@ function toggleMobileMoreMenu(force) {
       const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       const rowsHtml = p.dayRows.map(r => `
         <tr>
-          <td class="p-1.5 border border-[#1e3a8a] text-left">${escapeHtml(r.ov.event || r.rec?.note || '—')}</td>
-          <td class="p-1.5 border border-[#1e3a8a] font-bold">${labels[r.idx]} <span class="text-[10px] text-slate-500">${r.iso.slice(5)}</span></td>
-          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.tIn) || '--:--'}</td>
-          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.tOut) || '--:--'}</td>
-          <td class="p-1.5 border border-[#1e3a8a] font-bold">${r.dailyHrs.toFixed(1)}</td>
-          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.otIn) || '--:--'}</td>
-          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.otOut) || '--:--'}</td>
-          <td class="p-1.5 border border-[#1e3a8a] font-bold text-amber-700">${r.otHrs.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-700 text-left">${escapeHtml(r.ov.event || r.rec?.note || '—')}</td>
+          <td class="p-1.5 border border-slate-700 font-bold">${labels[r.idx]} <span class="text-[10px] text-slate-400">${r.iso.slice(5)}</span></td>
+          <td class="p-1.5 border border-slate-700">${format12h(r.tIn) || '--:--'}</td>
+          <td class="p-1.5 border border-slate-700">${format12h(r.tOut) || '--:--'}</td>
+          <td class="p-1.5 border border-slate-700 font-bold">${r.dailyHrs.toFixed(1)}</td>
+          <td class="p-1.5 border border-slate-700">${format12h(r.otIn) || '--:--'}</td>
+          <td class="p-1.5 border border-slate-700">${format12h(r.otOut) || '--:--'}</td>
+          <td class="p-1.5 border border-slate-700 font-bold text-amber-400">${r.otHrs.toFixed(1)}</td>
         </tr>`).join('');
 
       card.classList.remove('hidden');
@@ -2305,31 +2225,31 @@ function toggleMobileMoreMenu(force) {
       rangeEl.textContent = `${escapeHtml(p.sheet.dept || p.rateInfo.dept || 'PRODUCTION')} • ${escapeHtml(p.sheet.position || p.rateInfo.position || 'STAFF')} • ${monday} — ${addDaysISO(monday, 5)}`;
 
       body.innerHTML = `
-        <div class="grid grid-cols-3 border border-[#1e3a8a] text-center bg-[#faf9f6]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">DAILY RATE</span><strong>${peso(p.dailyRate)}</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">HOUR RATE</span><strong>${peso(p.hourRate)}</strong></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-slate-500 block">TOTAL HRS</span><strong>${p.sumDaily.toFixed(1)}h / ${p.sumOt.toFixed(1)}h OT</strong></div>
+        <div class="grid grid-cols-3 border border-slate-700 text-center bg-[#1c1d24]">
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-slate-400 block">DAILY RATE</span><strong>${peso(p.dailyRate)}</strong></div>
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-slate-400 block">HOUR RATE</span><strong>${peso(p.hourRate)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-slate-400 block">TOTAL HRS</span><strong>${p.sumDaily.toFixed(1)}h / ${p.sumOt.toFixed(1)}h OT</strong></div>
         </div>
         <table class="w-full text-center border-collapse min-w-[760px]">
           <thead>
-            <tr class="bg-[#2c5aa0] text-white text-[10px] uppercase">
-              <th class="p-1.5 border border-[#1e3a8a]">Event / Project</th>
-              <th class="p-1.5 border border-[#1e3a8a]">Day</th>
-              <th class="p-1.5 border border-[#1e3a8a]">Time In</th>
-              <th class="p-1.5 border border-[#1e3a8a]">Time Out</th>
-              <th class="p-1.5 border border-[#1e3a8a]">Daily Hrs</th>
-              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT In</th>
-              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Out</th>
-              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Hrs</th>
+            <tr class="bg-zinc-900 text-white text-[10px] uppercase">
+              <th class="p-1.5 border border-slate-700">Event / Project</th>
+              <th class="p-1.5 border border-slate-700">Day</th>
+              <th class="p-1.5 border border-slate-700">Time In</th>
+              <th class="p-1.5 border border-slate-700">Time Out</th>
+              <th class="p-1.5 border border-slate-700">Daily Hrs</th>
+              <th class="p-1.5 border border-slate-700 bg-amber-700">OT In</th>
+              <th class="p-1.5 border border-slate-700 bg-amber-700">OT Out</th>
+              <th class="p-1.5 border border-slate-700 bg-amber-700">OT Hrs</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
-        <div class="grid grid-cols-2 sm:grid-cols-4 border border-[#1e3a8a] text-center bg-[#eef2ff]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">DAYS OF DUTY</span><strong class="text-sm">${p.dutyDays} DAYS</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">OVERTIME AMT</span><strong class="text-sm text-[#1e3a8a]">${peso(p.otPay)}</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL EARN</span><strong class="text-sm text-emerald-700">${peso(p.totalEarn)}</strong></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL SALARY</span><strong class="text-sm text-[#1e3a8a]">${peso(p.netPay)}</strong></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 border border-slate-700 text-center bg-[#1c1d24]">
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400 block">DAYS OF DUTY</span><strong class="text-sm">${p.dutyDays} DAYS</strong></div>
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400 block">OVERTIME AMT</span><strong class="text-sm text-amber-400">${peso(p.otPay)}</strong></div>
+          <div class="p-2 border-r border-slate-700"><span class="text-[10px] font-bold text-red-400 block">TOTAL EARN</span><strong class="text-sm text-emerald-400">${peso(p.totalEarn)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-red-400 block">TOTAL SALARY</span><strong class="text-sm text-white">${peso(p.netPay)}</strong></div>
         </div>
       `;
     }
@@ -2339,26 +2259,27 @@ function toggleMobileMoreMenu(force) {
       if (!weekInput.value) weekInput.value = getMondayOfWeek(todayISO());
       const monday = getMondayOfWeek(weekInput.value);
       const owner = isOwnerSession();
-      const names = owner ? getAllStaffNames() : [currentSession?.name].filter(Boolean);
+      const names = owner ? getAllStaffNames(false) : [currentSession?.name].filter(Boolean);
 
       document.getElementById('weekly-payroll-tbody').innerHTML = names.map(staff => {
         const p = computeStaffWeekPayroll(staff, monday);
         const dayCells = p.dayRows.map(r => {
           const label = r.tIn ? `${format12h(r.tIn)}–${r.tOut ? format12h(r.tOut) : '?'}` : (r.dailyHrs > 0 ? `${r.dailyHrs}h` : '—');
-          return `<td class="py-2 px-1 text-center text-[11px]"><span class="px-1.5 py-0.5 rounded bg-slate-100">${escapeHtml(label)}</span></td>`;
+          return `<td class="py-2 px-1 text-center text-[11px]"><span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-200">${escapeHtml(label)}</span></td>`;
         }).join('');
 
         return `
           <tr>
             <td class="py-2 px-2.5 font-bold">${escapeHtml(staff)}</td>
             ${dayCells}
-            <td class="py-2 text-center text-rose-700 font-semibold">${p.sumLate.toFixed(1)}h</td>
-            <td class="py-2 text-center text-amber-700 font-semibold">${p.sumOt.toFixed(1)}h</td>
+            <td class="py-2 text-center text-rose-400 font-semibold">${p.sumLate.toFixed(1)}h</td>
+            <td class="py-2 text-center text-amber-400 font-semibold">${p.sumOt.toFixed(1)}h</td>
             <td class="py-2 px-1.5 text-right payroll-rate-col">${peso(p.hourRate)}/h</td>
-            <td class="py-2 px-2 text-right font-extrabold text-[#14532d] payroll-rate-col">${peso(p.netPay)}</td>
+            <td class="py-2 px-2 text-right font-extrabold text-emerald-400 payroll-rate-col">${peso(p.netPay)}</td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1 payroll-rate-col">
-              <button type="button" data-action="open-sheet" data-staff="${escapeHtml(staff)}" data-monday="${monday}" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[10px] font-bold">Sheet</button>
+              <button type="button" data-action="open-sheet" data-staff="${escapeHtml(staff)}" data-monday="${monday}" class="bmi-pressable px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[10px] font-bold">Sheet</button>
               <button type="button" data-action="open-slip" data-staff="${escapeHtml(staff)}" data-monday="${monday}" class="bmi-pressable px-2 py-1 rounded border text-[10px] font-bold">Slip</button>
+              ${owner ? `<button type="button" data-action="delete-staff" data-staff="${escapeHtml(staff)}" class="bmi-pressable px-2 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-[10px] font-bold">Delete</button>` : ''}
             </td>
           </tr>`;
       }).join('') || '<tr><td colspan="12" class="py-5 text-center text-slate-400">No staff records.</td></tr>';
@@ -2385,12 +2306,12 @@ function toggleMobileMoreMenu(force) {
             <div>
               <span class="font-bold text-slate-900">${escapeHtml(a.staff)}</span>
               <span class="text-slate-500 ml-2">${escapeHtml(a.date)} • ${format12h(a.timeIn) || '—'} to ${format12h(a.timeOut) || 'Open'}</span>
-              ${a.otIn ? `<span class="ml-2 text-amber-700 font-semibold">OT ${format12h(a.otIn)}–${format12h(a.otOut) || '?'}</span>` : ''}
+              ${a.otIn ? `<span class="ml-2 text-amber-400 font-semibold">OT ${format12h(a.otIn)}–${format12h(a.otOut) || '?'}</span>` : ''}
             </div>
             <div class="flex items-center gap-2">
-              <span class="font-bold text-[#14532d]">${dailyHrs.toFixed(1)}h${otHrs > 0 ? ` + ${otHrs.toFixed(1)}h OT` : ''}</span>
+              <span class="font-bold text-emerald-400">${dailyHrs.toFixed(1)}h${otHrs > 0 ? ` + ${otHrs.toFixed(1)}h OT` : ''}</span>
               ${owner ? `
-                <button type="button" data-action="edit-att" data-id="${escapeHtml(a.id)}" class="bmi-pressable px-2.5 py-1 rounded border bg-white font-semibold">Edit</button>
+                <button type="button" data-action="edit-att" data-id="${escapeHtml(a.id)}" class="bmi-pressable px-2.5 py-1 rounded border bg-zinc-900 font-semibold">Edit</button>
                 <button type="button" data-action="del-att" data-id="${escapeHtml(a.id)}" class="bmi-pressable px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete</button>
               ` : ''}
             </div>
@@ -2482,7 +2403,6 @@ function toggleMobileMoreMenu(force) {
       showToast('Payroll rules updated');
     }
 
-    // PAYSLIP & BASTA MONG ISUOT SHEET
     function openPayslipModal(staff, monday) {
       const p = computeStaffWeekPayroll(staff, monday);
       const deductions = p.lateDeduction + p.caAmt;
@@ -2535,14 +2455,14 @@ function toggleMobileMoreMenu(force) {
           : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
         return `
           <tr class="sh-day-row" data-date="${iso}">
-            <td class="p-1 border border-[#1e3a8a]"><input class="sh-event w-full px-1.5 py-1 outline-none" value="${escapeHtml(ov.event || rec?.note || '')}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-[#1e3a8a] font-bold whitespace-nowrap">${lbl} <span class="text-[10px] text-slate-500">${iso.slice(5)}</span></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-time-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tIn}" onchange="onSheetTimeChange(this)" /></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-time-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tOut}" onchange="onSheetTimeChange(this)" /></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="number" step="0.5" class="sh-daily-hrs w-16 text-center border rounded px-1 py-0.5 font-bold" value="${calc.dailyHrs}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-ot-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otIn}" onchange="onSheetTimeChange(this)" /></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-ot-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otOut}" onchange="onSheetTimeChange(this)" /></td>
-            <td class="p-1 border border-[#1e3a8a]"><input type="number" step="0.5" class="sh-ot-hrs w-16 text-center border rounded px-1 py-0.5 font-bold text-amber-700" value="${calc.otHrs}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-slate-700"><input class="sh-event w-full px-1.5 py-1 outline-none" value="${escapeHtml(ov.event || rec?.note || '')}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-slate-700 font-bold whitespace-nowrap">${lbl} <span class="text-[10px] text-slate-400">${iso.slice(5)}</span></td>
+            <td class="p-1 border border-slate-700"><input type="time" class="sh-time-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tIn}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-slate-700"><input type="time" class="sh-time-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tOut}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-slate-700"><input type="number" step="0.5" class="sh-daily-hrs w-16 text-center border rounded px-1 py-0.5 font-bold" value="${calc.dailyHrs}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-slate-700"><input type="time" class="sh-ot-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otIn}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-slate-700"><input type="time" class="sh-ot-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otOut}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-slate-700"><input type="number" step="0.5" class="sh-ot-hrs w-16 text-center border rounded px-1 py-0.5 font-bold text-amber-400" value="${calc.otHrs}" oninput="recalcStaffSheet()" /></td>
           </tr>`;
       }).join('');
 
@@ -2668,15 +2588,15 @@ function toggleMobileMoreMenu(force) {
       const c = document.createElement('canvas');
       c.width = 900; c.height = 520;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, c.width, 96);
+      ctx.fillStyle = '#0b0b0e'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, c.width, 96);
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px sans-serif'; ctx.fillText('BASTA MONG ISUOT — PAYSLIP', 36, 58);
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(`Staff: ${p.staff}`, 36, 155);
+      ctx.fillStyle = '#f4f4f6'; ctx.font = 'bold 24px sans-serif'; ctx.fillText(`Staff: ${p.staff}`, 36, 155);
       ctx.font = '18px sans-serif'; ctx.fillText(`Week: ${p.monday} to ${addDaysISO(p.monday, 5)}`, 36, 192);
       ctx.fillText(`Basic Pay: ${peso(p.basic)}`, 36, 255);
       ctx.fillText(`Overtime: ${peso(p.ot)}`, 36, 295);
       ctx.fillText(`Deductions: ${peso(p.late)}`, 36, 335);
-      ctx.fillStyle = '#14532d'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`Net Pay: ${peso(p.net)}`, 36, 415);
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`Net Pay: ${peso(p.net)}`, 36, 415);
       triggerDownloadJPG(c, `Payslip_${p.staff}_${p.monday}.jpg`);
     }
 
@@ -2685,23 +2605,22 @@ function toggleMobileMoreMenu(force) {
       const c = document.createElement('canvas');
       c.width = 1280; c.height = 760;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, c.width, 92);
+      ctx.fillStyle = '#0b0b0e'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, c.width, 92);
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 28px sans-serif';
       ctx.fillText(`BMI PAYROLL SHEET — ${currentSheetStaff.toUpperCase()}`, 32, 56);
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 20px sans-serif';
+      ctx.fillStyle = '#f4f4f6'; ctx.font = 'bold 20px sans-serif';
       ctx.fillText(`Period: ${currentSheetWeekStart} to ${addDaysISO(currentSheetWeekStart, 5)}`, 32, 136);
       ctx.fillText(`Days of Duty: ${document.getElementById('sh-days-duty').textContent}`, 32, 185);
       ctx.fillText(`Total Daily Hrs: ${document.getElementById('sh-total-daily-hrs').textContent}`, 32, 225);
       ctx.fillText(`Total OT Hrs: ${document.getElementById('sh-total-ot-hrs').textContent}`, 32, 265);
       ctx.fillText(`OT Amount: ${document.getElementById('sh-ot-amt').textContent}`, 32, 305);
       ctx.fillText(`Total Earn: ${document.getElementById('sh-total-earn').textContent}`, 32, 345);
-      ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 32px sans-serif';
+      ctx.fillStyle = '#10b981'; ctx.font = 'bold 32px sans-serif';
       ctx.fillText(`TOTAL SALARY: ${document.getElementById('sh-total-salary').textContent}`, 32, 415);
       triggerDownloadJPG(c, `PayrollSheet_${currentSheetStaff}_${currentSheetWeekStart}.jpg`);
     }
 
-    // ACTIVITY
     function renderActivity() {
       if (!isOwnerSession()) return;
       const list = appState.activity || [];
@@ -2712,14 +2631,13 @@ function toggleMobileMoreMenu(force) {
       document.getElementById('act-kpi-today').textContent = list.filter(a => String(a.time || '').includes(todayStr)).length;
       document.getElementById('activity-tbody').innerHTML = list.slice(0, 80).map(a => `
         <tr>
-          <td class="py-2 px-3 text-slate-500">${escapeHtml(a.time)}</td>
+          <td class="py-2 px-3 text-slate-400">${escapeHtml(a.time)}</td>
           <td class="py-2 font-bold">${escapeHtml(a.user)}</td>
           <td class="py-2">${escapeHtml(a.text)}</td>
-          <td class="py-2 px-3 text-right"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(a.section)}</span></td>
+          <td class="py-2 px-3 text-right"><span class="px-2 py-0.5 rounded bg-zinc-800 text-[10px] font-bold">${escapeHtml(a.section)}</span></td>
         </tr>`).join('') || '<tr><td colspan="4" class="py-6 text-center text-slate-400">No activity.</td></tr>';
     }
 
-    // EVENT DELEGATION FOR SAFE DATA-* ACTIONS
     document.addEventListener('click', e => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
@@ -2734,11 +2652,11 @@ function toggleMobileMoreMenu(force) {
       else if (action === 'select-staff') selectStaffChip(staff);
       else if (action === 'open-sheet') openStaffSheetModal(staff, monday);
       else if (action === 'open-slip') openPayslipModal(staff, monday);
+      else if (action === 'delete-staff') deleteStaffFromPayroll(staff);
       else if (action === 'edit-att') openAttendanceEditModal(id);
       else if (action === 'del-att') deleteAttendanceLog(id);
     });
 
-    // 2-STAGE PRELOADER EXIT
     function dismissBmiPreloader() {
       const el = document.getElementById('bmi-preloader');
       if (!el || el.dataset.dismissed) return;
@@ -2763,7 +2681,6 @@ function toggleMobileMoreMenu(force) {
       }, 2550);
     }
 
-    // INIT
     async function initApp() {
       const now = new Date();
       const fmtDate = now.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -2816,6 +2733,7 @@ function toggleMobileMoreMenu(force) {
   </script>
 </body>
 </html>
+
 
 
     
