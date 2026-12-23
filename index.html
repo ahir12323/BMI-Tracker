@@ -77,6 +77,10 @@
     body.admin-full-mode .staff-money-hide,
     body.admin-full-mode .payroll-rate-col { display: revert !important; }
 
+    /* Single-active-tab lock para hindi magkakasama kapag scroll */
+    main > section[id^="tab-"].hidden { display: none !important; }
+    main > section[id^="tab-"]:not(.hidden) { display: block !important; }
+
     /* Preloader — hindi haharang kapag dismissed */
     #bmi-preloader {
       position: fixed; inset: 0; z-index: 9999;
@@ -1251,15 +1255,6 @@
       switchTab(nextTab, true);
     }
 
-
-    
-
-
-
-
-
-
-
     function toggleMobileMoreMenu(force) {
       const menu = document.getElementById('mob-more-menu');
       if (!menu) return;
@@ -1268,16 +1263,21 @@
     }
 
     function switchTab(tab, skipUiSync = false) {
-      if (!isOwnerSession() && tab !== 'attendance' && tab !== 'orders') tab = 'attendance';
+      const allowedOwner = ['dashboard', 'orders', 'invoices', 'expenses', 'clients', 'attendance', 'activity'];
+      const allowedStaff = ['attendance', 'orders'];
+      const pool = isOwnerSession() ? allowedOwner : allowedStaff;
+      if (!pool.includes(tab)) tab = isOwnerSession() ? 'dashboard' : 'attendance';
+
       currentTab = tab;
       toggleMobileMoreMenu(false);
 
-      ['dashboard', 'orders', 'invoices', 'expenses', 'clients', 'attendance', 'activity'].forEach(t => {
+      allowedOwner.forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
         if (sec) {
           const isTarget = t === tab;
           const wasHidden = sec.classList.contains('hidden');
           sec.classList.toggle('hidden', !isTarget);
+          sec.style.display = isTarget ? 'block' : 'none';
           if (isTarget && wasHidden) {
             sec.classList.remove('bmi-tab-enter');
             void sec.offsetWidth;
@@ -2750,6 +2750,7 @@
       const initialTab = isOwnerSession() ? 'dashboard' : 'attendance';
       applySessionUI(initialTab);
       applyFiltersAndRender();
+      switchTab(initialTab, true);
       if (window.lucide) lucide.createIcons();
 
       setInterval(() => {
