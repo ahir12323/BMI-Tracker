@@ -16,6 +16,79 @@
     body.admin-full-mode #simple-mode-btn,
     body.admin-full-mode .simple-mode-toggle { display: none !important; }
 
+    /* BMI Logo Preloader + Diagonal Wipe Transition */
+    .bmi-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: grid;
+      place-items: center;
+      background: #09090b;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+      transition: clip-path 0.65s cubic-bezier(0.77, 0, 0.175, 1), opacity 0.35s ease 0.35s;
+    }
+    .bmi-preloader::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(115deg, transparent 35%, rgba(220, 38, 38, 0.24) 50%, transparent 65%);
+      transform: translateX(-120%);
+      animation: bmiSweep 1.15s ease-in-out forwards;
+      pointer-events: none;
+    }
+    .bmi-preloader-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 24px;
+      animation: bmiLogoSlam 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .bmi-preloader-logo {
+      width: min(380px, 82vw);
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.14));
+    }
+    .bmi-preloader-bar {
+      width: min(240px, 60vw);
+      height: 3px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      border-radius: 999px;
+    }
+    .bmi-preloader-bar > span {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: #dc2626;
+      transform-origin: left;
+      animation: bmiBar 1s ease-out forwards;
+    }
+    .bmi-preloader.is-done {
+      clip-path: polygon(100% 0, 100% 0, 65% 100%, 0 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @keyframes bmiLogoSlam {
+      0% { opacity: 0; transform: scale(1.22) translateY(10px); filter: blur(4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+    }
+    @keyframes bmiSweep {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(120%); }
+    }
+    @keyframes bmiBar {
+      0% { transform: scaleX(0); }
+      100% { transform: scaleX(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .bmi-preloader, .bmi-preloader::after, .bmi-preloader-inner, .bmi-preloader-bar > span {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
     /* Mobile-friendly Payroll Sheet */
     @media (max-width: 767px) {
       #printable-staff-sheet-area .sheet-top-grid,
@@ -51,6 +124,14 @@
   </style>
 </head>
 <body class="bg-[#f5f2eb] text-slate-800 antialiased pb-20 md:pb-8">
+  <!-- BMI LOGO PRELOADER -->
+  <div id="bmi-preloader" class="bmi-preloader" aria-hidden="true">
+    <div class="bmi-preloader-inner">
+      <img src="BMI Sportswear Logo.jpg" alt="BMI Sportswear Apparel" class="bmi-preloader-logo" />
+      <div class="bmi-preloader-bar"><span></span></div>
+    </div>
+  </div>
+
   <div id="toast" class="hidden fixed top-4 right-4 z-[70] bg-[#1f5c52] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg">
     <span id="toast-msg"></span>
   </div>
@@ -285,7 +366,7 @@
 
 
 
-<!-- EXPENSES TAB -->
+      <!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Expenses</p><p id="exp-kpi-total" class="text-lg font-bold text-rose-700 mt-1">₱0.00</p></div>
@@ -424,7 +505,6 @@
     <button type="button" id="mob-nav-orders" onclick="switchTab('orders')" class="flex flex-col items-center py-1 text-slate-500"><i data-lucide="clipboard-list" class="w-4 h-4"></i>Logbook</button>
     <button type="button" id="mob-nav-attendance" onclick="switchTab('attendance')" class="flex flex-col items-center py-1 text-[#1f5c52] font-semibold"><i data-lucide="clock" class="w-4 h-4"></i>Time Clock</button>
   </nav>
-
 
 
 
@@ -717,7 +797,6 @@
   </div>
 
 
-
   <script>
     const SUPABASE_URL = 'https://ivyguaakuzvbgwfulfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_beEOHsSBsJePUrn-nBHgrA_nDLKmkmk';
@@ -817,8 +896,19 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
     function parseHMToMinutes(hm) {
-      if (!hm || !hm.includes(':')) return null;
-      const [h, m] = hm.split(':').map(Number);
+      if (!hm) return null;
+      const str = String(hm).trim();
+      const m12 = str.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (m12) {
+        let h = parseInt(m12[1], 10);
+        const min = parseInt(m12[2], 10);
+        const ap = m12[3].toUpperCase();
+        if (ap === 'PM' && h !== 12) h += 12;
+        if (ap === 'AM' && h === 12) h = 0;
+        return h * 60 + min;
+      }
+      if (!str.includes(':')) return null;
+      const [h, m] = str.split(':').map(Number);
       if (Number.isNaN(h) || Number.isNaN(m)) return null;
       return h * 60 + m;
     }
@@ -2311,7 +2401,7 @@
       document.body.classList.remove('print-staff-sheet');
     }
 
-    // FULL-SHEET CANVAS JPG EXPORT (MATCHES THE SHEET BEHIND THE MODAL)
+    // FULL-SHEET CANVAS JPG EXPORT
     function downloadStaffSheetJPG() {
       if (!currentSheetStaff || !currentSheetWeekStart) return;
       const dept = document.getElementById('sh-dept').value || 'PRODUCTION';
@@ -2400,7 +2490,6 @@
         ry += 42;
       });
 
-      // Totals row
       const leftSpan = widths[0] + widths[1] + widths[2] + widths[3];
       const otSpan = widths[5] + widths[6];
       drawCell(24, ry, leftSpan, 36, '#eef2ff', 'TOTALS', '#1e3a8a', 'bold 14px Arial', 'right');
@@ -2409,7 +2498,6 @@
       drawCell(24 + leftSpan + widths[4] + otSpan, ry, widths[7], 36, '#eef2ff', totalOtHrs, '#d97706', 'bold 16px Arial');
       ry += 36;
 
-      // Deductions & Reimbursements
       const halfW = innerW / 2;
       drawCell(24, ry, halfW, 30, '#2563eb', 'CASH ADVANCE & DETAILS', '#ffffff', 'bold 13px Arial', 'left');
       drawCell(24 + halfW, ry, halfW, 30, '#2563eb', 'REIMBURSEMENT & DETAILS', '#ffffff', 'bold 13px Arial', 'left');
@@ -2417,7 +2505,6 @@
       drawCell(24 + halfW, ry + 30, halfW, 95, '#ffffff', `${peso(reimbAmt)}  —  ${reimbNote}`, '#111827', '15px Arial', 'left');
       ry += 125;
 
-      // 4 Totals Boxes
       const qW = innerW / 4;
       const boxes = [
         ['DAYS OF DUTY', daysDuty, '#111827'],
@@ -2431,7 +2518,6 @@
       });
       ry += 86;
 
-      // Signatures
       ['EMPLOYEE NAME & SIGNATURE', 'SUPERVISOR PRINT NAME & SIGNATURE', 'ACCOUNTANT NAME & SIGNATURE'].forEach((lbl, i) => {
         drawCell(24 + colW * i, ry, colW, 74, '#ffffff', lbl, '#64748b', '12px Arial');
       });
@@ -2459,6 +2545,16 @@
         <td class="py-2">${escapeHtml(x.text)}</td>
         <td class="py-2 px-3 text-right text-slate-500">${escapeHtml(x.section)}</td>
       </tr>`).join('');
+    }
+
+    function dismissBmiPreloader() {
+      const el = document.getElementById('bmi-preloader');
+      if (!el || el.dataset.dismissed) return;
+      el.dataset.dismissed = '1';
+      setTimeout(() => {
+        el.classList.add('is-done');
+        setTimeout(() => el.remove(), 750);
+      }, 650);
     }
 
     // BOOT
@@ -2504,12 +2600,13 @@
       applySessionUI();
       applyFiltersAndRender();
       if (window.lucide) lucide.createIcons();
+      dismissBmiPreloader();
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('load', dismissBmiPreloader);
+    setTimeout(dismissBmiPreloader, 1800);
   </script>
 </body>
 </html>
-
-
       
