@@ -127,7 +127,16 @@
   <!-- BMI LOGO PRELOADER -->
   <div id="bmi-preloader" class="bmi-preloader" aria-hidden="true">
     <div class="bmi-preloader-inner">
-      <img src="BMI Sportswear Logo.jpg" alt="BMI Sportswear Apparel" class="bmi-preloader-logo" />
+      <img
+  src="./BMI%20Sportswear%20Logo%20%281%29.png"
+  alt="BMI Sportswear Apparel"
+  class="bmi-preloader-logo"
+  onerror="this.style.display='none'; document.getElementById('bmi-logo-fallback').classList.remove('hidden');"
+/>
+      <div id="bmi-logo-fallback" class="hidden text-center select-none">
+  <div class="text-6xl font-black italic tracking-tight text-white leading-none">BMI</div>
+  <div class="text-xs font-bold tracking-[0.35em] text-zinc-300 mt-2 uppercase">Sportswear Apparel</div>
+</div>
       <div class="bmi-preloader-bar"><span></span></div>
     </div>
   </div>
