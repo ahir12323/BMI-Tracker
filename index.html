@@ -511,8 +511,6 @@
         </div>
       </section>
 
-
-
 <!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div><h1 class="text-2xl font-bold text-slate-900">Expenses</h1><p class="text-xs text-slate-500">Shop &amp; production costs</p></div>
@@ -766,7 +764,7 @@
     </div>
   </div>
 
-  <!-- ATTENDANCE EDIT MODAL -->
+  <!-- ATTENDANCE EDIT MODAL (WITH DELETE BUTTON) -->
   <div id="att-edit-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
     <div class="max-w-md mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-3.5 bg-[#f6f4ef] border-b flex items-center justify-between">
@@ -785,9 +783,12 @@
         </div>
         <div><label class="font-bold">Status</label><select id="att-edit-status" class="mt-1 w-full border rounded-xl px-3 py-2"><option>On Time</option><option>Late</option><option>Half Day</option></select></div>
         <div><label class="font-bold">Note</label><input id="att-edit-note" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeAttendanceEditModal()" class="bmi-pressable px-4 py-2 rounded-xl border">Cancel</button>
-          <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Changes</button>
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="deleteAttendanceFromModal()" class="bmi-pressable px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete Log</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeAttendanceEditModal()" class="bmi-pressable px-4 py-2 rounded-xl border">Cancel</button>
+            <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Changes</button>
+          </div>
         </div>
       </form>
     </div>
@@ -844,9 +845,9 @@
     </div>
   </div>
 
-  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL -->
+  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL (EDITABLE TIME IN/OUT & OT IN/OUT) -->
   <div id="staff-sheet-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 p-2 md:p-5 overflow-y-auto">
-    <div class="max-w-5xl mx-auto bg-white border-2 border-[#1e3a8a] rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
+    <div class="max-w-6xl mx-auto bg-white border-2 border-[#1e3a8a] rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="no-print px-4 py-3 bg-[#1e3a8a] text-white flex flex-wrap items-center justify-between gap-2">
         <h3 id="sheet-modal-title" class="font-bold text-sm">Staff Payroll Sheet</h3>
         <div class="flex flex-wrap gap-2 text-xs">
@@ -868,7 +869,7 @@
           <div class="p-2"><span class="text-[10px] font-bold text-[#2c5aa0]">HOUR RATE (₱)</span><input id="sh-hour-rate" type="number" step="0.01" class="w-full font-bold outline-none" oninput="recalcStaffSheet()" /></div>
         </div>
         <div class="overflow-x-auto border border-[#1e3a8a]">
-          <table class="w-full text-center border-collapse min-w-[760px]">
+          <table class="w-full text-center border-collapse min-w-[920px]">
             <thead>
               <tr class="bg-[#2c5aa0] text-white text-[10px] uppercase">
                 <th class="p-1.5 border border-[#1e3a8a]">Event / Project</th>
@@ -927,18 +928,16 @@
     const SUPABASE_ROW_ID = 'bmi-main-state';
     const STORAGE_KEY = 'bmi_tracker_state_v1';
     const SESSION_KEY = 'bmi_tracker_session_v1';
-    const DEFAULT_OWNER_PIN = '1234';
+    const OWNER_PIN_KEY = 'bmi_owner_pin_v1';
     const ORDER_STAGES = ['Pending', 'For Sizing', 'Layout', 'Ready to Print', 'Printing', 'Completed'];
-
     const DEFAULT_PAYROLL_RULES = {
       regularHours: 8,
-      otMultiplier: 1.0,
-      enforceLateCutoff: true,
+      otMultiplier: 1,
       lateCutoff: '08:15',
-      latePenaltyPerHour: 60,
-      autoBreak9h: true,
-      autoBreak10h: true,
-      ownerPin: DEFAULT_OWNER_PIN
+      latePenaltyPerHour: 0,
+      enforceLateCutoff: false,
+      autoBreak9h: false,
+      autoBreak10h: false
     };
 
     let supabaseClient = null;
@@ -947,140 +946,135 @@
     let currentTab = 'dashboard';
     let showArchivedInvoices = false;
     let currentDetailOrderId = null;
+    let currentPayslipPayload = null;
     let currentSheetStaff = null;
     let currentSheetWeekStart = null;
-    let currentPayslipPayload = null;
     let monthlyChartInstance = null;
     let cloudSaveTimer = null;
 
-    function uid(prefix = 'id') {
-      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-    }
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-    function peso(n) {
-      return '₱' + (Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function todayISO() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
+    function uid(prefix = 'id') { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
+    function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    function peso(n) { return '₱' + (Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function addDaysISO(iso, days) {
-      const d = new Date(`${iso}T00:00:00`);
-      d.setDate(d.getDate() + days);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const [y, m, d] = String(iso || todayISO()).split('-').map(Number);
+      const dt = new Date(y || 2026, (m || 1) - 1, (d || 1) + Number(days || 0));
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
     function getMondayOfWeek(iso) {
-      const d = new Date(`${iso}T00:00:00`);
-      const day = d.getDay();
+      const [y, m, d] = String(iso || todayISO()).split('-').map(Number);
+      const dt = new Date(y || 2026, (m || 1) - 1, d || 1);
+      const day = dt.getDay();
       const diff = day === 0 ? -6 : 1 - day;
-      d.setDate(d.getDate() + diff);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      dt.setDate(dt.getDate() + diff);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     }
-    function nowTimeHM() {
-      const d = new Date();
-      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    }
-
-    // Strict 24h / 12h parser so AM/PM mismatches don't cause 13h artifacts
+    function nowTimeHM() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
     function parseHMToMinutes(hm) {
       if (!hm) return null;
-      const raw = String(hm).trim();
-      const ampmMatch = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-      if (ampmMatch) {
-        let h = Number(ampmMatch[1]);
-        const m = Number(ampmMatch[2]);
-        const period = ampmMatch[3].toUpperCase();
-        if (h < 1 || h > 12 || m < 0 || m > 59) return null;
-        if (period === 'AM') h = h === 12 ? 0 : h;
-        if (period === 'PM') h = h === 12 ? 12 : h + 12;
-        return h * 60 + m;
-      }
-      const parts = raw.split(':');
-      if (parts.length < 2) return null;
-      const h = Number(parts[0]), m = Number(parts[1]);
-      if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
-      return h * 60 + m;
+      const s = String(hm).trim();
+      const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+      if (m24) return Number(m24[1]) * 60 + Number(m24[2]);
+      const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+      if (!m12) return null;
+      let h = Number(m12[1]) % 12;
+      if (m12[3].toUpperCase() === 'PM') h += 12;
+      return h * 60 + Number(m12[2]);
     }
-
+    function minutesToHM(mins) {
+      if (mins === null || mins === undefined || Number.isNaN(Number(mins))) return '';
+      const clamped = ((Math.round(Number(mins)) % 1440) + 1440) % 1440;
+      return `${String(Math.floor(clamped / 60)).padStart(2, '0')}:${String(clamped % 60).padStart(2, '0')}`;
+    }
     function format12h(hm) {
       const mins = parseHMToMinutes(hm);
       if (mins === null) return '';
       const h24 = Math.floor(mins / 60);
       const m = mins % 60;
-      const period = h24 >= 12 ? 'PM' : 'AM';
+      const ap = h24 >= 12 ? 'PM' : 'AM';
       const h12 = h24 % 12 || 12;
-      return `${h12}:${String(m).padStart(2, '0')} ${period}`;
+      return `${h12}:${String(m).padStart(2, '0')} ${ap}`;
     }
-
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
       const txt = document.getElementById('toast-msg');
       if (!el || !txt) return;
       txt.textContent = msg;
-      el.className = `no-print fixed top-4 right-4 z-[70] text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg ${isError ? 'bg-rose-600' : 'bg-[#14532d]'}`;
+      el.className = `no-print fixed top-4 right-4 z-[70] ${isError ? 'bg-rose-700' : 'bg-[#14532d]'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg`;
       el.classList.remove('hidden');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
+    function getOwnerPin() {
+      try { return localStorage.getItem(OWNER_PIN_KEY) || '1234'; } catch (_) { return '1234'; }
+    }
+    function setOwnerPin(pin) {
+      const clean = String(pin || '').trim();
+      if (!clean) return;
+      try { localStorage.setItem(OWNER_PIN_KEY, clean); } catch (_) {}
+      if (appState) {
+        appState.ownerPin = clean;
+        scheduleCloudSave();
+      }
+    }
+
     function createSeedState() {
       return {
         updatedAt: new Date().toISOString(),
-        simplePayrollMode: false,
-        payrollRules: { ...DEFAULT_PAYROLL_RULES },
-        staffRates: {
-          EJ: { role: 'Layout Artist', dailyRate: 600, hourRate: 75, dept: 'DESIGN', position: 'JERSEY LAYOUT' },
-          Dave: { role: 'Sublimation / Press', dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS AND CUT' }
-        },
-        staffPayrollSheets: {},
-        deletedStaff: [],
-        accounts: [
-          { name: 'admin', password: DEFAULT_OWNER_PIN, role: 'Owner • Admin', station: 'Admin' },
-          { name: 'EJ', password: DEFAULT_OWNER_PIN, role: 'Staff • Time Clock', station: 'Layout Artist' },
-          { name: 'Dave', password: DEFAULT_OWNER_PIN, role: 'Staff • Time Clock', station: 'Sublimation / Press' }
+        ownerPin: '1234',
+        users: [
+          { name: 'admin', pass: '1234', role: 'Owner • Admin', station: 'Admin' },
+          { name: 'EJ', pass: '1234', role: 'Staff • Time Clock', station: 'Layout Artist' },
+          { name: 'Dave', pass: '1234', role: 'Staff • Time Clock', station: 'Sublimation / Press' }
+        ],
+        orders: [
+          { id: 'ord_1', invoiceNo: 'INV-2026-001', poNo: '', invoiceDate: '2026-12-18', dueDate: '2026-12-25', platform: 'Facebook', client: 'San Isidro 8 Team', team: 'San Isidro', contact: '0917-000-0001', staff: 'EJ', status: 'Layout', notes: 'Full sublimated jerseys', items: [{ name: 'Sublimated Jersey Set', qty: 12, rate: 550, cost: 260 }], discount: 0, shipping: 0, paid: 3500, mop: 'GCash', archived: false },
+          { id: 'ord_2', invoiceNo: 'INV-2026-002', poNo: '', invoiceDate: '2026-12-20', dueDate: '2026-12-27', platform: 'Walk-in', client: 'TEAM EJ POGI', team: 'EJ Pogi', contact: '', staff: 'Dave', status: 'Pending', notes: '', items: [{ name: 'Drifit Jersey', qty: 1, rate: 550, cost: 250 }], discount: 0, shipping: 0, paid: 0, mop: 'Cash', archived: false }
+        ],
+        expenses: [
+          { id: 'exp_1', date: '2026-12-15', category: 'Ink & Paper', desc: 'Sublimation ink refill set', payee: 'Epson Depot', mop: 'GCash', amount: 1850, ref: 'OR-8821' }
         ],
         clients: [
           { id: 'cli_1', code: 'CLI-001', name: 'San Isidro 8 Team', contactPerson: 'Kapitan', phone: '0917-000-0001', address: 'Binangonan, Rizal', email: '', tin: '' }
         ],
-        orders: [
-          {
-            id: 'ord_1', invoiceNo: 'INV-2026-001', poNo: 'PO-101', invoiceDate: todayISO(), dueDate: addDaysISO(todayISO(), 7),
-            client: 'San Isidro 8 Team', team: 'San Isidro', contact: '0917-000-0001', platform: 'Walk-in', staff: 'EJ',
-            status: 'Layout', notes: 'Full sublimated jersey set', items: [{ name: 'Sublimated Jersey Set', qty: 12, rate: 550, cost: 260 }],
-            discount: 0, shipping: 0, paid: 3500, mop: 'GCash', archived: false, createdAt: new Date().toISOString()
-          }
-        ],
-        expenses: [
-          { id: 'exp_1', date: todayISO(), category: 'Ink & Paper', desc: 'Sublimation ink refill set', payee: 'Epson Partner', mop: 'GCash', amount: 1850, ref: 'OR-881' }
-        ],
         attendance: [
           { id: 'att_1', staff: 'EJ', role: 'Layout Artist', date: todayISO(), timeIn: '08:00', timeOut: '17:00', otIn: '', otOut: '', status: 'On Time', note: 'Roster sizing' }
         ],
-        activity: [
-          { id: 'act_1', time: new Date().toLocaleString('en-PH'), user: 'admin', text: 'Initialized BMI tracker workspace', section: 'System' }
-        ]
+        staffRates: {
+          EJ: { role: 'Layout Artist', dailyRate: 600, hourRate: 75, dept: 'DESIGN', position: 'JERSEY LAYOUT' },
+          Dave: { role: 'Sublimation / Press', dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS OPERATOR' },
+          admin: { role: 'Admin', dailyRate: 550, hourRate: 68.75, dept: 'ADMIN', position: 'OWNER' }
+        },
+        staffPayrollSheets: {},
+        deletedStaff: [],
+        payrollRules: { ...DEFAULT_PAYROLL_RULES },
+        simplePayrollMode: false,
+        activity: []
       };
     }
 
     function normalizeState(raw) {
       const seed = createSeedState();
       const s = raw && typeof raw === 'object' ? raw : {};
-      return {
-        updatedAt: s.updatedAt || new Date().toISOString(),
-        simplePayrollMode: Boolean(s.simplePayrollMode),
-        payrollRules: { ...DEFAULT_PAYROLL_RULES, ...(s.payrollRules || {}) },
-        staffRates: { ...seed.staffRates, ...(s.staffRates || {}) },
-        staffPayrollSheets: s.staffPayrollSheets && typeof s.staffPayrollSheets === 'object' ? s.staffPayrollSheets : {},
-        deletedStaff: Array.isArray(s.deletedStaff) ? s.deletedStaff : [],
-        accounts: Array.isArray(s.accounts) && s.accounts.length ? s.accounts : seed.accounts,
-        clients: Array.isArray(s.clients) ? s.clients : seed.clients,
+      const normalized = {
+        ...seed,
+        ...s,
+        users: Array.isArray(s.users) && s.users.length ? s.users : seed.users,
         orders: Array.isArray(s.orders) ? s.orders : seed.orders,
         expenses: Array.isArray(s.expenses) ? s.expenses : seed.expenses,
+        clients: Array.isArray(s.clients) ? s.clients : seed.clients,
         attendance: Array.isArray(s.attendance) ? s.attendance : seed.attendance,
-        activity: Array.isArray(s.activity) ? s.activity : seed.activity
+        staffRates: s.staffRates && typeof s.staffRates === 'object' ? s.staffRates : seed.staffRates,
+        staffPayrollSheets: s.staffPayrollSheets && typeof s.staffPayrollSheets === 'object' ? s.staffPayrollSheets : {},
+        deletedStaff: Array.isArray(s.deletedStaff) ? s.deletedStaff : [],
+        payrollRules: { ...DEFAULT_PAYROLL_RULES, ...(s.payrollRules || {}) },
+        activity: Array.isArray(s.activity) ? s.activity : []
       };
+      if (normalized.ownerPin) {
+        try { localStorage.setItem(OWNER_PIN_KEY, String(normalized.ownerPin)); } catch (_) {}
+      }
+      return normalized;
     }
 
     function saveLocalState() {
@@ -1088,73 +1082,74 @@
     }
 
     function initSupabase() {
-  try {
-    const urlOk = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test((SUPABASE_URL || '').trim());
-    const key = (SUPABASE_ANON_KEY || '').trim();
-    const keyOk = key.length > 20 && !key.endsWith('.placeholder');
-    if (window.supabase && urlOk && keyOk) {
-      supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), key);
-    } else {
-      supabaseClient = null;
-      console.warn('[BMI Supabase] Invalid URL or ANON key format.');
-    }
-  } catch (err) {
-    supabaseClient = null;
-    console.error('[BMI Supabase init error]', err);
-  }
-}
-
-async function loadCloudState() {
-  if (!supabaseClient) return null;
-  try {
-    const { data, error } = await supabaseClient
-      .from(SUPABASE_TABLE)
-      .select('payload, updated_at')
-      .eq('id', SUPABASE_ROW_ID)
-      .maybeSingle();
-
-    if (error) {
-      console.error('[BMI Supabase load error]', error.message, error);
-      const st = document.getElementById('conn-status');
-      if (st) st.textContent = `Cloud Error: ${error.code || 'RLS'}`;
-      return null;
-    }
-    if (!data?.payload) {
-      console.warn('[BMI Supabase] Connected, pero walang row para sa id:', SUPABASE_ROW_ID);
-      return null;
-    }
-    const normalized = normalizeState(data.payload);
-    if (data.updated_at) normalized.updatedAt = data.updated_at;
-    return normalized;
-  } catch (err) {
-    console.error('[BMI Supabase load exception]', err);
-    return null;
-  }
-}
-
-function scheduleCloudSave() {
-  appState.updatedAt = new Date().toISOString();
-  saveLocalState();
-  clearTimeout(cloudSaveTimer);
-  cloudSaveTimer = setTimeout(async () => {
-    if (!supabaseClient) return;
-    try {
-      const { error } = await supabaseClient
-        .from(SUPABASE_TABLE)
-        .upsert({ id: SUPABASE_ROW_ID, payload: appState, updated_at: appState.updatedAt });
-
-      const st = document.getElementById('conn-status');
-      if (error) {
-        console.error('[BMI Supabase save error]', error.message, error);
-        if (st) st.textContent = `Sync Blocked (${error.code || 'RLS'})`;
-      } else if (st) {
-        st.textContent = 'Supabase Synced';
+      try {
+        const urlOk = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test((SUPABASE_URL || '').trim());
+        const key = (SUPABASE_ANON_KEY || '').trim();
+        const keyOk = key.length > 20 && !key.endsWith('.placeholder');
+        if (window.supabase && urlOk && keyOk) {
+          supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), key);
+        } else {
+          supabaseClient = null;
+          console.warn('[BMI Supabase] Invalid URL or ANON key format.');
+        }
+      } catch (err) {
+        supabaseClient = null;
+        console.error('[BMI Supabase init error]', err);
       }
-    } catch (err) {
-      console.error('[BMI Supabase save exception]', err);
     }
-  }, 350);
-}
+
+    async function loadCloudState() {
+      if (!supabaseClient) return null;
+      try {
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select('payload, updated_at')
+          .eq('id', SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (error) {
+          console.error('[BMI Supabase load error]', error.message, error);
+          const st = document.getElementById('conn-status');
+          if (st) st.textContent = `Cloud Error: ${error.code || 'RLS'}`;
+          return null;
+        }
+        if (!data?.payload || Object.keys(data.payload).length === 0) {
+          console.warn('[BMI Supabase] Connected, pero empty payload pa ang row:', SUPABASE_ROW_ID);
+          return null;
+        }
+        const normalized = normalizeState(data.payload);
+        if (data.updated_at) normalized.updatedAt = data.updated_at;
+        return normalized;
+      } catch (err) {
+        console.error('[BMI Supabase load exception]', err);
+        return null;
+      }
+    }
+
+    function scheduleCloudSave() {
+      appState.updatedAt = new Date().toISOString();
+      appState.ownerPin = getOwnerPin();
+      saveLocalState();
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient
+            .from(SUPABASE_TABLE)
+            .upsert({ id: SUPABASE_ROW_ID, payload: appState, updated_at: appState.updatedAt });
+
+          const st = document.getElementById('conn-status');
+          if (error) {
+            console.error('[BMI Supabase save error]', error.message, error);
+            if (st) st.textContent = `Sync Blocked (${error.code || 'RLS'})`;
+          } else if (st) {
+            st.textContent = 'Supabase Synced';
+          }
+        } catch (err) {
+          console.error('[BMI Supabase save exception]', err);
+        }
+      }, 350);
+    }
 
     function logActivity(text, section = 'System') {
       appState.activity = appState.activity || [];
@@ -1165,85 +1160,60 @@ function scheduleCloudSave() {
         text,
         section
       });
-      if (appState.activity.length > 250) appState.activity.length = 250;
+      if (appState.activity.length > 200) appState.activity.length = 200;
     }
 
-    // AUTH
-    function isOwnerSession() {
-      return String(currentSession?.role || '').toLowerCase().includes('owner') || String(currentSession?.role || '').toLowerCase().includes('admin');
+    // AUTH + CREATE ADMIN PIN
+    function setAuthMode(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('auth-tab-login').className = !isReg ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
+      document.getElementById('auth-tab-register').className = isReg ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
+      document.getElementById('auth-title').textContent = isReg ? 'Create Staff / Admin Account' : 'Employee Log In';
+      document.getElementById('auth-form').classList.toggle('hidden', isReg);
+      document.getElementById('register-form').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('reg-error').classList.add('hidden');
+      if (isReg) toggleRegAdminPin();
     }
 
     function toggleRegAdminPin() {
-      const roleEl = document.getElementById('reg-role');
+      const role = document.getElementById('reg-role')?.value;
       const wrap = document.getElementById('reg-admin-pin-wrap');
-      const input = document.getElementById('reg-admin-pin');
-      if (!roleEl || !wrap) return;
-      const isOwner = String(roleEl.value || '').toLowerCase().includes('owner') || String(roleEl.value || '').toLowerCase().includes('admin');
-      wrap.classList.toggle('hidden', !isOwner);
-      if (input) input.required = isOwner;
-    }
-
-    function setAuthMode(mode) {
-      const isReg = mode === 'register';
-      const loginBtn = document.getElementById('auth-tab-login');
-      const regBtn = document.getElementById('auth-tab-register');
-      const authForm = document.getElementById('auth-form');
-      const regForm = document.getElementById('register-form');
-      const title = document.getElementById('auth-title');
-
-      if (loginBtn) {
-        loginBtn.className = !isReg
-          ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm'
-          : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
-      }
-      if (regBtn) {
-        regBtn.className = isReg
-          ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm'
-          : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
-      }
-      if (title) title.textContent = isReg ? 'Create Staff / Admin Account' : 'Employee Log In';
-
-      authForm?.classList.toggle('hidden', isReg);
-      regForm?.classList.toggle('hidden', !isReg);
-
-      const activeForm = isReg ? regForm : authForm;
-      if (activeForm) {
-        activeForm.classList.remove('bmi-tab-enter');
-        void activeForm.offsetWidth;
-        activeForm.classList.add('bmi-tab-enter');
-      }
-      toggleRegAdminPin();
+      const inp = document.getElementById('reg-admin-pin');
+      const show = role === 'Owner • Admin';
+      if (wrap) wrap.classList.toggle('hidden', !show);
+      if (inp && show && !inp.value) inp.value = getOwnerPin();
     }
 
     function handleSignIn(e) {
       e.preventDefault();
-      const name = (document.getElementById('auth-email').value || '').trim();
-      const pass = document.getElementById('auth-password').value || '';
+      const name = document.getElementById('auth-email').value.trim();
+      const pass = document.getElementById('auth-password').value.trim();
       const role = document.getElementById('auth-role').value;
       const errEl = document.getElementById('auth-error');
 
-      const acc = (appState.accounts || []).find(a => a.name.toLowerCase() === name.toLowerCase());
-      const ownerPin = appState.payrollRules?.ownerPin || DEFAULT_OWNER_PIN;
-
-      if (acc) {
-        if (acc.password !== pass && !(name.toLowerCase() === 'admin' && pass === ownerPin)) {
-          errEl.textContent = 'Invalid account name or PIN.';
+      if (role === 'Owner • Admin') {
+        const expectedPin = getOwnerPin();
+        const matchedOwner = (appState.users || []).find(
+          u => u.name.toLowerCase() === name.toLowerCase() && u.role === 'Owner • Admin' && u.pass === pass
+        );
+        if (!matchedOwner && pass !== expectedPin) {
+          errEl.textContent = 'Invalid Owner PIN for Owner • Admin access.';
           errEl.classList.remove('hidden');
           return;
         }
-        currentSession = { name: acc.name, role: role.includes('Owner') && acc.role.includes('Owner') ? 'Owner • Admin' : role };
-      } else if (name.toLowerCase() === 'admin' && pass === ownerPin) {
-        currentSession = { name: 'admin', role: 'Owner • Admin' };
-      } else {
-        errEl.textContent = 'Account not found. Register first or check credentials.';
+      }
+
+      const existing = (appState.users || []).find(u => u.name.toLowerCase() === name.toLowerCase());
+      if (existing && existing.pass && existing.pass !== pass && role !== 'Owner • Admin') {
+        errEl.textContent = 'Incorrect PIN for this account.';
         errEl.classList.remove('hidden');
         return;
       }
 
+      currentSession = { name: existing?.name || name, role, station: existing?.station || 'Staff' };
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession)); } catch (_) {}
       errEl.classList.add('hidden');
-      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
-      logActivity(`Signed in as ${currentSession.name} (${currentSession.role})`, 'Auth');
-      scheduleCloudSave();
       applySessionUI();
       applyFiltersAndRender();
       showToast(`Welcome, ${currentSession.name}`);
@@ -1251,131 +1221,123 @@ function scheduleCloudSave() {
 
     function handleRegister(e) {
       e.preventDefault();
-      const name = (document.getElementById('reg-name').value || '').trim();
+      const name = document.getElementById('reg-name').value.trim();
       const station = document.getElementById('reg-station').value;
       const role = document.getElementById('reg-role').value;
-      const pass = document.getElementById('reg-password').value || '';
-      const adminPin = document.getElementById('reg-admin-pin').value || '';
+      const pass = document.getElementById('reg-password').value.trim();
+      const adminPin = (document.getElementById('reg-admin-pin')?.value || '').trim();
       const errEl = document.getElementById('reg-error');
-      const ownerPin = appState.payrollRules?.ownerPin || DEFAULT_OWNER_PIN;
 
       if (!name || pass.length < 4) {
-        errEl.textContent = 'Provide name and at least 4-character PIN.';
+        errEl.textContent = 'Enter a name and at least 4-character PIN.';
         errEl.classList.remove('hidden');
         return;
       }
-      if (role.includes('Owner') && adminPin !== ownerPin) {
-        errEl.textContent = 'Invalid Create Admin PIN.';
-        errEl.classList.remove('hidden');
-        return;
+
+      if (role === 'Owner • Admin') {
+        if (adminPin.length < 4) {
+          errEl.textContent = 'Create an Admin PIN (at least 4 characters) for Owner • Admin.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        setOwnerPin(adminPin);
       }
+
+      const idx = (appState.users || []).findIndex(u => u.name.toLowerCase() === name.toLowerCase());
+      const userObj = { name, pass, role, station };
+      if (idx !== -1) appState.users[idx] = userObj;
+      else appState.users.push(userObj);
 
       appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== name.toLowerCase());
-      const idx = (appState.accounts || []).findIndex(a => a.name.toLowerCase() === name.toLowerCase());
-      const accountObj = { name, password: pass, role, station };
-      if (idx !== -1) appState.accounts[idx] = accountObj;
-      else appState.accounts.push(accountObj);
-
       if (!appState.staffRates[name]) {
-        appState.staffRates[name] = { role: station, dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: station.toUpperCase() };
+        appState.staffRates[name] = { role: station, dailyRate: 550, hourRate: 68.75, dept: role === 'Owner • Admin' ? 'ADMIN' : 'PRODUCTION', position: station.toUpperCase() };
       }
 
-      currentSession = { name, role };
-      errEl.classList.add('hidden');
-      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
-      logActivity(`Registered account ${name} (${role})`, 'Auth');
+      currentSession = { name, role, station };
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession)); } catch (_) {}
+      logActivity(`Registered ${name} (${role})`, 'Auth');
       scheduleCloudSave();
+      errEl.classList.add('hidden');
       applySessionUI();
       applyFiltersAndRender();
-      showToast(`Account ready: ${name}`);
+      showToast(`Account created for ${name}`);
     }
 
     function signOutApp() {
       currentSession = null;
-      localStorage.removeItem(SESSION_KEY);
-      applySessionUI();
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+      document.getElementById('auth-gate').classList.remove('hidden');
     }
+
+    function isOwnerSession() { return currentSession?.role === 'Owner • Admin'; }
 
     function applySessionUI() {
       const gate = document.getElementById('auth-gate');
-      const owner = isOwnerSession();
-
       if (!currentSession) {
-        gate?.classList.remove('hidden');
+        gate.classList.remove('hidden');
         return;
       }
-      gate?.classList.add('hidden');
-
+      gate.classList.add('hidden');
+      const owner = isOwnerSession();
       document.body.classList.toggle('staff-mode', !owner);
       document.body.classList.toggle('admin-full-mode', owner);
       document.body.classList.toggle('simple-payroll', !owner && Boolean(appState.simplePayrollMode));
 
-      const uMob = document.getElementById('signed-user-mob');
-      const uDesk = document.getElementById('signed-user-desk');
-      const rDesk = document.getElementById('signed-role-desk');
-      if (uMob) uMob.textContent = currentSession.name;
-      if (uDesk) uDesk.textContent = currentSession.name;
-      if (rDesk) rDesk.textContent = currentSession.role;
+      document.getElementById('signed-user-desk').textContent = currentSession.name;
+      document.getElementById('signed-role-desk').textContent = currentSession.role;
+      document.getElementById('signed-user-mob').textContent = `${currentSession.name} • ${owner ? 'Admin' : 'Staff'}`;
+      document.getElementById('payroll-access-note').textContent = owner
+        ? 'Admin access: full rates, Sheet, Slip, and Delete controls enabled.'
+        : 'Staff view: your own attendance & weekly hours.';
 
-      const note = document.getElementById('payroll-access-note');
-      if (note) {
-        note.textContent = owner
-          ? 'Admin access: full rates, Sheet, Slip, and Delete controls enabled.'
-          : `Staff view (${currentSession.name}): DTR & time clock enabled; rates hidden.`;
-      }
-
-      renderStaffChipsAndDatalist();
-      syncTimeButtonsState();
       switchTab(owner ? currentTab : 'attendance');
     }
 
-    // NAVIGATION + CLICK TRANSITION
-    function animateActiveSection(tab) {
-      const sec = document.getElementById(`tab-${tab}`);
-      if (!sec) return;
-      sec.classList.remove('bmi-tab-enter');
-      void sec.offsetWidth;
-      sec.classList.add('bmi-tab-enter');
-    }
-
     function switchTab(tab) {
-      if (!isOwnerSession() && !['orders', 'attendance'].includes(tab)) {
-        tab = 'attendance';
-      }
+      if (!isOwnerSession() && tab !== 'attendance' && tab !== 'orders') tab = 'attendance';
       currentTab = tab;
       ['dashboard', 'orders', 'invoices', 'expenses', 'clients', 'attendance', 'activity'].forEach(t => {
         const sec = document.getElementById(`tab-${t}`);
-        if (sec) sec.classList.toggle('hidden', t !== tab);
+        if (sec) {
+          const isTarget = t === tab;
+          const wasHidden = sec.classList.contains('hidden');
+          sec.classList.toggle('hidden', !isTarget);
+          if (isTarget && wasHidden) {
+            sec.classList.remove('bmi-tab-enter');
+            void sec.offsetWidth;
+            sec.classList.add('bmi-tab-enter');
+          }
+        }
         const btn = document.getElementById(`desk-nav-${t}`);
         if (btn) {
           btn.className = t === tab
-            ? 'nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition'
-            : 'nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition';
-          if (['dashboard', 'invoices', 'expenses', 'clients', 'activity'].includes(t)) {
-            btn.classList.add('staff-money-hide');
-          }
+            ? 'nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition'
+            : 'nav-btn ' + (['orders', 'attendance'].includes(t) ? '' : 'staff-money-hide ') + 'w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900 transition';
         }
-        const mBtn = document.getElementById(`mob-nav-${t}`);
-        if (mBtn) mBtn.classList.toggle('text-red-700', t === tab);
+        const mbtn = document.getElementById(`mob-nav-${t}`);
+        if (mbtn) mbtn.classList.toggle('text-red-700', t === tab);
       });
-
-      animateActiveSection(tab);
 
       if (tab === 'dashboard') renderDashboard();
       if (tab === 'orders') renderOrders();
       if (tab === 'invoices') renderInvoiceTracker();
       if (tab === 'expenses') renderExpenses();
       if (tab === 'clients') renderClients();
-      if (tab === 'attendance') { renderAttendance(); renderWeeklyPayroll(); }
+      if (tab === 'attendance') {
+        renderStaffChipsAndDatalist();
+        syncTimeButtonsState();
+        renderWeeklyPayroll();
+        renderAttendance();
+      }
       if (tab === 'activity') renderActivity();
     }
 
-    // CALCULATIONS & DASHBOARD
-    function calcOrderTotals(ord) {
-      const subtotal = (ord.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
-      const cogs = (ord.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.cost) || 0), 0);
-      const total = Math.max(0, subtotal - (Number(ord.discount) || 0) + (Number(ord.shipping) || 0));
-      const paid = Math.max(0, Number(ord.paid) || 0);
+    function calcOrderTotals(o) {
+      const items = Array.isArray(o.items) ? o.items : [];
+      const subtotal = items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.rate) || 0), 0);
+      const cogs = items.reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.cost) || 0), 0);
+      const total = Math.max(0, subtotal - (Number(o.discount) || 0) + (Number(o.shipping) || 0));
+      const paid = Number(o.paid) || 0;
       const balance = Math.max(0, total - paid);
       const status = balance <= 0.009 && total > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid';
       return { subtotal, cogs, total, paid, balance, status };
@@ -1383,86 +1345,86 @@ function scheduleCloudSave() {
 
     function applyFiltersAndRender() {
       if (!currentSession) return;
+      if (isOwnerSession()) renderDashboard();
+      renderOrders();
       if (isOwnerSession()) {
-        renderDashboard();
         renderInvoiceTracker();
         renderExpenses();
         renderClients();
         renderActivity();
       }
-      renderOrders();
-      renderAttendance();
+      renderStaffChipsAndDatalist();
+      syncTimeButtonsState();
       renderWeeklyPayroll();
+      renderAttendance();
     }
 
     function renderDashboard() {
       if (!isOwnerSession()) return;
-      const yearVal = document.getElementById('filter-year')?.value || 'ALL';
-      const monthVal = document.getElementById('filter-month')?.value || 'ALL';
-      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const pLbl = document.getElementById('period-label');
-      if (pLbl) pLbl.textContent = `${yearVal === 'ALL' ? 'All Years' : yearVal} • ${monthVal === 'ALL' ? 'All months' : monthNames[Number(monthVal)]}`;
+      const yr = document.getElementById('filter-year')?.value || 'ALL';
+      const mo = document.getElementById('filter-month')?.value || 'ALL';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      document.getElementById('period-label').textContent = `${yr === 'ALL' ? 'All years' : yr} • ${mo === 'ALL' ? 'All months' : months[Number(mo)]}`;
 
       const orders = appState.orders.filter(o => {
         if (o.archived) return false;
         const d = new Date(`${o.invoiceDate}T00:00:00`);
-        if (yearVal !== 'ALL' && String(d.getFullYear()) !== yearVal) return false;
-        if (monthVal !== 'ALL' && String(d.getMonth()) !== monthVal) return false;
+        if (yr !== 'ALL' && String(d.getFullYear()) !== yr) return false;
+        if (mo !== 'ALL' && String(d.getMonth()) !== mo) return false;
         return true;
       });
-
       const expenses = appState.expenses.filter(e => {
         const d = new Date(`${e.date}T00:00:00`);
-        if (yearVal !== 'ALL' && String(d.getFullYear()) !== yearVal) return false;
-        if (monthVal !== 'ALL' && String(d.getMonth()) !== monthVal) return false;
+        if (yr !== 'ALL' && String(d.getFullYear()) !== yr) return false;
+        if (mo !== 'ALL' && String(d.getMonth()) !== mo) return false;
         return true;
       });
 
-      let sales = 0, collected = 0, receivables = 0, cogs = 0, unpaidCnt = 0;
+      let sales = 0, collected = 0, recv = 0, cogs = 0, unpaidCnt = 0;
       orders.forEach(o => {
         const t = calcOrderTotals(o);
-        sales += t.total; collected += t.paid; receivables += t.balance; cogs += t.cogs;
-        if (t.balance > 0) unpaidCnt++;
+        sales += t.total; collected += t.paid; recv += t.balance; cogs += t.cogs;
+        if (t.balance > 0.009) unpaidCnt++;
       });
-      const expSum = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const gross = sales - cogs;
-      const net = gross - expSum;
+      const expTotal = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const grossProfit = sales - cogs;
+      const netProfit = grossProfit - expTotal;
 
       document.getElementById('kpi-sales').textContent = peso(sales);
       document.getElementById('kpi-sales-sub').textContent = `${orders.length} entries`;
       document.getElementById('kpi-collected').textContent = peso(collected);
-      document.getElementById('kpi-receivables').textContent = peso(receivables);
+      document.getElementById('kpi-receivables').textContent = peso(recv);
       document.getElementById('kpi-unpaid-sub').textContent = `${unpaidCnt} unpaid`;
-      document.getElementById('kpi-gross').textContent = peso(gross);
-      document.getElementById('kpi-margin-sub').textContent = `${sales > 0 ? ((gross / sales) * 100).toFixed(1) : '0.0'}% margin`;
-      document.getElementById('kpi-expenses').textContent = peso(expSum);
-      document.getElementById('kpi-net').textContent = peso(net);
+      document.getElementById('kpi-gross').textContent = peso(grossProfit);
+      document.getElementById('kpi-margin-sub').textContent = `${sales > 0 ? ((grossProfit / sales) * 100).toFixed(1) : '0.0'}% margin`;
+      document.getElementById('kpi-expenses').textContent = peso(expTotal);
+      document.getElementById('kpi-net').textContent = peso(netProfit);
 
-      const mSales = Array(12).fill(0), mColl = Array(12).fill(0), mExp = Array(12).fill(0);
+      document.getElementById('recent-list').innerHTML = appState.orders.filter(o => !o.archived).slice(0, 4).map(o => {
+        const t = calcOrderTotals(o);
+        return `<div class="p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] flex items-center justify-between"><div><p class="text-xs font-bold text-slate-900">${escapeHtml(o.client)}</p><p class="text-[11px] text-slate-500">${escapeHtml(o.invoiceNo)} • ${escapeHtml(o.status)}</p></div><span class="text-xs font-extrabold text-[#14532d]">${peso(t.total)}</span></div>`;
+      }).join('') || '<p class="text-xs text-slate-400">No orders yet.</p>';
+
+      const mSales = Array(12).fill(0), mPaid = Array(12).fill(0), mExp = Array(12).fill(0);
       appState.orders.filter(o => !o.archived).forEach(o => {
         const d = new Date(`${o.invoiceDate}T00:00:00`);
-        if (yearVal !== 'ALL' && String(d.getFullYear()) !== yearVal) return;
+        if (yr !== 'ALL' && String(d.getFullYear()) !== yr) return;
         const m = d.getMonth();
         const t = calcOrderTotals(o);
-        mSales[m] += t.total; mColl[m] += t.paid;
+        mSales[m] += t.total; mPaid[m] += t.paid;
       });
       appState.expenses.forEach(e => {
         const d = new Date(`${e.date}T00:00:00`);
-        if (yearVal !== 'ALL' && String(d.getFullYear()) !== yearVal) return;
+        if (yr !== 'ALL' && String(d.getFullYear()) !== yr) return;
         mExp[d.getMonth()] += Number(e.amount) || 0;
       });
 
       document.getElementById('cashflow-tbody').innerHTML = [
         ['Sales', mSales, 'text-slate-900'],
-        ['Collected', mColl, 'text-emerald-700'],
+        ['Collected', mPaid, 'text-emerald-700'],
         ['Expenses', mExp, 'text-rose-700'],
-        ['Net Cash', mColl.map((v, i) => v - mExp[i]), 'text-[#14532d]']
-      ].map(([lbl, arr, cls]) => `<tr><td class="py-2 px-3 ${cls}">${lbl}</td>${arr.map(v => `<td class="py-2 px-2 ${cls}">${Math.round(v).toLocaleString('en-PH')}</td>`).join('')}</tr>`).join('');
-
-      document.getElementById('recent-list').innerHTML = orders.slice(0, 5).map(o => {
-        const t = calcOrderTotals(o);
-        return `<div class="p-3 rounded-xl bg-[#faf9f6] border border-[#e5dfd3] flex items-center justify-between text-xs"><div><p class="font-bold text-slate-900">${escapeHtml(o.client)}</p><p class="text-slate-500">${escapeHtml(o.invoiceNo)} • ${escapeHtml(o.status)}</p></div><span class="font-bold text-[#14532d]">${peso(t.total)}</span></div>`;
-      }).join('') || '<p class="text-xs text-slate-400">No orders in period.</p>';
+        ['Net Cash', mPaid.map((v, i) => v - mExp[i]), 'text-[#14532d]']
+      ].map(([lbl, arr, cls]) => `<tr><td class="py-2 px-3">${lbl}</td>${arr.map(v => `<td class="py-2 px-2 ${cls}">${Math.round(v).toLocaleString('en-PH')}</td>`).join('')}</tr>`).join('');
 
       const ctx = document.getElementById('monthlyChart');
       if (ctx && window.Chart) {
@@ -1470,10 +1432,10 @@ function scheduleCloudSave() {
         monthlyChartInstance = new Chart(ctx, {
           type: 'bar',
           data: {
-            labels: monthNames,
+            labels: months,
             datasets: [
               { label: 'Sales', data: mSales, backgroundColor: '#18181b', borderRadius: 6 },
-              { label: 'Collected', data: mColl, backgroundColor: '#14532d', borderRadius: 6 },
+              { label: 'Collected', data: mPaid, backgroundColor: '#14532d', borderRadius: 6 },
               { label: 'Expenses', data: mExp, backgroundColor: '#b91c1c', borderRadius: 6 }
             ]
           },
@@ -1483,7 +1445,11 @@ function scheduleCloudSave() {
     }
 
 
-    // ORDERS & INVOICES
+
+
+
+    
+// ORDERS & INVOICES
     function renderOrders() {
       const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const st = document.getElementById('logbook-status-filter')?.value || 'ALL';
@@ -2102,11 +2068,11 @@ function scheduleCloudSave() {
       showToast(`${cnt} log(s) timed out`);
     }
 
-    function computeShiftHours(rec) {
+    function computeShiftHoursFromTimes(timeIn, timeOut, otIn, otOut) {
       const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
       let dailyHrs = 0;
-      const inM = parseHMToMinutes(rec?.timeIn);
-      const outM = parseHMToMinutes(rec?.timeOut);
+      const inM = parseHMToMinutes(timeIn);
+      const outM = parseHMToMinutes(timeOut);
       if (inM !== null && outM !== null) {
         let diff = outM - inM;
         if (diff < 0) diff += 24 * 60;
@@ -2116,14 +2082,18 @@ function scheduleCloudSave() {
         dailyHrs = Math.round(hrs * 100) / 100;
       }
       let otHrs = 0;
-      const otInM = parseHMToMinutes(rec?.otIn);
-      const otOutM = parseHMToMinutes(rec?.otOut);
+      const otInM = parseHMToMinutes(otIn);
+      const otOutM = parseHMToMinutes(otOut);
       if (otInM !== null && otOutM !== null) {
         let diff = otOutM - otInM;
         if (diff < 0) diff += 24 * 60;
         otHrs = Math.round((diff / 60) * 100) / 100;
       }
       return { dailyHrs, otHrs };
+    }
+
+    function computeShiftHours(rec) {
+      return computeShiftHoursFromTimes(rec?.timeIn, rec?.timeOut, rec?.otIn, rec?.otOut);
     }
 
     function computeLateHours(rec) {
@@ -2167,13 +2137,19 @@ function scheduleCloudSave() {
         const dayCells = days.map((iso, idx) => {
           const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
           const ov = sheet.days?.[idx];
-          const calc = rec ? computeShiftHours(rec) : { dailyHrs: Number(ov?.dailyHrs) || 0, otHrs: Number(ov?.otHrs) || 0 };
+          const tIn = ov?.timeIn ?? rec?.timeIn ?? '';
+          const tOut = ov?.timeOut ?? rec?.timeOut ?? '';
+          const otIn = ov?.otIn ?? rec?.otIn ?? '';
+          const otOut = ov?.otOut ?? rec?.otOut ?? '';
+          const calc = (tIn || tOut || otIn || otOut)
+            ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
+            : { dailyHrs: Number(ov?.dailyHrs) || 0, otHrs: Number(ov?.otHrs) || 0 };
           const lateH = rec ? computeLateHours(rec) : 0;
           if (calc.dailyHrs > 0) dutyDays++;
           sumDaily += calc.dailyHrs;
           sumOt += calc.otHrs;
           sumLate += lateH;
-          const label = rec?.timeIn ? `${format12h(rec.timeIn)}–${rec.timeOut ? format12h(rec.timeOut) : '?'}` : (calc.dailyHrs > 0 ? `${calc.dailyHrs}h` : '—');
+          const label = tIn ? `${format12h(tIn)}–${tOut ? format12h(tOut) : '?'}` : (calc.dailyHrs > 0 ? `${calc.dailyHrs}h` : '—');
           return `<td class="py-2 px-1 text-center text-[11px]"><span class="px-1.5 py-0.5 rounded bg-slate-100">${escapeHtml(label)}</span></td>`;
         }).join('');
 
@@ -2223,7 +2199,10 @@ function scheduleCloudSave() {
             </div>
             <div class="flex items-center gap-2">
               <span class="font-bold text-[#14532d]">${dailyHrs.toFixed(1)}h${otHrs > 0 ? ` + ${otHrs.toFixed(1)}h OT` : ''}</span>
-              ${owner ? `<button type="button" onclick="openAttendanceEditModal('${a.id}')" class="bmi-pressable px-2.5 py-1 rounded border bg-white font-semibold">Edit</button>` : ''}
+              ${owner ? `
+                <button type="button" onclick="openAttendanceEditModal('${a.id}')" class="bmi-pressable px-2.5 py-1 rounded border bg-white font-semibold">Edit</button>
+                <button type="button" onclick="deleteAttendanceLog('${a.id}')" class="bmi-pressable px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete</button>
+              ` : ''}
             </div>
           </div>`;
       }).join('') || '<p class="text-xs text-slate-400">No attendance logs.</p>';
@@ -2235,10 +2214,10 @@ function scheduleCloudSave() {
       document.getElementById('att-edit-id').value = a.id;
       document.getElementById('att-edit-staff').value = a.staff;
       document.getElementById('att-edit-date').value = a.date;
-      document.getElementById('att-edit-in').value = a.timeIn || '';
-      document.getElementById('att-edit-out').value = a.timeOut || '';
-      document.getElementById('att-edit-otin').value = a.otIn || '';
-      document.getElementById('att-edit-otout').value = a.otOut || '';
+      document.getElementById('att-edit-in').value = minutesToHM(parseHMToMinutes(a.timeIn));
+      document.getElementById('att-edit-out').value = minutesToHM(parseHMToMinutes(a.timeOut));
+      document.getElementById('att-edit-otin').value = minutesToHM(parseHMToMinutes(a.otIn));
+      document.getElementById('att-edit-otout').value = minutesToHM(parseHMToMinutes(a.otOut));
       document.getElementById('att-edit-status').value = a.status || 'On Time';
       document.getElementById('att-edit-note').value = a.note || '';
       document.getElementById('att-edit-modal').classList.remove('hidden');
@@ -2260,8 +2239,27 @@ function scheduleCloudSave() {
       logActivity(`Edited DTR for ${a.staff} (${a.date})`, 'Attendance');
       scheduleCloudSave();
       closeAttendanceEditModal();
+      syncTimeButtonsState();
       renderAttendance();
       renderWeeklyPayroll();
+      showToast('Attendance updated');
+    }
+    function deleteAttendanceLog(id) {
+      if (!isOwnerSession()) return;
+      const rec = appState.attendance.find(x => x.id === id);
+      appState.attendance = appState.attendance.filter(x => x.id !== id);
+      if (rec) logActivity(`Deleted DTR log for ${rec.staff} (${rec.date})`, 'Attendance');
+      scheduleCloudSave();
+      syncTimeButtonsState();
+      renderAttendance();
+      renderWeeklyPayroll();
+      showToast('Attendance log deleted');
+    }
+    function deleteAttendanceFromModal() {
+      const id = document.getElementById('att-edit-id').value;
+      if (!id) return;
+      deleteAttendanceLog(id);
+      closeAttendanceEditModal();
     }
 
     function openPayrollSettingsModal() {
@@ -2352,22 +2350,41 @@ function scheduleCloudSave() {
         const iso = addDaysISO(monday, idx);
         const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
         const ov = sheet.days?.[idx] || {};
-        const calc = rec ? computeShiftHours(rec) : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
+        const tIn = minutesToHM(parseHMToMinutes(ov.timeIn ?? rec?.timeIn ?? ''));
+        const tOut = minutesToHM(parseHMToMinutes(ov.timeOut ?? rec?.timeOut ?? ''));
+        const otIn = minutesToHM(parseHMToMinutes(ov.otIn ?? rec?.otIn ?? ''));
+        const otOut = minutesToHM(parseHMToMinutes(ov.otOut ?? rec?.otOut ?? ''));
+        const calc = (tIn || tOut || otIn || otOut)
+          ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
+          : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
         return `
-          <tr class="sh-day-row">
+          <tr class="sh-day-row" data-date="${iso}">
             <td class="p-1 border border-[#1e3a8a]"><input class="sh-event w-full px-1.5 py-1 outline-none" value="${escapeHtml(ov.event || rec?.note || '')}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-[#1e3a8a] font-bold">${lbl} <span class="text-[10px] text-slate-500">${iso.slice(5)}</span></td>
-            <td class="p-1 border border-[#1e3a8a] font-semibold">${format12h(rec?.timeIn) || '—'}</td>
-            <td class="p-1 border border-[#1e3a8a] font-semibold">${format12h(rec?.timeOut) || '—'}</td>
+            <td class="p-1 border border-[#1e3a8a] font-bold whitespace-nowrap">${lbl} <span class="text-[10px] text-slate-500">${iso.slice(5)}</span></td>
+            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-time-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tIn}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-time-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${tOut}" onchange="onSheetTimeChange(this)" /></td>
             <td class="p-1 border border-[#1e3a8a]"><input type="number" step="0.5" class="sh-daily-hrs w-16 text-center border rounded px-1 py-0.5 font-bold" value="${calc.dailyHrs}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-[#1e3a8a] font-semibold">${format12h(rec?.otIn) || '—'}</td>
-            <td class="p-1 border border-[#1e3a8a] font-semibold">${format12h(rec?.otOut) || '—'}</td>
+            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-ot-in border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otIn}" onchange="onSheetTimeChange(this)" /></td>
+            <td class="p-1 border border-[#1e3a8a]"><input type="time" class="sh-ot-out border rounded px-1 py-0.5 text-[11px] font-semibold" value="${otOut}" onchange="onSheetTimeChange(this)" /></td>
             <td class="p-1 border border-[#1e3a8a]"><input type="number" step="0.5" class="sh-ot-hrs w-16 text-center border rounded px-1 py-0.5 font-bold text-amber-700" value="${calc.otHrs}" oninput="recalcStaffSheet()" /></td>
           </tr>`;
       }).join('');
 
       recalcStaffSheet();
       document.getElementById('staff-sheet-modal').classList.remove('hidden');
+    }
+
+    function onSheetTimeChange(el) {
+      const tr = el.closest('.sh-day-row');
+      if (!tr) return;
+      const tIn = tr.querySelector('.sh-time-in')?.value || '';
+      const tOut = tr.querySelector('.sh-time-out')?.value || '';
+      const otIn = tr.querySelector('.sh-ot-in')?.value || '';
+      const otOut = tr.querySelector('.sh-ot-out')?.value || '';
+      const calc = computeShiftHoursFromTimes(tIn, tOut, otIn, otOut);
+      if (tIn && tOut) tr.querySelector('.sh-daily-hrs').value = calc.dailyHrs;
+      if (otIn && otOut) tr.querySelector('.sh-ot-hrs').value = calc.otHrs;
+      recalcStaffSheet();
     }
 
     function recalcStaffSheet() {
@@ -2399,11 +2416,31 @@ function scheduleCloudSave() {
 
     function saveStaffSheetMeta() {
       if (!currentSheetStaff || !currentSheetWeekStart) return;
-      const days = [...document.querySelectorAll('#sh-days-tbody .sh-day-row')].map(tr => ({
-        event: tr.querySelector('.sh-event')?.value || '',
-        dailyHrs: Number(tr.querySelector('.sh-daily-hrs')?.value) || 0,
-        otHrs: Number(tr.querySelector('.sh-ot-hrs')?.value) || 0
-      }));
+      const days = [...document.querySelectorAll('#sh-days-tbody .sh-day-row')].map(tr => {
+        const dateIso = tr.dataset.date;
+        const eventTxt = tr.querySelector('.sh-event')?.value || '';
+        const timeIn = tr.querySelector('.sh-time-in')?.value || '';
+        const timeOut = tr.querySelector('.sh-time-out')?.value || '';
+        const otIn = tr.querySelector('.sh-ot-in')?.value || '';
+        const otOut = tr.querySelector('.sh-ot-out')?.value || '';
+        const dailyHrs = Number(tr.querySelector('.sh-daily-hrs')?.value) || 0;
+        const otHrs = Number(tr.querySelector('.sh-ot-hrs')?.value) || 0;
+
+        if (dateIso && (timeIn || timeOut || otIn || otOut)) {
+          let rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === currentSheetStaff.toLowerCase() && a.date === dateIso);
+          if (!rec) {
+            rec = { id: uid('att'), staff: currentSheetStaff, role: appState.staffRates[currentSheetStaff]?.role || 'Layout Artist', date: dateIso, timeIn: '', timeOut: '', otIn: '', otOut: '', status: 'On Time', note: '' };
+            appState.attendance.unshift(rec);
+          }
+          rec.timeIn = timeIn;
+          rec.timeOut = timeOut;
+          rec.otIn = otIn;
+          rec.otOut = otOut;
+          if (eventTxt) rec.note = eventTxt;
+        }
+
+        return { event: eventTxt, timeIn, timeOut, otIn, otOut, dailyHrs, otHrs };
+      });
       const key = `${currentSheetStaff}__${currentSheetWeekStart}`;
       appState.staffPayrollSheets[key] = {
         dept: document.getElementById('sh-dept').value,
@@ -2425,8 +2462,10 @@ function scheduleCloudSave() {
       };
       logActivity(`Saved payroll sheet for ${currentSheetStaff} (${currentSheetWeekStart})`, 'Payroll');
       scheduleCloudSave();
+      syncTimeButtonsState();
+      renderAttendance();
       renderWeeklyPayroll();
-      showToast('Payroll sheet saved');
+      showToast('Payroll sheet & DTR times saved');
     }
 
     function closeStaffSheetModal() { document.getElementById('staff-sheet-modal').classList.add('hidden'); }
@@ -2585,4 +2624,6 @@ function scheduleCloudSave() {
 </body>
 </html>
 
-      
+
+
+    
