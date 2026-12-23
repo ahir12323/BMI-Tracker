@@ -15,6 +15,29 @@
     body.simple-payroll .payroll-rate-col { display: none !important; }
     body.admin-full-mode #simple-mode-btn,
     body.admin-full-mode .simple-mode-toggle { display: none !important; }
+
+    /* Mobile-friendly Payroll Sheet */
+    @media (max-width: 767px) {
+      #printable-staff-sheet-area .sheet-top-grid,
+      #printable-staff-sheet-area .sheet-meta-grid,
+      #printable-staff-sheet-area .sheet-deductions-grid,
+      #printable-staff-sheet-area .sheet-totals-grid,
+      #printable-staff-sheet-area .sheet-sig-grid {
+        grid-template-columns: 1fr !important;
+      }
+      #printable-staff-sheet-area .sheet-top-grid > div,
+      #printable-staff-sheet-area .sheet-meta-grid > div,
+      #printable-staff-sheet-area .sheet-deductions-grid > div,
+      #printable-staff-sheet-area .sheet-totals-grid > div,
+      #printable-staff-sheet-area .sheet-sig-grid > div {
+        border-right: none !important;
+        border-bottom: 1px solid #1e3a8a;
+      }
+      #printable-staff-sheet-area table {
+        min-width: 680px;
+      }
+    }
+
     @media print {
       .no-print { display: none !important; }
       body:not(.print-invoice):not(.print-payslip):not(.print-staff-sheet) * { visibility: hidden; }
@@ -46,7 +69,7 @@
         </div>
         <div>
           <div class="bg-[#2c5aa0] text-white py-1 uppercase">Date</div>
-          <div id="auth-form-date" class="py-1.5 text-slate-900">DEC 19, 2026</div>
+          <div id="auth-form-date" class="py-1.5 text-slate-900">DEC 23, 2026</div>
         </div>
       </div>
 
@@ -68,7 +91,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block bg-[#4b5563] text-white text-[10px] font-bold uppercase px-2.5 py-1">Name / Account</label>
-              <input type="text" id="auth-email" required placeholder="e.g. admin, ej, dave, Loko" class="w-full border border-[#2c5aa0] px-3 py-2 font-semibold outline-none focus:bg-blue-50/40" />
+              <input type="text" id="auth-email" required placeholder="Account username" class="w-full border border-[#2c5aa0] px-3 py-2 font-semibold outline-none focus:bg-blue-50/40" />
             </div>
             <div>
               <label class="block bg-[#2c5aa0] text-white text-[10px] font-bold uppercase px-2.5 py-1">PIN / Password</label>
@@ -262,8 +285,7 @@
 
 
 
-
-      <!-- EXPENSES TAB -->
+<!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4"><p class="text-[10px] font-bold uppercase text-slate-400">Filtered Expenses</p><p id="exp-kpi-total" class="text-lg font-bold text-rose-700 mt-1">₱0.00</p></div>
@@ -327,7 +349,7 @@
             </div>
             <div id="att-owner-quick-bar" class="hidden flex items-center gap-2">
               <button type="button" id="simple-mode-btn" onclick="toggleSimplePayrollMode()" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Simple Mode: OFF</button>
-              <button type="button" onclick="openPayrollSettingsModal()" class="px-3 py-1.5 rounded-xl bg-[#d6e4df] text-[#15443c] text-xs font-bold">Rules &amp; PIN</button>
+              <button type="button" onclick="openPayrollSettingsModal()" class="px-3 py-1.5 rounded-xl bg-[#d6e4df] text-[#15443c] text-xs font-bold">Rules</button>
             </div>
           </div>
           <div id="quick-staff-chips" class="flex flex-wrap gap-1.5"></div>
@@ -343,7 +365,7 @@
             <button type="button" id="btn-ot-in" onclick="quickAttendanceAction('ot-in')" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">OT IN NOW</button>
             <button type="button" id="btn-ot-out" onclick="quickAttendanceAction('ot-out')" class="py-2.5 rounded-xl bg-[#2c5aa0] hover:bg-[#1e3a8a] text-white text-xs font-bold">OT OUT NOW</button>
             <button type="button" id="att-mark-all-btn" onclick="markAllTimedOutToday()" class="hidden py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 text-xs font-bold">All Out</button>
-            <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="hidden py-2.5 rounded-xl border text-xs font-bold">Save</button>
+            <button type="button" id="att-save-staff-btn" onclick="addStaffPreset()" class="hidden py-2.5 rounded-xl border text-xs font-bold">Save Staff</button>
           </div>
         </div>
 
@@ -351,7 +373,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-slate-900">Weekly Attendance &amp; Payroll</h3>
-              <p id="payroll-access-note" class="text-xs text-slate-500">Owner view: click any Mon–Sat cell to edit Time In/Out, rates, net pay, sheets &amp; payslips.</p>
+              <p id="payroll-access-note" class="text-xs text-slate-500">Admin view: click any Mon–Sat cell to edit Time In/Out, rates, net pay, sheets, payslips &amp; remove.</p>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="applyPayrollPreset('this-week')" class="px-3 py-1.5 rounded-xl border text-xs font-semibold">This Week</button>
@@ -405,7 +427,8 @@
 
 
 
-<!-- ADD / EDIT INVOICE MODAL -->
+
+  <!-- ADD / EDIT INVOICE MODAL -->
   <div id="add-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="w-full max-w-3xl bg-white border border-[#dcd5c7] rounded-2xl p-5 shadow-2xl space-y-4 my-auto max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
@@ -424,7 +447,7 @@
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Client</label><input type="text" id="f-client" list="client-datalist" required class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2 font-semibold" /><datalist id="client-datalist"></datalist></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Team / Group</label><input type="text" id="f-team" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Contact</label><input type="text" id="f-contact" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
-          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Staff</label><input type="text" id="f-staff" value="EJ" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
+          <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Assigned Staff</label><input type="text" id="f-staff" value="Staff" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Stage</label><select id="f-status" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2"><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select></div>
@@ -524,11 +547,11 @@
     </div>
   </div>
 
-  <!-- PAYROLL SETTINGS MODAL -->
+  <!-- PAYROLL SETTINGS MODAL (NO OWNER PIN PROMPT) -->
   <div id="payroll-settings-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white border border-[#dcd5c7] rounded-2xl p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b pb-2">
-        <h3 class="text-base font-bold text-slate-900">Payroll Rules &amp; PIN</h3>
+        <h3 class="text-base font-bold text-slate-900">Payroll Rules</h3>
         <button type="button" onclick="closePayrollSettingsModal()" class="text-slate-400 font-bold text-lg">×</button>
       </div>
       <form onsubmit="savePayrollSettings(event)" class="space-y-3 text-xs">
@@ -543,26 +566,9 @@
         <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-enforce-cutoff" class="rounded" />Enforce auto-late cutoff on Time In (off = flexi)</label>
         <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-auto-break" class="rounded" />Auto-deduct 1h break for ≥ 9h shift</label>
         <label class="flex items-center gap-2 font-medium text-slate-700"><input type="checkbox" id="rule-auto-break-10h" class="rounded" />Auto-deduct 2h break for ≥ 10h shift</label>
-        <div><label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Owner PIN</label><input type="password" id="rule-owner-pin" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" /></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closePayrollSettingsModal()" class="px-3 py-2 rounded-xl border">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-[#1f5c52] text-white font-bold">Save Rules</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- OWNER PIN MODAL -->
-  <div id="pin-modal" class="no-print hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white border border-[#dcd5c7] rounded-2xl p-5 shadow-2xl space-y-4">
-      <h3 class="text-base font-bold text-slate-900">Owner Verification</h3>
-      <p id="pin-modal-desc" class="text-xs text-slate-500">Enter Owner PIN.</p>
-      <form onsubmit="verifyOwnerPin(event)" class="space-y-3 text-xs">
-        <input type="password" id="pin-input" required placeholder="Owner PIN" class="w-full bg-[#faf9f6] border rounded-xl px-3 py-2" />
-        <p id="pin-error" class="text-rose-600 hidden"></p>
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="closePinModal()" class="px-3 py-2 rounded-xl border">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1f5c52] text-white font-bold">Verify</button>
         </div>
       </form>
     </div>
@@ -589,15 +595,15 @@
     </div>
   </div>
 
-  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL -->
-  <div id="staff-sheet-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 overflow-y-auto">
-    <div class="w-full max-w-5xl bg-white border border-[#dcd5c7] rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 my-auto max-h-[94vh] overflow-y-auto">
+  <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL (MOBILE-RESPONSIVE) -->
+  <div id="staff-sheet-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-5xl bg-white border border-[#dcd5c7] rounded-2xl p-3 sm:p-5 shadow-2xl space-y-3 my-auto max-h-[94vh] overflow-y-auto">
       <div class="no-print flex flex-wrap items-center justify-between gap-2 border-b pb-3">
         <div>
-          <h3 id="sheet-modal-title" class="text-base font-bold text-slate-900">Staff Payroll Sheet</h3>
-          <p class="text-xs text-slate-500">Editable per staff &amp; week • Auto-syncs to app_state</p>
+          <h3 id="sheet-modal-title" class="text-sm sm:text-base font-bold text-slate-900">Staff Payroll Sheet</h3>
+          <p class="text-[11px] sm:text-xs text-slate-500">Editable per staff &amp; week • Auto-syncs to app_state</p>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs">
+        <div class="flex flex-wrap gap-1.5 sm:gap-2 text-xs">
           <button type="button" onclick="saveStaffSheetMeta()" class="px-3 py-1.5 rounded-xl bg-[#1f5c52] text-white font-bold">Save Sheet</button>
           <button type="button" onclick="downloadStaffSheetJPG()" class="px-3 py-1.5 rounded-xl border font-semibold">JPG</button>
           <button type="button" onclick="printStaffSheetModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold">Print</button>
@@ -605,8 +611,8 @@
         </div>
       </div>
 
-      <div id="printable-staff-sheet-area" class="border-2 border-[#1e3a8a] bg-white text-slate-900 text-[11px]">
-        <div class="grid grid-cols-3 border-b border-[#1e3a8a] text-center font-bold">
+      <div id="printable-staff-sheet-area" class="border-2 border-[#1e3a8a] bg-white text-slate-900 text-[11px] overflow-x-auto">
+        <div class="sheet-top-grid grid grid-cols-3 border-b border-[#1e3a8a] text-center font-bold">
           <div class="border-r border-[#1e3a8a]">
             <div class="bg-[#2c5aa0] text-white py-1 uppercase text-[10px]">Department</div>
             <input id="sh-dept" oninput="recalcStaffSheet()" class="w-full py-1.5 px-2 text-center font-bold outline-none" value="PRODUCTION" />
@@ -621,7 +627,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 border-b border-[#1e3a8a] text-center font-bold">
+        <div class="sheet-meta-grid grid grid-cols-3 border-b border-[#1e3a8a] text-center font-bold">
           <div class="border-r border-[#1e3a8a]">
             <div class="bg-[#4b5563] text-white py-0.5 uppercase text-[10px]">Name</div>
             <div id="sh-name" class="py-1.5 px-2 uppercase">—</div>
@@ -651,10 +657,18 @@
               </tr>
             </thead>
             <tbody id="sh-days-tbody"></tbody>
+            <tfoot>
+              <tr class="bg-[#eef2ff] font-extrabold text-[10px]">
+                <td colspan="4" class="border border-[#1e3a8a] py-1.5 px-2 text-right uppercase">Totals</td>
+                <td id="sh-total-daily-hrs" class="border border-[#1e3a8a] py-1.5 px-1 text-[#1e3a8a]">0.0h</td>
+                <td colspan="2" class="border border-[#1e3a8a] py-1.5 px-2 text-right uppercase text-[#b45309]">Total OT Hrs</td>
+                <td id="sh-total-ot-hrs" class="border border-[#1e3a8a] py-1.5 px-1 text-[#d97706]">0.0h</td>
+              </tr>
+            </tfoot>
           </table>
         </div>
 
-        <div class="grid grid-cols-2 border-t border-[#1e3a8a]">
+        <div class="sheet-deductions-grid grid grid-cols-2 border-t border-[#1e3a8a]">
           <div class="border-r border-[#1e3a8a]">
             <div class="bg-[#2563eb] text-white font-bold px-2 py-1 text-[10px]">CASH ADVANCE &amp; DETAILS</div>
             <div class="p-2 space-y-1.5">
@@ -671,7 +685,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 border-t-2 border-[#1e3a8a] text-center font-bold">
+        <div class="sheet-totals-grid grid grid-cols-4 border-t-2 border-[#1e3a8a] text-center font-bold">
           <div class="border-r border-[#1e3a8a]">
             <div class="bg-[#2563eb] text-white py-1 text-[10px]">DAYS OF DUTY</div>
             <div id="sh-days-duty" class="py-2 text-sm">0 DAYS</div>
@@ -680,13 +694,17 @@
             <div class="bg-[#2563eb] text-white py-1 text-[10px]">OVERTIME AMOUNT</div>
             <div id="sh-ot-amt" class="py-2 text-sm text-[#1e3a8a]">₱0.00</div>
           </div>
+          <div class="border-r border-[#1e3a8a]">
+            <div class="bg-[#2563eb] text-white py-1 text-[10px]">TOTAL EARN</div>
+            <div id="sh-total-earn" class="py-2 text-sm text-emerald-700">₱0.00</div>
+          </div>
           <div>
-            <div class="bg-[#2563eb] text-white py-1 text-[10px]">TOTAL AMOUNT OF SALARY</div>
+            <div class="bg-[#2563eb] text-white py-1 text-[10px]">TOTAL SALARY</div>
             <div id="sh-total-salary" class="py-2 text-sm text-[#1e3a8a]">₱0.00</div>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 border-t border-[#1e3a8a] text-[9px] text-center text-slate-600">
+        <div class="sheet-sig-grid grid grid-cols-3 border-t border-[#1e3a8a] text-[9px] text-center text-slate-600">
           <div class="border-r border-[#1e3a8a] pt-6 pb-1">EMPLOYEE NAME &amp; SIGNATURE</div>
           <div class="border-r border-[#1e3a8a] pt-6 pb-1">SUPERVISOR PRINT NAME &amp; SIGNATURE</div>
           <div class="pt-6 pb-1">ACCOUNTANT NAME &amp; SIGNATURE</div>
@@ -697,8 +715,6 @@
       </div>
     </div>
   </div>
-
-
 
 
 
@@ -821,7 +837,7 @@
             team: 'Senior Squad',
             contact: '0917-555-0101',
             platform: 'Walk-in',
-            staff: 'EJ',
+            staff: 'Staff',
             status: 'Layout',
             archived: false,
             notes: 'Full sublimated jersey set',
@@ -839,19 +855,16 @@
         clients: [
           { id: uid('cli'), code: 'CLI-001', name: 'Binangonan United FC', contactPerson: 'Coach Marco', phone: '0917-555-0101', address: 'Binangonan, Rizal', email: 'marco@example.com', tin: '' }
         ],
-        attendance: [
-          { id: uid('att'), staff: 'EJ', role: 'Layout Artist', date: t, timeIn: '09:00', timeOut: '18:00', otIn: '', otOut: '', status: 'On Time', note: 'Morning shift' }
-        ],
+        attendance: [],
         activity: [
           { id: uid('act'), time: new Date().toLocaleString('en-PH'), user: 'System', text: 'Initialized BMI Apparel workspace', section: 'System' }
         ],
         accounts: [
-          { name: 'admin', role: 'Owner • Admin', station: 'Order / Admin', pin: '1234' },
-          { name: 'ej', role: 'Layout / Production Staff', station: 'Layout Artist', pin: '1111' },
-          { name: 'dave', role: 'Layout / Production Staff', station: 'Sublimation / Press', pin: '2222' }
+          { name: 'admin', role: 'Owner • Admin', station: 'Order / Admin', pin: '1234' }
         ],
+        deletedStaff: [],
         payrollRules: { ...DEFAULT_PAYROLL_RULES },
-        staffRates: JSON.parse(JSON.stringify(DEFAULT_STAFF_RATES)),
+        staffRates: {},
         staffPayrollSheets: {},
         simplePayrollMode: false,
         updatedAt: new Date().toISOString()
@@ -861,20 +874,37 @@
     function normalizeState(raw) {
       const base = createSeedState();
       const s = raw && typeof raw === 'object' ? raw : {};
-      const att = Array.isArray(s.attendance) ? s.attendance.map(a => ({
-        ...a,
-        otIn: a.otIn || '',
-        otOut: a.otOut || ''
-      })) : base.attendance;
+      const deletedSet = new Set(
+        (Array.isArray(s.deletedStaff) ? s.deletedStaff : []).map(n => String(n).toLowerCase())
+      );
+
+      const att = Array.isArray(s.attendance)
+        ? s.attendance
+            .filter(a => !deletedSet.has(String(a?.staff || '').toLowerCase()))
+            .map(a => ({ ...a, otIn: a.otIn || '', otOut: a.otOut || '' }))
+        : [];
+
+      const staffRates = {};
+      if (s.staffRates && typeof s.staffRates === 'object') {
+        Object.entries(s.staffRates).forEach(([k, v]) => {
+          if (!deletedSet.has(String(k).toLowerCase())) staffRates[k] = v;
+        });
+      }
+
+      const accounts = Array.isArray(s.accounts) && s.accounts.length
+        ? s.accounts.filter(a => !deletedSet.has(String(a?.name || '').toLowerCase()))
+        : base.accounts;
+
       return {
         orders: Array.isArray(s.orders) ? s.orders : base.orders,
         expenses: Array.isArray(s.expenses) ? s.expenses : base.expenses,
         clients: Array.isArray(s.clients) ? s.clients : base.clients,
         attendance: att,
         activity: Array.isArray(s.activity) ? s.activity : base.activity,
-        accounts: Array.isArray(s.accounts) && s.accounts.length ? s.accounts : base.accounts,
+        accounts: accounts.length ? accounts : base.accounts,
+        deletedStaff: [...deletedSet],
         payrollRules: { ...DEFAULT_PAYROLL_RULES, ...(s.payrollRules || {}) },
-        staffRates: { ...DEFAULT_STAFF_RATES, ...(s.staffRates || {}) },
+        staffRates,
         staffPayrollSheets: s.staffPayrollSheets && typeof s.staffPayrollSheets === 'object' ? s.staffPayrollSheets : {},
         simplePayrollMode: false,
         updatedAt: s.updatedAt || new Date().toISOString()
@@ -1015,6 +1045,7 @@
         return;
       }
       errEl.classList.add('hidden');
+      appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== name.toLowerCase());
       appState.accounts.push({ name, role, station, pin });
       if (!appState.staffRates[name]) {
         appState.staffRates[name] = { role: station, dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: station.toUpperCase() };
@@ -1053,7 +1084,7 @@
       document.getElementById('att-mark-all-btn').classList.toggle('hidden', !owner);
       document.getElementById('att-save-staff-btn').classList.toggle('hidden', !owner);
       document.getElementById('payroll-access-note').textContent = owner
-        ? 'Owner view: click any Mon–Sat cell to edit Time In/Out, rates, net pay, sheets, payslips & delete.'
+        ? 'Admin view: click any Mon–Sat cell to edit Time In/Out, rates, net pay, sheets, payslips & remove.'
         : 'Staff view: time clock & weekly DTR visible; salary rates and totals are hidden.';
       switchTab(owner ? 'dashboard' : 'attendance');
     }
@@ -1200,8 +1231,6 @@
 
 
 
-
-
     // LOGBOOK / ORDERS
     function renderOrders() {
       const q = (document.getElementById('search-input')?.value || '').toLowerCase();
@@ -1255,7 +1284,7 @@
 
     // INVOICE BUILDER & TRACKER
     function openAddModal(order = null) {
-      if (!isOwnerSession()) return showToast('Owner access required', true);
+      if (!isOwnerSession()) return showToast('Admin access required', true);
       document.getElementById('add-modal-title').textContent = order ? `Edit ${order.invoiceNo}` : 'New Sales Invoice';
       document.getElementById('edit-order-id').value = order ? order.id : '';
       document.getElementById('f-invoice-no').value = order ? order.invoiceNo : `INV-2026-${String(appState.orders.length + 1).padStart(3, '0')}`;
@@ -1265,7 +1294,7 @@
       document.getElementById('f-client').value = order ? order.client : '';
       document.getElementById('f-team').value = order ? (order.team || '') : '';
       document.getElementById('f-contact').value = order ? (order.contact || '') : '';
-      document.getElementById('f-staff').value = order ? (order.staff || 'EJ') : 'EJ';
+      document.getElementById('f-staff').value = order ? (order.staff || 'Staff') : 'Staff';
       document.getElementById('f-status').value = order ? (order.status || 'Pending') : 'Pending';
       document.getElementById('f-notes').value = order ? (order.notes || '') : '';
       document.getElementById('f-discount').value = order ? (order.discount || 0) : 0;
@@ -1340,7 +1369,7 @@
         team: document.getElementById('f-team').value.trim(),
         contact: document.getElementById('f-contact').value.trim(),
         platform: document.getElementById('f-platform').value,
-        staff: document.getElementById('f-staff').value.trim() || 'EJ',
+        staff: document.getElementById('f-staff').value.trim() || 'Staff',
         status: document.getElementById('f-status').value,
         notes: document.getElementById('f-notes').value.trim(),
         items,
@@ -1671,17 +1700,15 @@
 
     // ATTENDANCE, DTR & WEEKLY PAYROLL
     function getAllStaffNames() {
+      const deletedSet = new Set((appState.deletedStaff || []).map(n => String(n).toLowerCase()));
       const set = new Set([
-        ...Object.keys(DEFAULT_STAFF_RATES),
         ...Object.keys(appState.staffRates || {}),
         ...appState.attendance.map(a => a.staff).filter(Boolean)
       ]);
-      return [...set].filter(name => {
-        if (String(name).toLowerCase() === 'admin11') {
-          return appState.attendance.some(a => String(a.staff).toLowerCase() === 'admin11');
-        }
-        return true;
-      });
+      if (currentSession?.name && isOwnerSession()) {
+        set.add(currentSession.name);
+      }
+      return [...set].filter(name => !deletedSet.has(String(name).toLowerCase()));
     }
 
     function renderStaffChipsAndDatalist() {
@@ -1692,7 +1719,7 @@
       if (dl) dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
 
       const owner = isOwnerSession();
-      const myName = String(currentSession?.name || 'Loko').trim();
+      const myName = String(currentSession?.name || 'Staff').trim();
 
       if (!owner && currentSession) {
         if (input) {
@@ -1779,6 +1806,7 @@
       const input = document.getElementById('att-staff-name');
       const staff = (!owner && currentSession ? currentSession.name : input?.value || '').trim();
       if (!staff) return showToast('Enter or select staff name', true);
+      appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== staff.toLowerCase());
       const role = document.getElementById('att-role').value;
       const status = document.getElementById('att-status').value;
       const note = document.getElementById('att-note').value.trim();
@@ -1848,6 +1876,7 @@
       const name = (document.getElementById('att-staff-name').value || '').trim();
       const role = document.getElementById('att-role').value;
       if (!name) return showToast('Enter staff name first', true);
+      appState.deletedStaff = (appState.deletedStaff || []).filter(n => n.toLowerCase() !== name.toLowerCase());
       if (!appState.staffRates[name]) {
         appState.staffRates[name] = { role, dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: role.toUpperCase() };
       } else {
@@ -1862,7 +1891,9 @@
     function renderAttendance() {
       const dateFilter = document.getElementById('att-filter-date').value;
       const q = (document.getElementById('att-search').value || '').toLowerCase();
+      const deletedSet = new Set((appState.deletedStaff || []).map(n => String(n).toLowerCase()));
       const list = appState.attendance.filter(a => {
+        if (deletedSet.has(String(a.staff || '').toLowerCase())) return false;
         if (dateFilter && a.date !== dateFilter) return false;
         if (q && ![a.staff, a.role, a.note].some(v => String(v || '').toLowerCase().includes(q))) return false;
         return true;
@@ -1877,7 +1908,7 @@
           </div>
           <div class="flex gap-1.5">
             <button type="button" onclick="openAttendanceEditModal('${a.id}')" class="px-2.5 py-1 rounded-lg border bg-white font-semibold">Edit</button>
-            ${isOwnerSession() ? `<button type="button" onclick="deleteAttendanceLog('${a.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700">Del</button>` : ''}
+            ${isOwnerSession() ? `<button type="button" onclick="deleteAttendanceLog('${a.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700">Remove</button>` : ''}
           </div>
         </div>`).join('') : '<p class="text-xs text-slate-400">No attendance logs.</p>';
     }
@@ -1930,19 +1961,28 @@
       renderWeeklyPayroll();
     }
 
-    function deleteStaffWeekLogs(staffName, weekStart) {
+    function deleteStaffCompletely(staffName, weekStart) {
       if (!isOwnerSession()) return;
-      if (!confirm(`Burahin ang logs ni "${staffName}" para sa linggong ${weekStart}?`)) return;
-      const dates = new Set(Array.from({ length: 6 }, (_, i) => addDaysISO(weekStart, i)));
-      appState.attendance = appState.attendance.filter(
-        a => !(a.staff.toLowerCase() === staffName.toLowerCase() && dates.has(a.date))
-      );
-      logActivity(`Deleted weekly attendance for ${staffName} (${weekStart})`, 'Attendance');
+      if (!confirm(`Remove "${staffName}" from staff list, attendance logs, and saved sheets for week ${weekStart}?`)) return;
+      const low = String(staffName).toLowerCase();
+      if (!Array.isArray(appState.deletedStaff)) appState.deletedStaff = [];
+      if (!appState.deletedStaff.some(n => String(n).toLowerCase() === low)) {
+        appState.deletedStaff.push(staffName);
+      }
+      appState.attendance = appState.attendance.filter(a => String(a.staff || '').toLowerCase() !== low);
+      Object.keys(appState.staffRates || {}).forEach(k => {
+        if (String(k).toLowerCase() === low) delete appState.staffRates[k];
+      });
+      Object.keys(appState.staffPayrollSheets || {}).forEach(k => {
+        if (String(k).toLowerCase().startsWith(low + '__')) delete appState.staffPayrollSheets[k];
+      });
+      appState.accounts = (appState.accounts || []).filter(a => String(a.name || '').toLowerCase() !== low);
+      logActivity(`Removed staff ${staffName}`, 'Attendance');
       scheduleCloudSave();
       syncTimeButtonsState();
       renderAttendance();
       renderWeeklyPayroll();
-      showToast(`Deleted ${staffName}'s week logs`);
+      showToast(`Removed ${staffName}`);
     }
 
     function applyPayrollPreset(preset) {
@@ -2009,9 +2049,10 @@
       const basicPay = daysWorked * dailyRate;
       const otPay = totalOtHrs * hourRate * (rules.otMultiplier ?? 1.0);
       const lateDeduction = rules.enforceLateCutoff ? (lateHrs * (rules.latePenaltyPerHour || 0)) : 0;
-      const netPay = Math.max(0, basicPay + otPay + reimbAmt - lateDeduction - caAmt);
+      const totalEarn = basicPay + otPay + reimbAmt;
+      const netPay = Math.max(0, totalEarn - lateDeduction - caAmt);
 
-      return { days, daysWorked, totalRegHrs, totalOtHrs, lateHrs, dailyRate, hourRate, basicPay, otPay, lateDeduction, reimbAmt, caAmt, netPay };
+      return { days, daysWorked, totalRegHrs, totalOtHrs, lateHrs, dailyRate, hourRate, basicPay, otPay, lateDeduction, reimbAmt, caAmt, totalEarn, netPay };
     }
 
     function renderWeeklyPayroll() {
@@ -2040,11 +2081,11 @@
             ${owner ? `
               <button type="button" onclick="openStaffSheetModal('${escapeHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-[#d6e4df] text-[#15443c] font-bold mr-1">Sheet</button>
               <button type="button" onclick="openPayslipModal('${escapeHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-[#1f5c52] text-white font-bold mr-1">Slip</button>
-              <button type="button" onclick="deleteStaffWeekLogs('${escapeHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-red-600 text-white font-bold">Del</button>
+              <button type="button" onclick="deleteStaffCompletely('${escapeHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-red-600 text-white font-bold">Del</button>
             ` : ''}
           </td>
         </tr>`;
-      }).join('');
+      }).join('') || '<tr><td colspan="12" class="py-5 text-center text-slate-400">No staff entries.</td></tr>';
     }
 
     function quickEditDayCell(staff, dateISO) {
@@ -2078,7 +2119,6 @@
       document.getElementById('rule-enforce-cutoff').checked = Boolean(r.enforceLateCutoff);
       document.getElementById('rule-auto-break').checked = Boolean(r.autoBreak9h);
       document.getElementById('rule-auto-break-10h').checked = Boolean(r.autoBreak10h);
-      document.getElementById('rule-owner-pin').value = r.ownerPin || DEFAULT_OWNER_PIN;
       document.getElementById('payroll-settings-modal').classList.remove('hidden');
     }
     function closePayrollSettingsModal() { document.getElementById('payroll-settings-modal').classList.add('hidden'); }
@@ -2093,7 +2133,7 @@
         latePenaltyPerHour: Number(document.getElementById('rule-late-penalty').value) || 0,
         autoBreak9h: document.getElementById('rule-auto-break').checked,
         autoBreak10h: document.getElementById('rule-auto-break-10h').checked,
-        ownerPin: (document.getElementById('rule-owner-pin').value || DEFAULT_OWNER_PIN).trim()
+        ownerPin: appState.payrollRules?.ownerPin || DEFAULT_OWNER_PIN
       };
       logActivity('Updated payroll rules', 'Payroll');
       scheduleCloudSave();
@@ -2102,44 +2142,17 @@
       showToast('Payroll rules saved');
     }
 
-    function requireOwnerPin(cb) {
-      if (!isOwnerSession()) return showToast('Owner access required', true);
-      pendingPinCallback = cb;
-      document.getElementById('pin-input').value = '';
-      document.getElementById('pin-error').classList.add('hidden');
-      document.getElementById('pin-modal').classList.remove('hidden');
-    }
-    function closePinModal() {
-      pendingPinCallback = null;
-      document.getElementById('pin-modal').classList.add('hidden');
-    }
-    function verifyOwnerPin(e) {
-      e.preventDefault();
-      const pin = document.getElementById('pin-input').value.trim();
-      const expected = appState.payrollRules?.ownerPin || DEFAULT_OWNER_PIN;
-      if (pin !== expected) {
-        const err = document.getElementById('pin-error');
-        err.textContent = 'Incorrect Owner PIN.';
-        err.classList.remove('hidden');
-        return;
-      }
-      const cb = pendingPinCallback;
-      closePinModal();
-      if (typeof cb === 'function') cb();
-    }
-
     function openPayslipModal(staff, weekStart) {
-      requireOwnerPin(() => {
-        const p = computeStaffWeekPayroll(staff, weekStart);
-        currentPayslipPayload = { staff, weekStart, p };
-        document.getElementById('ps-staff').textContent = staff;
-        document.getElementById('ps-week-label').textContent = `${weekStart} to ${addDaysISO(weekStart, 5)}`;
-        document.getElementById('ps-basic').textContent = peso(p.basicPay);
-        document.getElementById('ps-ot').textContent = `+${peso(p.otPay)}`;
-        document.getElementById('ps-late').textContent = `-${peso(p.lateDeduction)}`;
-        document.getElementById('ps-net').textContent = peso(p.netPay);
-        document.getElementById('payslip-modal').classList.remove('hidden');
-      });
+      if (!isOwnerSession()) return showToast('Admin access required', true);
+      const p = computeStaffWeekPayroll(staff, weekStart);
+      currentPayslipPayload = { staff, weekStart, p };
+      document.getElementById('ps-staff').textContent = staff;
+      document.getElementById('ps-week-label').textContent = `${weekStart} to ${addDaysISO(weekStart, 5)}`;
+      document.getElementById('ps-basic').textContent = peso(p.basicPay);
+      document.getElementById('ps-ot').textContent = `+${peso(p.otPay)}`;
+      document.getElementById('ps-late').textContent = `-${peso(p.lateDeduction)}`;
+      document.getElementById('ps-net').textContent = peso(p.netPay);
+      document.getElementById('payslip-modal').classList.remove('hidden');
     }
     function closePayslipModal() { document.getElementById('payslip-modal').classList.add('hidden'); }
     function printPayslipModal() {
@@ -2158,62 +2171,63 @@
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Arial, sans-serif'; ctx.textBaseline = 'middle';
       ctx.fillText(`BASTA MONG ISUOT — ${staff.toUpperCase()} (${weekStart})`, 95, 105);
       ctx.fillStyle = '#111827'; ctx.font = 'bold 32px Arial, sans-serif';
-      ctx.fillText(`Days of Duty: ${p.daysWorked} DAYS`, 105, 255);
-      ctx.fillText(`Overtime Amount: ${peso(p.otPay)}`, 105, 330);
-      ctx.fillText(`Total Salary: ${peso(p.netPay)}`, 105, 405);
+      ctx.fillText(`Basic Pay: ${peso(p.basicPay)}`, 105, 240);
+      ctx.fillText(`Overtime Amount: ${peso(p.otPay)}`, 105, 315);
+      ctx.fillText(`Late Deduction: -${peso(p.lateDeduction)}`, 105, 390);
+      ctx.fillStyle = '#1f5c52';
+      ctx.fillText(`Net Pay: ${peso(p.netPay)}`, 105, 480);
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/jpeg', 0.95);
       a.download = `payslip_${staff}_${weekStart}.jpg`;
       a.click();
     }
 
-    // BASTA MONG ISUOT PER-STAFF PAYROLL SHEET
+    // BASTA MONG ISUOT PER-STAFF PAYROLL SHEET (NO PIN FOR ADMIN)
     function openStaffSheetModal(staff, weekStart) {
-      requireOwnerPin(() => {
-        currentSheetStaff = staff;
-        currentSheetWeekStart = weekStart;
-        const key = `${staff}__${weekStart}`;
-        const saved = appState.staffPayrollSheets?.[key] || {};
-        const rateCfg = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS AND CUT' };
-        const p = computeStaffWeekPayroll(staff, weekStart);
+      if (!isOwnerSession()) return showToast('Admin access required', true);
+      currentSheetStaff = staff;
+      currentSheetWeekStart = weekStart;
+      const key = `${staff}__${weekStart}`;
+      const saved = appState.staffPayrollSheets?.[key] || {};
+      const rateCfg = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'PRESS AND CUT' };
+      const p = computeStaffWeekPayroll(staff, weekStart);
 
-        document.getElementById('sheet-modal-title').textContent = `${staff} — Payroll Sheet (${weekStart})`;
-        document.getElementById('sh-dept').value = saved.dept || rateCfg.dept || 'PRODUCTION';
-        document.getElementById('sh-pos').value = saved.position || rateCfg.position || 'PRESS AND CUT';
-        document.getElementById('sh-range').value = `${weekStart} — ${addDaysISO(weekStart, 5)}`;
-        document.getElementById('sh-name').textContent = staff;
-        document.getElementById('sh-daily-rate').value = saved.dailyRate ?? rateCfg.dailyRate ?? 550;
-        document.getElementById('sh-hour-rate').value = saved.hourRate ?? rateCfg.hourRate ?? 68.75;
-        document.getElementById('sh-ca-amt').value = saved.caAmt ?? 0;
-        document.getElementById('sh-ca-note').value = saved.caNote ?? '';
-        document.getElementById('sh-reimb-amt').value = saved.reimbAmt ?? 0;
-        document.getElementById('sh-reimb-note').value = saved.reimbNote ?? '';
+      document.getElementById('sheet-modal-title').textContent = `${staff} — Payroll Sheet (${weekStart})`;
+      document.getElementById('sh-dept').value = saved.dept || rateCfg.dept || 'PRODUCTION';
+      document.getElementById('sh-pos').value = saved.position || rateCfg.position || 'PRESS AND CUT';
+      document.getElementById('sh-range').value = `${weekStart} — ${addDaysISO(weekStart, 5)}`;
+      document.getElementById('sh-name').textContent = staff;
+      document.getElementById('sh-daily-rate').value = saved.dailyRate ?? rateCfg.dailyRate ?? 550;
+      document.getElementById('sh-hour-rate').value = saved.hourRate ?? rateCfg.hourRate ?? 68.75;
+      document.getElementById('sh-ca-amt').value = saved.caAmt ?? 0;
+      document.getElementById('sh-ca-note').value = saved.caNote ?? '';
+      document.getElementById('sh-reimb-amt').value = saved.reimbAmt ?? 0;
+      document.getElementById('sh-reimb-note').value = saved.reimbNote ?? '';
 
-        const dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-        const savedDays = Array.isArray(saved.days) ? saved.days : [];
-        document.getElementById('sh-days-tbody').innerHTML = dayNames.map((dn, i) => {
-          const d = p.days[i];
-          const sd = savedDays[i] || {};
-          const inVal = sd.in ?? d.primary?.timeIn ?? '';
-          const outVal = sd.out ?? d.primary?.timeOut ?? '';
-          const otInVal = sd.otIn ?? d.primary?.otIn ?? '';
-          const otOutVal = sd.otOut ?? d.primary?.otOut ?? '';
-          const evVal = sd.event ?? (d.primary?.note || dn);
-          return `<tr>
-            <td class="border border-[#1e3a8a] p-1"><input class="sh-ev w-full px-1 py-0.5 border rounded" value="${escapeHtml(evVal)}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1 font-semibold">${dn} ${d.dateISO.slice(5)}</td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-in border rounded px-1" value="${inVal}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-out border rounded px-1" value="${outVal}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1 font-bold sh-hrs">0.0</td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otin border rounded px-1" value="${otInVal}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otout border rounded px-1" value="${otOutVal}" oninput="recalcStaffSheet()" /></td>
-            <td class="border border-[#1e3a8a] p-1 font-bold text-[#d97706] sh-othrs">0.0</td>
-          </tr>`;
-        }).join('');
+      const dayNames = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const savedDays = Array.isArray(saved.days) ? saved.days : [];
+      document.getElementById('sh-days-tbody').innerHTML = dayNames.map((dn, i) => {
+        const d = p.days[i];
+        const sd = savedDays[i] || {};
+        const inVal = sd.in ?? d.primary?.timeIn ?? '';
+        const outVal = sd.out ?? d.primary?.timeOut ?? '';
+        const otInVal = sd.otIn ?? d.primary?.otIn ?? '';
+        const otOutVal = sd.otOut ?? d.primary?.otOut ?? '';
+        const evVal = sd.event ?? (d.primary?.note || dn);
+        return `<tr>
+          <td class="border border-[#1e3a8a] p-1"><input class="sh-ev w-full px-1 py-0.5 border rounded" value="${escapeHtml(evVal)}" oninput="recalcStaffSheet()" /></td>
+          <td class="border border-[#1e3a8a] p-1 font-semibold whitespace-nowrap">${dn} ${d.dateISO.slice(5)}</td>
+          <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-in border rounded px-1" value="${inVal}" oninput="recalcStaffSheet()" /></td>
+          <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-out border rounded px-1" value="${outVal}" oninput="recalcStaffSheet()" /></td>
+          <td class="border border-[#1e3a8a] p-1 font-bold sh-hrs">0.0</td>
+          <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otin border rounded px-1" value="${otInVal}" oninput="recalcStaffSheet()" /></td>
+          <td class="border border-[#1e3a8a] p-1"><input type="time" class="sh-otout border rounded px-1" value="${otOutVal}" oninput="recalcStaffSheet()" /></td>
+          <td class="border border-[#1e3a8a] p-1 font-bold text-[#d97706] sh-othrs">0.0</td>
+        </tr>`;
+      }).join('');
 
-        recalcStaffSheet();
-        document.getElementById('staff-sheet-modal').classList.remove('hidden');
-      });
+      recalcStaffSheet();
+      document.getElementById('staff-sheet-modal').classList.remove('hidden');
     }
     function closeStaffSheetModal() { document.getElementById('staff-sheet-modal').classList.add('hidden'); }
 
@@ -2224,7 +2238,7 @@
       const caAmt = Number(document.getElementById('sh-ca-amt').value) || 0;
       const reimbAmt = Number(document.getElementById('sh-reimb-amt').value) || 0;
 
-      let dutyDays = 0, totalOtHrs = 0;
+      let dutyDays = 0, totalDailyHrs = 0, totalOtHrs = 0;
       document.querySelectorAll('#sh-days-tbody tr').forEach(tr => {
         const inM = parseHMToMinutes(tr.querySelector('.sh-in').value);
         const outM = parseHMToMinutes(tr.querySelector('.sh-out').value);
@@ -2239,16 +2253,21 @@
         const otInM = parseHMToMinutes(tr.querySelector('.sh-otin').value);
         const otOutM = parseHMToMinutes(tr.querySelector('.sh-otout').value);
         const otHrs = (otInM !== null && otOutM !== null && otOutM > otInM) ? (otOutM - otInM) / 60 : 0;
+        totalDailyHrs += hrs;
         totalOtHrs += otHrs;
         tr.querySelector('.sh-hrs').textContent = hrs.toFixed(1);
         tr.querySelector('.sh-othrs').textContent = otHrs.toFixed(1);
       });
 
       const otAmt = totalOtHrs * hourRate * (rules.otMultiplier ?? 1.0);
-      const totalSal = Math.max(0, dutyDays * dailyRate + otAmt + reimbAmt - caAmt);
+      const totalEarn = dutyDays * dailyRate + otAmt + reimbAmt;
+      const totalSal = Math.max(0, totalEarn - caAmt);
 
+      document.getElementById('sh-total-daily-hrs').textContent = `${totalDailyHrs.toFixed(1)}h`;
+      document.getElementById('sh-total-ot-hrs').textContent = `${totalOtHrs.toFixed(1)}h`;
       document.getElementById('sh-days-duty').textContent = `${dutyDays} DAYS`;
       document.getElementById('sh-ot-amt').textContent = peso(otAmt);
+      document.getElementById('sh-total-earn').textContent = peso(totalEarn);
       document.getElementById('sh-total-salary').textContent = peso(totalSal);
     }
 
@@ -2292,21 +2311,133 @@
       document.body.classList.remove('print-staff-sheet');
     }
 
+    // FULL-SHEET CANVAS JPG EXPORT (MATCHES THE SHEET BEHIND THE MODAL)
     function downloadStaffSheetJPG() {
       if (!currentSheetStaff || !currentSheetWeekStart) return;
+      const dept = document.getElementById('sh-dept').value || 'PRODUCTION';
+      const pos = document.getElementById('sh-pos').value || 'PRESS AND CUT';
+      const range = document.getElementById('sh-range').value || currentSheetWeekStart;
+      const name = currentSheetStaff.toUpperCase();
+      const dailyRate = document.getElementById('sh-daily-rate').value || '0';
+      const hourRate = document.getElementById('sh-hour-rate').value || '0';
+      const caAmt = Number(document.getElementById('sh-ca-amt').value) || 0;
+      const caNote = document.getElementById('sh-ca-note').value || '';
+      const reimbAmt = Number(document.getElementById('sh-reimb-amt').value) || 0;
+      const reimbNote = document.getElementById('sh-reimb-note').value || '';
+
+      const rows = [...document.querySelectorAll('#sh-days-tbody tr')].map(tr => ({
+        ev: tr.querySelector('.sh-ev').value || '',
+        date: tr.children[1].textContent.trim(),
+        inTime: format12h(tr.querySelector('.sh-in').value) || '—',
+        outTime: format12h(tr.querySelector('.sh-out').value) || '—',
+        hrs: tr.querySelector('.sh-hrs').textContent.trim(),
+        otIn: format12h(tr.querySelector('.sh-otin').value) || '—',
+        otOut: format12h(tr.querySelector('.sh-otout').value) || '—',
+        otHrs: tr.querySelector('.sh-othrs').textContent.trim()
+      }));
+
+      const totalDailyHrs = document.getElementById('sh-total-daily-hrs').textContent;
+      const totalOtHrs = document.getElementById('sh-total-ot-hrs').textContent;
+      const daysDuty = document.getElementById('sh-days-duty').textContent;
+      const otAmt = document.getElementById('sh-ot-amt').textContent;
+      const totalEarn = document.getElementById('sh-total-earn').textContent;
+      const totalSal = document.getElementById('sh-total-salary').textContent;
+
+      const W = 1400, H = 980;
       const canvas = document.createElement('canvas');
-      canvas.width = 1200; canvas.height = 760;
+      canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = '#2c5aa0'; ctx.fillRect(60, 50, 1080, 110);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px Arial, sans-serif'; ctx.textBaseline = 'middle';
-      ctx.fillText(`BASTA MONG ISUOT — ${currentSheetStaff.toUpperCase()} (${currentSheetWeekStart})`, 95, 105);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#1e3a8a';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, W - 48, H - 48);
 
-      ctx.fillStyle = '#111827'; ctx.font = 'bold 32px Arial, sans-serif';
-      ctx.fillText(`Days of Duty: ${document.getElementById('sh-days-duty')?.textContent || '0 DAYS'}`, 105, 255);
-      ctx.fillText(`Overtime Amount: ${document.getElementById('sh-ot-amt')?.textContent || '₱0.00'}`, 105, 330);
-      ctx.fillText(`Total Salary: ${document.getElementById('sh-total-salary')?.textContent || '₱0.00'}`, 105, 405);
+      const drawCell = (x, y, w, h, bg, text, color = '#111827', font = 'bold 16px Arial', align = 'center') => {
+        if (bg) { ctx.fillStyle = bg; ctx.fillRect(x, y, w, h); }
+        ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = color; ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle';
+        const tx = align === 'center' ? x + w / 2 : align === 'right' ? x + w - 12 : x + 12;
+        ctx.fillText(String(text), tx, y + h / 2);
+      };
+
+      const innerW = W - 48;
+      const colW = innerW / 3;
+      drawCell(24, 24, colW, 28, '#2c5aa0', 'DEPARTMENT', '#ffffff', 'bold 13px Arial');
+      drawCell(24 + colW, 24, colW, 28, '#2c5aa0', 'POSITION', '#ffffff', 'bold 13px Arial');
+      drawCell(24 + colW * 2, 24, colW, 28, '#2c5aa0', 'DATE', '#ffffff', 'bold 13px Arial');
+      drawCell(24, 52, colW, 38, '#ffffff', dept);
+      drawCell(24 + colW, 52, colW, 38, '#ffffff', pos);
+      drawCell(24 + colW * 2, 52, colW, 38, '#ffffff', range);
+
+      drawCell(24, 90, colW, 26, '#4b5563', 'NAME', '#ffffff', 'bold 13px Arial');
+      drawCell(24 + colW, 90, colW, 26, '#2c5aa0', 'DAILY RATE', '#ffffff', 'bold 13px Arial');
+      drawCell(24 + colW * 2, 90, colW, 26, '#2c5aa0', 'HOUR RATE', '#ffffff', 'bold 13px Arial');
+      drawCell(24, 116, colW, 38, '#ffffff', name);
+      drawCell(24 + colW, 116, colW, 38, '#ffffff', peso(dailyRate));
+      drawCell(24 + colW * 2, 116, colW, 38, '#ffffff', peso(hourRate));
+
+      const widths = [280, 160, 160, 160, 130, 150, 150, innerW - 1030];
+      const headers = ['EVENT / PROJECT', 'DATE', 'IN', 'OUT', 'DAILY HRS', 'OT IN', 'OT OUT', 'OT HRS'];
+      let cx = 24;
+      headers.forEach((h, i) => {
+        const bg = i >= 5 ? '#d97706' : '#374151';
+        drawCell(cx, 154, widths[i], 34, bg, h, '#ffffff', 'bold 13px Arial');
+        cx += widths[i];
+      });
+
+      let ry = 188;
+      rows.forEach(r => {
+        cx = 24;
+        const vals = [r.ev, r.date, r.inTime, r.outTime, r.hrs, r.otIn, r.otOut, r.otHrs];
+        vals.forEach((v, i) => {
+          const color = i === 7 ? '#d97706' : '#111827';
+          const align = i === 0 ? 'left' : 'center';
+          drawCell(cx, ry, widths[i], 42, '#ffffff', v, color, i === 4 || i === 7 ? 'bold 15px Arial' : '14px Arial', align);
+          cx += widths[i];
+        });
+        ry += 42;
+      });
+
+      // Totals row
+      const leftSpan = widths[0] + widths[1] + widths[2] + widths[3];
+      const otSpan = widths[5] + widths[6];
+      drawCell(24, ry, leftSpan, 36, '#eef2ff', 'TOTALS', '#1e3a8a', 'bold 14px Arial', 'right');
+      drawCell(24 + leftSpan, ry, widths[4], 36, '#eef2ff', totalDailyHrs, '#1e3a8a', 'bold 16px Arial');
+      drawCell(24 + leftSpan + widths[4], ry, otSpan, 36, '#eef2ff', 'TOTAL OT HRS', '#b45309', 'bold 14px Arial', 'right');
+      drawCell(24 + leftSpan + widths[4] + otSpan, ry, widths[7], 36, '#eef2ff', totalOtHrs, '#d97706', 'bold 16px Arial');
+      ry += 36;
+
+      // Deductions & Reimbursements
+      const halfW = innerW / 2;
+      drawCell(24, ry, halfW, 30, '#2563eb', 'CASH ADVANCE & DETAILS', '#ffffff', 'bold 13px Arial', 'left');
+      drawCell(24 + halfW, ry, halfW, 30, '#2563eb', 'REIMBURSEMENT & DETAILS', '#ffffff', 'bold 13px Arial', 'left');
+      drawCell(24, ry + 30, halfW, 95, '#ffffff', `${peso(caAmt)}  —  ${caNote}`, '#111827', '15px Arial', 'left');
+      drawCell(24 + halfW, ry + 30, halfW, 95, '#ffffff', `${peso(reimbAmt)}  —  ${reimbNote}`, '#111827', '15px Arial', 'left');
+      ry += 125;
+
+      // 4 Totals Boxes
+      const qW = innerW / 4;
+      const boxes = [
+        ['DAYS OF DUTY', daysDuty, '#111827'],
+        ['OVERTIME AMOUNT', otAmt, '#1e3a8a'],
+        ['TOTAL EARN', totalEarn, '#047857'],
+        ['TOTAL SALARY', totalSal, '#1e3a8a']
+      ];
+      boxes.forEach(([lbl, val, col], i) => {
+        drawCell(24 + qW * i, ry, qW, 30, '#2563eb', lbl, '#ffffff', 'bold 12px Arial');
+        drawCell(24 + qW * i, ry + 30, qW, 56, '#ffffff', val, col, 'bold 22px Arial');
+      });
+      ry += 86;
+
+      // Signatures
+      ['EMPLOYEE NAME & SIGNATURE', 'SUPERVISOR PRINT NAME & SIGNATURE', 'ACCOUNTANT NAME & SIGNATURE'].forEach((lbl, i) => {
+        drawCell(24 + colW * i, ry, colW, 74, '#ffffff', lbl, '#64748b', '12px Arial');
+      });
+      ry += 74;
+
+      drawCell(24, ry, innerW, 54, '#2c5aa0', 'BASTA MONG ISUOT — SPORTS APPAREL', '#ffffff', 'bold 22px Arial');
 
       const a = document.createElement('a');
       a.href = canvas.toDataURL('image/jpeg', 0.95);
@@ -2381,4 +2512,4 @@
 </html>
 
 
-  
+      
