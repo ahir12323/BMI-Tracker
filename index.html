@@ -1665,14 +1665,56 @@
     }
 
     function renderStaffChipsAndDatalist() {
-      const names = getAllStaffNames();
-      document.getElementById('staff-datalist').innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
-      const cur = (document.getElementById('att-staff-name').value || '').trim();
-      document.getElementById('quick-staff-chips').innerHTML = names.map(n => {
+  const input = document.getElementById('att-staff-name');
+  const chips = document.getElementById('quick-staff-chips');
+  const names = getAllStaffNames();
+  const dl = document.getElementById('staff-datalist');
+  if (dl) dl.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+
+  const role = String(currentSession?.role || '').toLowerCase();
+  const isStaff = Boolean(currentSession) && role !== 'owner' && role !== 'admin';
+  const myName = String(currentSession?.name || currentSession?.username || 'Loko').trim();
+
+  if (isStaff) {
+    if (input) { input.value = myName; input.readOnly = true; }
+    if (chips) chips.innerHTML = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-[#1f5c52] text-white">${escapeHtml(myName)}</span>`;
+  } else {
+    if (input) input.readOnly = false;
+    const cur = (input?.value || '').trim();
+    if (chips) {
+      chips.innerHTML = names.map(n => {
         const active = n.toLowerCase() === cur.toLowerCase();
-        return `<button type="button" onclick="selectStaffChip('${escapeHtml(n)}')" class="px-3 py-1 rounded-full text-xs font-bold border transition ${active ? 'bg-[#1f5c52] text-white border-[#1f5c52]' : 'bg-[#faf9f6] text-slate-700 border-slate-300 hover:bg-[#e1dcd2]'}">${escapeHtml(n)}</button>`;
+        return `<button type="button" onclick="selectStaffChip('${escapeHtml(n)}')" class="px-3 py-1 rounded-full text-xs font-bold border ${active ? 'bg-[#1f5c52] text-white' : 'bg-[#faf9f6] text-slate-700'}">${escapeHtml(n)}</button>`;
       }).join('');
     }
+  }
+
+  // Ayusin ang buttons base sa log ngayong araw
+  const who = (isStaff ? myName : input?.value || '').trim().toLowerCase();
+  const today = todayISO();
+  const logs = (appState.attendance || []).filter(a => a.date === today && String(a.staff || '').toLowerCase() === who);
+  const openShift = logs.find(a => a.timeIn && !a.timeOut);
+  const doneShift = logs.find(a => a.timeIn && a.timeOut);
+  const openOt = logs.find(a => a.otIn && !a.otOut);
+
+  const findBtn = txt => Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').toUpperCase().includes(txt));
+  const btnIn = findBtn('TIMED IN') || findBtn('TIME IN');
+  const btnOut = findBtn('TIME OUT');
+  const btnOtIn = findBtn('OT IN');
+  const btnOtOut = findBtn('OT OUT');
+
+  const show = (el, yes) => { if (el) el.style.display = yes ? '' : 'none'; };
+
+  if (!openShift && !doneShift) {
+    show(btnIn, true); show(btnOut, false); show(btnOtIn, false); show(btnOtOut, false);
+  } else if (openShift) {
+    show(btnIn, false); show(btnOut, true); show(btnOtIn, false); show(btnOtOut, false);
+  } else if (openOt) {
+    show(btnIn, false); show(btnOut, false); show(btnOtIn, false); show(btnOtOut, true);
+  } else {
+    show(btnIn, false); show(btnOut, false); show(btnOtIn, true); show(btnOtOut, false);
+  }
+}
 
     function selectStaffChip(name) {
       document.getElementById('att-staff-name').value = name;
@@ -2288,6 +2330,73 @@
 
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
+  <script>
+(function () {
+  function syncLokoClock() {
+    const raw = localStorage.getItem('bmi_session_v1');
+    let session = null;
+    try { session = raw ? JSON.parse(raw) : null; } catch (e) {}
+
+    const role = String(session?.role || '').toLowerCase();
+    const isStaff = Boolean(session) && role !== 'owner' && role !== 'admin';
+    const myName = String(session?.name || session?.username || 'Loko').trim();
+
+    const input = document.getElementById('att-staff-name');
+    const chips = document.getElementById('quick-staff-chips');
+
+    if (isStaff && input) {
+      if (input.value !== myName) {
+        input.value = myName;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      input.readOnly = true;
+      if (chips) {
+        chips.innerHTML = `<span class="px-3 py-1 rounded-full text-xs font-bold bg-[#1f5c52] text-white">${myName}</span>`;
+      }
+    }
+
+    const findBtn = txt => Array.from(document.querySelectorAll('button'))
+      .find(b => (b.textContent || '').toUpperCase().includes(txt));
+
+    const btnIn = findBtn('TIMED IN') || findBtn('TIME IN');
+    const btnOut = findBtn('TIME OUT');
+    const btnOtIn = findBtn('OT IN');
+    const btnOtOut = findBtn('OT OUT');
+
+    if (!btnIn && !btnOut) return;
+
+    const rows = Array.from(document.querySelectorAll('table tbody tr'));
+    const targetName = (isStaff ? myName : (input?.value || 'EJ')).trim().toLowerCase();
+    const myRow = rows.find(r => (r.cells?.[0]?.textContent || '').toLowerCase().includes(targetName));
+    const rowText = (myRow?.textContent || '').toLowerCase();
+
+    const hasOpenShift = rowText.includes('open');
+    const hasOt = /\d+(\.\d+)?\s*h/.test((myRow?.cells?.[myRow.cells.length - 1]?.textContent || ''));
+
+    const show = (el, yes) => { if (el) el.style.display = yes ? '' : 'none'; };
+
+    if (hasOpenShift) {
+      show(btnIn, false);
+      show(btnOut, true);
+      show(btnOtIn, false);
+      show(btnOtOut, false);
+    } else if (rowText.includes(':') && !hasOpenShift) {
+      show(btnIn, false);
+      show(btnOut, false);
+      show(btnOtIn, !hasOt);
+      show(btnOtOut, hasOt);
+    } else {
+      show(btnIn, true);
+      show(btnOut, false);
+      show(btnOtIn, false);
+      show(btnOtOut, false);
+    }
+  }
+
+  setInterval(syncLokoClock, 400);
+  document.addEventListener('click', () => setTimeout(syncLokoClock, 150));
+})();
+</script>
 </body>
 </html>
 
