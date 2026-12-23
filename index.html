@@ -263,6 +263,8 @@
     </div>
   </div>
 
+
+
   <!-- AUTH GATE (Light Editorial Sportswear Styled) -->
   <div id="auth-gate" class="no-print fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bmi-auth-card w-full max-w-md overflow-hidden my-auto">
@@ -512,7 +514,6 @@
       </section>
 
 
-
 <!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div><h1 class="text-2xl font-bold text-slate-900">Expenses</h1><p class="text-xs text-slate-500">Shop &amp; production costs</p></div>
@@ -694,8 +695,7 @@
     <button type="button" onclick="switchTab('activity'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left"><i data-lucide="activity" class="w-4 h-4 text-red-700"></i>Activity</button>
   </div>
 
-
-  <!-- ADD / EDIT INVOICE MODAL -->
+  <!-- ADD / EDIT INVOICE MODAL (ADDED PO # FIELD) -->
   <div id="add-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-3 md:p-6 overflow-y-auto">
     <div class="max-w-4xl mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
       <div class="px-5 py-4 bg-[#f6f4ef] border-b border-[#dcd5c7] flex items-center justify-between">
@@ -706,6 +706,7 @@
         <input type="hidden" id="edit-order-id" />
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div><label class="font-bold text-slate-600">Invoice #</label><input id="f-invoice-no" required class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-bold text-slate-600">PO #</label><input id="f-po-no" placeholder="Optional" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-slate-600">Invoice Date</label><input id="f-invoice-date" type="date" required class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-slate-600">Due Date</label><input id="f-due-date" type="date" required class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-slate-600">Platform</label><select id="f-platform" class="mt-1 w-full border rounded-xl px-3 py-2"><option>Walk-in</option><option>Facebook</option><option>Shopee</option><option>TikTok</option><option>Referral</option></select></div>
@@ -714,7 +715,7 @@
           <div><label class="font-bold text-slate-600">Contact</label><input id="f-contact" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-slate-600">Assigned Staff</label><input id="f-staff" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-slate-600">Stage</label><select id="f-status" class="mt-1 w-full border rounded-xl px-3 py-2"><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select></div>
-          <div class="md:col-span-3"><label class="font-bold text-slate-600">Notes</label><input id="f-notes" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
+          <div class="md:col-span-2"><label class="font-bold text-slate-600">Notes</label><input id="f-notes" class="mt-1 w-full border rounded-xl px-3 py-2" /></div>
         </div>
         <div class="border border-slate-200 rounded-xl overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[640px]">
@@ -744,6 +745,10 @@
       </form>
     </div>
   </div>
+
+      
+
+
 
   <!-- CLIENT MODAL -->
   <div id="client-modal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 p-4 overflow-y-auto">
@@ -942,8 +947,6 @@
     </div>
   </div>
 
-
-
   <script>
     const SUPABASE_URL = 'https://ivyguaakuzvbgwfulfzk.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_beEOHsSBsJePUrn-nBHgrA_nDLKmkmk';
@@ -964,6 +967,7 @@
     };
 
     let supabaseClient = null;
+    let realtimeChannel = null;
     let appState = null;
     let currentSession = null;
     let currentTab = 'dashboard';
@@ -974,6 +978,7 @@
     let currentSheetWeekStart = null;
     let monthlyChartInstance = null;
     let cloudSaveTimer = null;
+    let isApplyingCloudUpdate = false;
 
     function uid(prefix = 'id') { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
     function escapeHtml(v) { return String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
@@ -1111,13 +1116,44 @@
         const keyOk = key.length > 20 && !key.endsWith('.placeholder');
         if (window.supabase && urlOk && keyOk) {
           supabaseClient = window.supabase.createClient(SUPABASE_URL.trim(), key);
+          subscribeRealtime();
         } else {
           supabaseClient = null;
-          console.warn('[BMI Supabase] Invalid URL or ANON key format.');
         }
       } catch (err) {
         supabaseClient = null;
         console.error('[BMI Supabase init error]', err);
+      }
+    }
+
+    function subscribeRealtime() {
+      if (!supabaseClient || realtimeChannel) return;
+      try {
+        realtimeChannel = supabaseClient
+          .channel('bmi-state-live')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
+            payload => {
+              const nextPayload = payload?.new?.payload;
+              if (!nextPayload || isApplyingCloudUpdate) return;
+              const incomingTime = Date.parse(payload?.new?.updated_at || nextPayload.updatedAt || 0) || 0;
+              const currentTime = Date.parse(appState?.updatedAt || 0) || 0;
+              if (incomingTime > currentTime) {
+                isApplyingCloudUpdate = true;
+                appState = normalizeState(nextPayload);
+                appState.updatedAt = payload?.new?.updated_at || appState.updatedAt;
+                saveLocalState();
+                applyFiltersAndRender();
+                const st = document.getElementById('conn-status');
+                if (st) st.textContent = 'Supabase Live';
+                isApplyingCloudUpdate = false;
+              }
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        console.warn('[BMI Realtime subscribe warning]', err);
       }
     }
 
@@ -1131,15 +1167,11 @@
           .maybeSingle();
 
         if (error) {
-          console.error('[BMI Supabase load error]', error.message, error);
           const st = document.getElementById('conn-status');
           if (st) st.textContent = `Cloud Error: ${error.code || 'RLS'}`;
           return null;
         }
-        if (!data?.payload || Object.keys(data.payload).length === 0) {
-          console.warn('[BMI Supabase] Connected, pero empty payload pa ang row:', SUPABASE_ROW_ID);
-          return null;
-        }
+        if (!data?.payload || Object.keys(data.payload).length === 0) return null;
         const normalized = normalizeState(data.payload);
         if (data.updated_at) normalized.updatedAt = data.updated_at;
         return normalized;
@@ -1163,7 +1195,6 @@
 
           const st = document.getElementById('conn-status');
           if (error) {
-            console.error('[BMI Supabase save error]', error.message, error);
             if (st) st.textContent = `Sync Blocked (${error.code || 'RLS'})`;
           } else if (st) {
             st.textContent = 'Supabase Synced';
@@ -1186,7 +1217,7 @@
       if (appState.activity.length > 200) appState.activity.length = 200;
     }
 
-    // AUTH + CREATE ADMIN PIN
+    // AUTH + STRICT PIN CHECK + CREATE ADMIN PIN
     function setAuthMode(mode) {
       const isReg = mode === 'register';
       document.getElementById('auth-tab-login').className = !isReg ? 'bmi-pressable py-2.5 rounded-xl bg-white text-zinc-900 shadow-sm' : 'bmi-pressable py-2.5 rounded-xl text-stone-600 hover:text-zinc-900';
@@ -1215,23 +1246,28 @@
       const role = document.getElementById('auth-role').value;
       const errEl = document.getElementById('auth-error');
 
+      const existing = (appState.users || []).find(u => u.name.toLowerCase() === name.toLowerCase());
+
       if (role === 'Owner • Admin') {
         const expectedPin = getOwnerPin();
-        const matchedOwner = (appState.users || []).find(
-          u => u.name.toLowerCase() === name.toLowerCase() && u.role === 'Owner • Admin' && u.pass === pass
-        );
-        if (!matchedOwner && pass !== expectedPin) {
+        const validOwnerUser = existing && existing.role === 'Owner • Admin' && existing.pass === pass;
+        const validOwnerPin = pass === expectedPin;
+        if (!validOwnerUser && !validOwnerPin) {
           errEl.textContent = 'Invalid Owner PIN for Owner • Admin access.';
           errEl.classList.remove('hidden');
           return;
         }
-      }
-
-      const existing = (appState.users || []).find(u => u.name.toLowerCase() === name.toLowerCase());
-      if (existing && existing.pass && existing.pass !== pass && role !== 'Owner • Admin') {
-        errEl.textContent = 'Incorrect PIN for this account.';
-        errEl.classList.remove('hidden');
-        return;
+      } else {
+        if (existing && existing.pass && existing.pass !== pass) {
+          errEl.textContent = 'Incorrect PIN for this account.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!existing && pass.length < 4) {
+          errEl.textContent = 'Enter at least 4-character PIN or register first.';
+          errEl.classList.remove('hidden');
+          return;
+        }
       }
 
       currentSession = { name: existing?.name || name, role, station: existing?.station || 'Staff' };
@@ -1323,7 +1359,11 @@
       switchTab(owner ? currentTab : 'attendance');
     }
 
-    function toggleMobileMoreMenu(force) {
+
+
+
+
+function toggleMobileMoreMenu(force) {
       const menu = document.getElementById('mob-more-menu');
       if (!menu) return;
       const nextHidden = typeof force === 'boolean' ? !force : !menu.classList.contains('hidden');
@@ -1386,8 +1426,23 @@
       return { subtotal, cogs, total, paid, balance, status };
     }
 
+    function syncYearFilterOptions() {
+      const years = new Set(['2025', '2026', String(new Date().getFullYear())]);
+      (appState?.orders || []).forEach(o => { if (o.invoiceDate) years.add(String(o.invoiceDate).slice(0, 4)); });
+      (appState?.expenses || []).forEach(e => { if (e.date) years.add(String(e.date).slice(0, 4)); });
+      const sorted = [...years].filter(Boolean).sort((a, b) => b.localeCompare(a));
+      ['filter-year', 'exp-filter-year'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const cur = sel.value || '2026';
+        sel.innerHTML = '<option value="ALL">All Years</option>' + sorted.map(y => `<option value="${y}">${y}</option>`).join('');
+        sel.value = sorted.includes(cur) || cur === 'ALL' ? cur : 'ALL';
+      });
+    }
+
     function applyFiltersAndRender() {
       if (!currentSession) return;
+      syncYearFilterOptions();
       if (isOwnerSession()) renderDashboard();
       renderOrders();
       if (isOwnerSession()) {
@@ -1487,14 +1542,7 @@
       }
     }
 
-
-
-    
-
-
-
-
-// ORDERS & INVOICES
+    // ORDERS & INVOICES
     function renderOrders() {
       const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const st = document.getElementById('logbook-status-filter')?.value || 'ALL';
@@ -1529,14 +1577,14 @@
                 <span class="text-xs font-extrabold text-[#14532d]">${escapeHtml(o.invoiceNo)}</span>
                 <span class="text-sm font-bold text-slate-900">${escapeHtml(o.client)}</span>
                 ${o.team ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(o.team)}</span>` : ''}
-                <button type="button" onclick="cycleOrderStage('${o.id}')" class="bmi-pressable text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-800 border border-red-200 hover:bg-red-100">${escapeHtml(o.status)}</button>
+                <button type="button" data-action="cycle-stage" data-id="${escapeHtml(o.id)}" class="bmi-pressable text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-50 text-red-800 border border-red-200 hover:bg-red-100">${escapeHtml(o.status)}</button>
               </div>
               <p class="text-xs text-slate-500">${escapeHtml(o.invoiceDate)} • Staff: <strong>${escapeHtml(o.staff || '—')}</strong> • ${itemsTxt || 'No items'}</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               ${owner ? `<span class="text-sm font-extrabold text-slate-900 mr-2">${peso(t.total)}</span>` : ''}
-              <button type="button" onclick="openDetailsModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-slate-50">View</button>
-              ${owner ? `<button type="button" onclick="openEditOrderModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">Edit</button>` : ''}
+              <button type="button" data-action="view-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl border text-xs font-semibold hover:bg-slate-50">View</button>
+              ${owner ? `<button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold">Edit</button>` : ''}
             </div>
           </div>`;
       }).join('') || '<div class="bg-white border rounded-2xl p-6 text-center text-xs text-slate-400">No matching orders.</div>';
@@ -1615,9 +1663,9 @@
             <td class="py-2.5 px-3 text-rose-700">${peso(t.balance)}</td>
             <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge}">${t.status}</span></td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-              <button type="button" onclick="openDetailsModal('${o.id}')" class="bmi-pressable px-2 py-1 rounded border text-[11px]">View</button>
-              <button type="button" onclick="openEditOrderModal('${o.id}')" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[11px]">Edit</button>
-              <button type="button" onclick="toggleArchiveOrder('${o.id}')" class="bmi-pressable px-2 py-1 rounded border text-[11px]">${o.archived ? 'Restore' : 'Archive'}</button>
+              <button type="button" data-action="view-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">View</button>
+              <button type="button" data-action="edit-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[11px]">Edit</button>
+              <button type="button" data-action="archive-order" data-id="${escapeHtml(o.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">${o.archived ? 'Restore' : 'Archive'}</button>
             </td>
           </tr>`;
       }).join('') || '<tr><td colspan="11" class="py-6 text-center text-slate-400">No invoices found.</td></tr>';
@@ -1638,13 +1686,24 @@
       renderDashboard();
     }
 
+    function getNextInvoiceNumber() {
+      const yr = new Date().getFullYear();
+      let maxSeq = 0;
+      (appState?.orders || []).forEach(o => {
+        const m = String(o.invoiceNo || '').match(new RegExp(`^INV-${yr}-(\\d+)$`, 'i'));
+        if (m) maxSeq = Math.max(maxSeq, Number(m[1]) || 0);
+      });
+      return `INV-${yr}-${String(maxSeq + 1).padStart(3, '0')}`;
+    }
+
     // INVOICE BUILDER MODAL
     function openAddModal() {
       if (!isOwnerSession()) return;
       document.getElementById('add-modal-title').textContent = 'New Sales Invoice';
       document.getElementById('edit-order-id').value = '';
       document.getElementById('delete-order-btn').classList.add('hidden');
-      document.getElementById('f-invoice-no').value = `INV-2026-${String(appState.orders.length + 1).padStart(3, '0')}`;
+      document.getElementById('f-invoice-no').value = getNextInvoiceNumber();
+      document.getElementById('f-po-no').value = '';
       document.getElementById('f-invoice-date').value = todayISO();
       document.getElementById('f-due-date').value = addDaysISO(todayISO(), 7);
       document.getElementById('f-platform').value = 'Walk-in';
@@ -1673,6 +1732,7 @@
       document.getElementById('edit-order-id').value = ord.id;
       document.getElementById('delete-order-btn').classList.remove('hidden');
       document.getElementById('f-invoice-no').value = ord.invoiceNo;
+      document.getElementById('f-po-no').value = ord.poNo || '';
       document.getElementById('f-invoice-date').value = ord.invoiceDate;
       document.getElementById('f-due-date').value = ord.dueDate || ord.invoiceDate;
       document.getElementById('f-platform').value = ord.platform || 'Walk-in';
@@ -1738,7 +1798,7 @@
       const payload = {
         id: editId || uid('ord'),
         invoiceNo: document.getElementById('f-invoice-no').value.trim(),
-        poNo: '',
+        poNo: (document.getElementById('f-po-no')?.value || '').trim(),
         invoiceDate: document.getElementById('f-invoice-date').value,
         dueDate: document.getElementById('f-due-date').value,
         platform: document.getElementById('f-platform').value,
@@ -1910,8 +1970,8 @@
           <td class="py-2 px-3">${escapeHtml(e.ref || '—')}</td>
           <td class="py-2 px-3 font-bold text-rose-700">${peso(e.amount)}</td>
           <td class="py-2 px-3 text-right space-x-1">
-            <button type="button" onclick="editExpenseEntry('${e.id}')" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button>
-            <button type="button" onclick="deleteExpenseEntry('${e.id}')" class="bmi-pressable px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Del</button>
+            <button type="button" data-action="edit-exp" data-id="${escapeHtml(e.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button>
+            <button type="button" data-action="del-exp" data-id="${escapeHtml(e.id)}" class="bmi-pressable px-2 py-1 rounded bg-rose-600 text-white text-[11px]">Del</button>
           </td>
         </tr>`).join('') || '<tr><td colspan="8" class="py-6 text-center text-slate-400">No expenses.</td></tr>';
     }
@@ -1921,6 +1981,14 @@
       const dl = document.getElementById('client-datalist');
       if (!dl) return;
       dl.innerHTML = (appState.clients || []).map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+    }
+    function getNextClientCode() {
+      let maxSeq = 0;
+      (appState?.clients || []).forEach(c => {
+        const m = String(c.code || '').match(/^CLI-(\d+)$/i);
+        if (m) maxSeq = Math.max(maxSeq, Number(m[1]) || 0);
+      });
+      return `CLI-${String(maxSeq + 1).padStart(3, '0')}`;
     }
     function openClientModal(id = null) {
       const c = id ? appState.clients.find(x => x.id === id) : null;
@@ -1940,7 +2008,7 @@
       const id = document.getElementById('c-edit-id').value;
       const obj = {
         id: id || uid('cli'),
-        code: `CLI-${String((appState.clients?.length || 0) + 1).padStart(3, '0')}`,
+        code: getNextClientCode(),
         name: document.getElementById('c-name').value.trim(),
         contactPerson: document.getElementById('c-contact-person').value.trim(),
         phone: document.getElementById('c-phone').value.trim(),
@@ -1976,7 +2044,7 @@
             <td class="py-2 px-3 text-center">${ords.length}</td>
             <td class="py-2 px-3 text-right font-bold">${peso(purchases)}</td>
             <td class="py-2 px-3 text-right font-bold text-rose-700">${peso(balance)}</td>
-            <td class="py-2 px-3 text-right"><button type="button" onclick="openClientModal('${c.id}')" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button></td>
+            <td class="py-2 px-3 text-right"><button type="button" data-action="edit-client" data-id="${escapeHtml(c.id)}" class="bmi-pressable px-2 py-1 rounded border text-[11px]">Edit</button></td>
           </tr>`;
       }).join('') || '<tr><td colspan="10" class="py-6 text-center text-slate-400">No clients.</td></tr>';
     }
@@ -1998,7 +2066,7 @@
       const chips = document.getElementById('quick-staff-chips');
       if (chips) {
         chips.innerHTML = names.map(n => `
-          <button type="button" onclick="selectStaffChip('${escapeHtml(n)}')" class="bmi-pressable px-2.5 py-1 rounded-full border border-[#d8d1c5] bg-[#faf9f6] hover:bg-red-50 hover:border-red-200 text-xs font-semibold text-slate-700">${escapeHtml(n)}</button>
+          <button type="button" data-action="select-staff" data-staff="${escapeHtml(n)}" class="bmi-pressable px-2.5 py-1 rounded-full border border-[#d8d1c5] bg-[#faf9f6] hover:bg-red-50 hover:border-red-200 text-xs font-semibold text-slate-700">${escapeHtml(n)}</button>
         `).join('');
       }
       const inp = document.getElementById('att-staff-name');
@@ -2150,6 +2218,49 @@
       return Math.round(((inM - cutM) / 60) * 100) / 100;
     }
 
+    // UNIFIED PAYROLL CALCULATOR (Table, Self Sheet, Sheet Modal, Payslip)
+    function computeStaffWeekPayroll(staff, monday) {
+      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
+      const rateInfo = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'STAFF' };
+      const sheet = appState.staffPayrollSheets?.[`${staff}__${monday}`] || {};
+      const dailyRate = Number(sheet.dailyRate ?? rateInfo.dailyRate) || 550;
+      const hourRate = Number(sheet.hourRate ?? rateInfo.hourRate) || (dailyRate / (rules.regularHours || 8));
+      const days = [0, 1, 2, 3, 4, 5].map(i => addDaysISO(monday, i));
+
+      let sumDaily = 0, sumOt = 0, sumLate = 0, dutyDays = 0;
+      const dayRows = days.map((iso, idx) => {
+        const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
+        const ov = sheet.days?.[idx] || {};
+        const tIn = ov.timeIn ?? rec?.timeIn ?? '';
+        const tOut = ov.timeOut ?? rec?.timeOut ?? '';
+        const otIn = ov.otIn ?? rec?.otIn ?? '';
+        const otOut = ov.otOut ?? rec?.otOut ?? '';
+        const calc = (tIn || tOut || otIn || otOut)
+          ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
+          : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
+        const lateH = rec ? computeLateHours(rec) : 0;
+        if (calc.dailyHrs > 0) dutyDays++;
+        sumDaily += calc.dailyHrs;
+        sumOt += calc.otHrs;
+        sumLate += lateH;
+        return { idx, iso, rec, ov, tIn, tOut, otIn, otOut, dailyHrs: calc.dailyHrs, otHrs: calc.otHrs, lateH };
+      });
+
+      const basicPay = dutyDays * dailyRate;
+      const otPay = sumOt * hourRate * (Number(rules.otMultiplier) || 1);
+      const lateDeduction = sumLate * (Number(rules.latePenaltyPerHour) || 0);
+      const caAmt = Number(sheet.caAmt) || 0;
+      const reimbAmt = Number(sheet.reimbAmt) || 0;
+      const totalEarn = basicPay + otPay;
+      const netPay = Math.max(0, totalEarn - lateDeduction - caAmt + reimbAmt);
+
+      return {
+        staff, monday, sheet, rateInfo, dailyRate, hourRate,
+        dayRows, dutyDays, sumDaily, sumOt, sumLate,
+        basicPay, otPay, lateDeduction, caAmt, reimbAmt, totalEarn, netPay
+      };
+    }
+
     function applyPayrollPreset(preset) {
       const base = preset === 'last-week' ? addDaysISO(todayISO(), -7) : todayISO();
       document.getElementById('payroll-week-start').value = getMondayOfWeek(base);
@@ -2175,57 +2286,29 @@
         return;
       }
 
-      const staff = currentSession.name;
-      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
-      const rateInfo = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'STAFF' };
-      const dailyRate = Number(rateInfo.dailyRate) || 550;
-      const hourRate = Number(rateInfo.hourRate) || dailyRate / (rules.regularHours || 8);
-      const sheet = appState.staffPayrollSheets?.[`${staff}__${monday}`] || {};
-      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-      let sumDaily = 0, sumOt = 0, dutyDays = 0;
-      const rowsHtml = days.map((lbl, idx) => {
-        const iso = addDaysISO(monday, idx);
-        const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
-        const ov = sheet.days?.[idx] || {};
-        const tIn = ov.timeIn ?? rec?.timeIn ?? '';
-        const tOut = ov.timeOut ?? rec?.timeOut ?? '';
-        const otIn = ov.otIn ?? rec?.otIn ?? '';
-        const otOut = ov.otOut ?? rec?.otOut ?? '';
-        const calc = (tIn || tOut || otIn || otOut)
-          ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
-          : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
-        if (calc.dailyHrs > 0) dutyDays++;
-        sumDaily += calc.dailyHrs;
-        sumOt += calc.otHrs;
-        return `
-          <tr>
-            <td class="p-1.5 border border-[#1e3a8a] text-left">${escapeHtml(ov.event || rec?.note || '—')}</td>
-            <td class="p-1.5 border border-[#1e3a8a] font-bold">${lbl} <span class="text-[10px] text-slate-500">${iso.slice(5)}</span></td>
-            <td class="p-1.5 border border-[#1e3a8a]">${format12h(tIn) || '--:--'}</td>
-            <td class="p-1.5 border border-[#1e3a8a]">${format12h(tOut) || '--:--'}</td>
-            <td class="p-1.5 border border-[#1e3a8a] font-bold">${calc.dailyHrs.toFixed(1)}</td>
-            <td class="p-1.5 border border-[#1e3a8a]">${format12h(otIn) || '--:--'}</td>
-            <td class="p-1.5 border border-[#1e3a8a]">${format12h(otOut) || '--:--'}</td>
-            <td class="p-1.5 border border-[#1e3a8a] font-bold text-amber-700">${calc.otHrs.toFixed(1)}</td>
-          </tr>`;
-      }).join('');
-
-      const caAmt = Number(sheet.caAmt) || 0;
-      const reimbAmt = Number(sheet.reimbAmt) || 0;
-      const otAmt = sumOt * hourRate * (Number(rules.otMultiplier) || 1);
-      const totalEarn = dutyDays * dailyRate + otAmt;
-      const totalSalary = Math.max(0, totalEarn - caAmt + reimbAmt);
+      const p = computeStaffWeekPayroll(currentSession.name, monday);
+      const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const rowsHtml = p.dayRows.map(r => `
+        <tr>
+          <td class="p-1.5 border border-[#1e3a8a] text-left">${escapeHtml(r.ov.event || r.rec?.note || '—')}</td>
+          <td class="p-1.5 border border-[#1e3a8a] font-bold">${labels[r.idx]} <span class="text-[10px] text-slate-500">${r.iso.slice(5)}</span></td>
+          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.tIn) || '--:--'}</td>
+          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.tOut) || '--:--'}</td>
+          <td class="p-1.5 border border-[#1e3a8a] font-bold">${r.dailyHrs.toFixed(1)}</td>
+          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.otIn) || '--:--'}</td>
+          <td class="p-1.5 border border-[#1e3a8a]">${format12h(r.otOut) || '--:--'}</td>
+          <td class="p-1.5 border border-[#1e3a8a] font-bold text-amber-700">${r.otHrs.toFixed(1)}</td>
+        </tr>`).join('');
 
       card.classList.remove('hidden');
-      title.textContent = `Payroll Sheet • ${escapeHtml(staff)}`;
-      rangeEl.textContent = `${escapeHtml(sheet.dept || rateInfo.dept || 'PRODUCTION')} • ${escapeHtml(sheet.position || rateInfo.position || 'STAFF')} • ${monday} — ${addDaysISO(monday, 5)}`;
+      title.textContent = `Payroll Sheet • ${escapeHtml(p.staff)}`;
+      rangeEl.textContent = `${escapeHtml(p.sheet.dept || p.rateInfo.dept || 'PRODUCTION')} • ${escapeHtml(p.sheet.position || p.rateInfo.position || 'STAFF')} • ${monday} — ${addDaysISO(monday, 5)}`;
 
       body.innerHTML = `
         <div class="grid grid-cols-3 border border-[#1e3a8a] text-center bg-[#faf9f6]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">DAILY RATE</span><strong>${peso(sheet.dailyRate ?? dailyRate)}</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">HOUR RATE</span><strong>${peso(sheet.hourRate ?? hourRate)}</strong></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-slate-500 block">TOTAL HRS</span><strong>${sumDaily.toFixed(1)}h / ${sumOt.toFixed(1)}h OT</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">DAILY RATE</span><strong>${peso(p.dailyRate)}</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">HOUR RATE</span><strong>${peso(p.hourRate)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-slate-500 block">TOTAL HRS</span><strong>${p.sumDaily.toFixed(1)}h / ${p.sumOt.toFixed(1)}h OT</strong></div>
         </div>
         <table class="w-full text-center border-collapse min-w-[760px]">
           <thead>
@@ -2243,10 +2326,10 @@
           <tbody>${rowsHtml}</tbody>
         </table>
         <div class="grid grid-cols-2 sm:grid-cols-4 border border-[#1e3a8a] text-center bg-[#eef2ff]">
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">DAYS OF DUTY</span><strong class="text-sm">${dutyDays} DAYS</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">OVERTIME AMT</span><strong class="text-sm text-[#1e3a8a]">${peso(otAmt)}</strong></div>
-          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL EARN</span><strong class="text-sm text-emerald-700">${peso(totalEarn)}</strong></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL SALARY</span><strong class="text-sm text-[#1e3a8a]">${peso(totalSalary)}</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">DAYS OF DUTY</span><strong class="text-sm">${p.dutyDays} DAYS</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">OVERTIME AMT</span><strong class="text-sm text-[#1e3a8a]">${peso(p.otPay)}</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL EARN</span><strong class="text-sm text-emerald-700">${peso(p.totalEarn)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL SALARY</span><strong class="text-sm text-[#1e3a8a]">${peso(p.netPay)}</strong></div>
         </div>
       `;
     }
@@ -2255,55 +2338,27 @@
       const weekInput = document.getElementById('payroll-week-start');
       if (!weekInput.value) weekInput.value = getMondayOfWeek(todayISO());
       const monday = getMondayOfWeek(weekInput.value);
-      const days = [0, 1, 2, 3, 4, 5].map(i => addDaysISO(monday, i));
       const owner = isOwnerSession();
-      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
       const names = owner ? getAllStaffNames() : [currentSession?.name].filter(Boolean);
 
       document.getElementById('weekly-payroll-tbody').innerHTML = names.map(staff => {
-        const rateInfo = appState.staffRates[staff] || { dailyRate: 550, hourRate: 68.75 };
-        const hourRate = Number(rateInfo.hourRate) || (Number(rateInfo.dailyRate) || 550) / (rules.regularHours || 8);
-        const sheetKey = `${staff}__${monday}`;
-        const sheet = appState.staffPayrollSheets?.[sheetKey] || {};
-
-        let sumDaily = 0, sumOt = 0, sumLate = 0, dutyDays = 0;
-        const dayCells = days.map((iso, idx) => {
-          const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
-          const ov = sheet.days?.[idx];
-          const tIn = ov?.timeIn ?? rec?.timeIn ?? '';
-          const tOut = ov?.timeOut ?? rec?.timeOut ?? '';
-          const otIn = ov?.otIn ?? rec?.otIn ?? '';
-          const otOut = ov?.otOut ?? rec?.otOut ?? '';
-          const calc = (tIn || tOut || otIn || otOut)
-            ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
-            : { dailyHrs: Number(ov?.dailyHrs) || 0, otHrs: Number(ov?.otHrs) || 0 };
-          const lateH = rec ? computeLateHours(rec) : 0;
-          if (calc.dailyHrs > 0) dutyDays++;
-          sumDaily += calc.dailyHrs;
-          sumOt += calc.otHrs;
-          sumLate += lateH;
-          const label = tIn ? `${format12h(tIn)}–${tOut ? format12h(tOut) : '?'}` : (calc.dailyHrs > 0 ? `${calc.dailyHrs}h` : '—');
+        const p = computeStaffWeekPayroll(staff, monday);
+        const dayCells = p.dayRows.map(r => {
+          const label = r.tIn ? `${format12h(r.tIn)}–${r.tOut ? format12h(r.tOut) : '?'}` : (r.dailyHrs > 0 ? `${r.dailyHrs}h` : '—');
           return `<td class="py-2 px-1 text-center text-[11px]"><span class="px-1.5 py-0.5 rounded bg-slate-100">${escapeHtml(label)}</span></td>`;
         }).join('');
-
-        const basicPay = sumDaily * hourRate;
-        const otPay = sumOt * hourRate * (Number(rules.otMultiplier) || 1);
-        const latePen = sumLate * (Number(rules.latePenaltyPerHour) || 0);
-        const caAmt = Number(sheet.caAmt) || 0;
-        const reimbAmt = Number(sheet.reimbAmt) || 0;
-        const netPay = Math.max(0, basicPay + otPay - latePen - caAmt + reimbAmt);
 
         return `
           <tr>
             <td class="py-2 px-2.5 font-bold">${escapeHtml(staff)}</td>
             ${dayCells}
-            <td class="py-2 text-center text-rose-700 font-semibold">${sumLate.toFixed(1)}h</td>
-            <td class="py-2 text-center text-amber-700 font-semibold">${sumOt.toFixed(1)}h</td>
-            <td class="py-2 px-1.5 text-right payroll-rate-col">${peso(hourRate)}/h</td>
-            <td class="py-2 px-2 text-right font-extrabold text-[#14532d] payroll-rate-col">${peso(netPay)}</td>
+            <td class="py-2 text-center text-rose-700 font-semibold">${p.sumLate.toFixed(1)}h</td>
+            <td class="py-2 text-center text-amber-700 font-semibold">${p.sumOt.toFixed(1)}h</td>
+            <td class="py-2 px-1.5 text-right payroll-rate-col">${peso(p.hourRate)}/h</td>
+            <td class="py-2 px-2 text-right font-extrabold text-[#14532d] payroll-rate-col">${peso(p.netPay)}</td>
             <td class="py-2 px-2.5 text-center whitespace-nowrap space-x-1 payroll-rate-col">
-              <button type="button" onclick="openStaffSheetModal('${escapeHtml(staff)}','${monday}')" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[10px] font-bold">Sheet</button>
-              <button type="button" onclick="openPayslipModal('${escapeHtml(staff)}','${monday}')" class="bmi-pressable px-2 py-1 rounded border text-[10px] font-bold">Slip</button>
+              <button type="button" data-action="open-sheet" data-staff="${escapeHtml(staff)}" data-monday="${monday}" class="bmi-pressable px-2 py-1 rounded bg-zinc-900 hover:bg-red-800 text-white text-[10px] font-bold">Sheet</button>
+              <button type="button" data-action="open-slip" data-staff="${escapeHtml(staff)}" data-monday="${monday}" class="bmi-pressable px-2 py-1 rounded border text-[10px] font-bold">Slip</button>
             </td>
           </tr>`;
       }).join('') || '<tr><td colspan="12" class="py-5 text-center text-slate-400">No staff records.</td></tr>';
@@ -2335,8 +2390,8 @@
             <div class="flex items-center gap-2">
               <span class="font-bold text-[#14532d]">${dailyHrs.toFixed(1)}h${otHrs > 0 ? ` + ${otHrs.toFixed(1)}h OT` : ''}</span>
               ${owner ? `
-                <button type="button" onclick="openAttendanceEditModal('${a.id}')" class="bmi-pressable px-2.5 py-1 rounded border bg-white font-semibold">Edit</button>
-                <button type="button" onclick="deleteAttendanceLog('${a.id}')" class="bmi-pressable px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete</button>
+                <button type="button" data-action="edit-att" data-id="${escapeHtml(a.id)}" class="bmi-pressable px-2.5 py-1 rounded border bg-white font-semibold">Edit</button>
+                <button type="button" data-action="del-att" data-id="${escapeHtml(a.id)}" class="bmi-pressable px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold">Delete</button>
               ` : ''}
             </div>
           </div>`;
@@ -2429,29 +2484,15 @@
 
     // PAYSLIP & BASTA MONG ISUOT SHEET
     function openPayslipModal(staff, monday) {
-      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
-      const rateInfo = appState.staffRates[staff] || { dailyRate: 550, hourRate: 68.75 };
-      const hourRate = Number(rateInfo.hourRate) || (Number(rateInfo.dailyRate) || 550) / (rules.regularHours || 8);
-      const days = [0, 1, 2, 3, 4, 5].map(i => addDaysISO(monday, i));
-      let sumDaily = 0, sumOt = 0, sumLate = 0;
-      days.forEach(iso => {
-        const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
-        if (!rec) return;
-        const c = computeShiftHours(rec);
-        sumDaily += c.dailyHrs; sumOt += c.otHrs; sumLate += computeLateHours(rec);
-      });
-      const basic = sumDaily * hourRate;
-      const ot = sumOt * hourRate * (Number(rules.otMultiplier) || 1);
-      const late = sumLate * (Number(rules.latePenaltyPerHour) || 0);
-      const net = Math.max(0, basic + ot - late);
-
-      currentPayslipPayload = { staff, monday, basic, ot, late, net };
+      const p = computeStaffWeekPayroll(staff, monday);
+      const deductions = p.lateDeduction + p.caAmt;
+      currentPayslipPayload = { staff, monday, basic: p.basicPay, ot: p.otPay, late: deductions, net: p.netPay };
       document.getElementById('ps-staff').textContent = staff;
       document.getElementById('ps-week-label').textContent = `Week of ${monday} to ${addDaysISO(monday, 5)}`;
-      document.getElementById('ps-basic').textContent = peso(basic);
-      document.getElementById('ps-ot').textContent = peso(ot);
-      document.getElementById('ps-late').textContent = peso(late);
-      document.getElementById('ps-net').textContent = peso(net);
+      document.getElementById('ps-basic').textContent = peso(p.basicPay);
+      document.getElementById('ps-ot').textContent = peso(p.otPay);
+      document.getElementById('ps-late').textContent = peso(deductions);
+      document.getElementById('ps-net').textContent = peso(p.netPay);
       document.getElementById('payslip-modal').classList.remove('hidden');
     }
     function closePayslipModal() { document.getElementById('payslip-modal').classList.add('hidden'); }
@@ -2634,7 +2675,7 @@
       ctx.font = '18px sans-serif'; ctx.fillText(`Week: ${p.monday} to ${addDaysISO(p.monday, 5)}`, 36, 192);
       ctx.fillText(`Basic Pay: ${peso(p.basic)}`, 36, 255);
       ctx.fillText(`Overtime: ${peso(p.ot)}`, 36, 295);
-      ctx.fillText(`Late Deduction: ${peso(p.late)}`, 36, 335);
+      ctx.fillText(`Deductions: ${peso(p.late)}`, 36, 335);
       ctx.fillStyle = '#14532d'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(`Net Pay: ${peso(p.net)}`, 36, 415);
       triggerDownloadJPG(c, `Payslip_${p.staff}_${p.monday}.jpg`);
     }
@@ -2677,6 +2718,25 @@
           <td class="py-2 px-3 text-right"><span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-bold">${escapeHtml(a.section)}</span></td>
         </tr>`).join('') || '<tr><td colspan="4" class="py-6 text-center text-slate-400">No activity.</td></tr>';
     }
+
+    // EVENT DELEGATION FOR SAFE DATA-* ACTIONS
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const { action, id, staff, monday } = btn.dataset;
+      if (action === 'cycle-stage') cycleOrderStage(id);
+      else if (action === 'view-order') openDetailsModal(id);
+      else if (action === 'edit-order') openEditOrderModal(id);
+      else if (action === 'archive-order') toggleArchiveOrder(id);
+      else if (action === 'edit-exp') editExpenseEntry(id);
+      else if (action === 'del-exp') deleteExpenseEntry(id);
+      else if (action === 'edit-client') openClientModal(id);
+      else if (action === 'select-staff') selectStaffChip(staff);
+      else if (action === 'open-sheet') openStaffSheetModal(staff, monday);
+      else if (action === 'open-slip') openPayslipModal(staff, monday);
+      else if (action === 'edit-att') openAttendanceEditModal(id);
+      else if (action === 'del-att') deleteAttendanceLog(id);
+    });
 
     // 2-STAGE PRELOADER EXIT
     function dismissBmiPreloader() {
@@ -2748,12 +2808,10 @@
         const clk = document.getElementById('att-live-clock');
         if (clk) clk.textContent = new Date().toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       }, 1000);
-
-      setTimeout(dismissBmiPreloader, 1600);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      initApp().finally(() => setTimeout(dismissBmiPreloader, 2600));
+      initApp().finally(() => setTimeout(dismissBmiPreloader, 1600));
     });
   </script>
 </body>
