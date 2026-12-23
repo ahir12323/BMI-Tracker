@@ -511,6 +511,8 @@
         </div>
       </section>
 
+
+
 <!-- EXPENSES TAB -->
       <section id="tab-expenses" class="staff-money-hide hidden space-y-4">
         <div><h1 class="text-2xl font-bold text-slate-900">Expenses</h1><p class="text-xs text-slate-500">Shop &amp; production costs</p></div>
@@ -632,6 +634,18 @@
               <tbody id="weekly-payroll-tbody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- STAFF OWN READ-ONLY PAYROLL SHEET (BETWEEN WEEKLY DTR & DAILY LOGS) -->
+        <div id="staff-self-sheet-card" class="hidden bg-white border-2 border-[#1e3a8a] rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] pb-2">
+            <div>
+              <h2 id="self-sh-title" class="text-base font-extrabold text-[#1e3a8a]">My Payroll Sheet</h2>
+              <p id="self-sh-range" class="text-xs text-slate-500">Read-only summary • Sarili mong earnings lang</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">View Only</span>
+          </div>
+          <div id="self-sh-body" class="overflow-x-auto text-xs space-y-3"></div>
         </div>
 
         <div class="bg-white border border-[#dcd5c7] rounded-2xl p-4 space-y-3">
@@ -919,6 +933,7 @@
       </div>
     </div>
   </div>
+
 
 
   <script>
@@ -1288,7 +1303,7 @@
       document.getElementById('signed-user-mob').textContent = `${currentSession.name} • ${owner ? 'Admin' : 'Staff'}`;
       document.getElementById('payroll-access-note').textContent = owner
         ? 'Admin access: full rates, Sheet, Slip, and Delete controls enabled.'
-        : 'Staff view: your own attendance & weekly hours.';
+        : 'Staff view: your own attendance, weekly hours & read-only payroll sheet.';
 
       switchTab(owner ? currentTab : 'attendance');
     }
@@ -1446,9 +1461,11 @@
 
 
 
-
-
     
+
+
+
+
 // ORDERS & INVOICES
     function renderOrders() {
       const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
@@ -2118,6 +2135,94 @@
       renderWeeklyPayroll();
     }
 
+    function renderStaffOwnPayrollSheet(monday) {
+      const card = document.getElementById('staff-self-sheet-card');
+      const body = document.getElementById('self-sh-body');
+      const title = document.getElementById('self-sh-title');
+      const rangeEl = document.getElementById('self-sh-range');
+      if (!card || !body) return;
+
+      if (isOwnerSession() || !currentSession?.name) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const staff = currentSession.name;
+      const rules = appState.payrollRules || DEFAULT_PAYROLL_RULES;
+      const rateInfo = appState.staffRates?.[staff] || { dailyRate: 550, hourRate: 68.75, dept: 'PRODUCTION', position: 'STAFF' };
+      const dailyRate = Number(rateInfo.dailyRate) || 550;
+      const hourRate = Number(rateInfo.hourRate) || dailyRate / (rules.regularHours || 8);
+      const sheet = appState.staffPayrollSheets?.[`${staff}__${monday}`] || {};
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+      let sumDaily = 0, sumOt = 0, dutyDays = 0;
+      const rowsHtml = days.map((lbl, idx) => {
+        const iso = addDaysISO(monday, idx);
+        const rec = (appState.attendance || []).find(a => a.staff.toLowerCase() === staff.toLowerCase() && a.date === iso);
+        const ov = sheet.days?.[idx] || {};
+        const tIn = ov.timeIn ?? rec?.timeIn ?? '';
+        const tOut = ov.timeOut ?? rec?.timeOut ?? '';
+        const otIn = ov.otIn ?? rec?.otIn ?? '';
+        const otOut = ov.otOut ?? rec?.otOut ?? '';
+        const calc = (tIn || tOut || otIn || otOut)
+          ? computeShiftHoursFromTimes(tIn, tOut, otIn, otOut)
+          : { dailyHrs: Number(ov.dailyHrs) || 0, otHrs: Number(ov.otHrs) || 0 };
+        if (calc.dailyHrs > 0) dutyDays++;
+        sumDaily += calc.dailyHrs;
+        sumOt += calc.otHrs;
+        return `
+          <tr>
+            <td class="p-1.5 border border-[#1e3a8a] text-left">${escapeHtml(ov.event || rec?.note || '—')}</td>
+            <td class="p-1.5 border border-[#1e3a8a] font-bold">${lbl} <span class="text-[10px] text-slate-500">${iso.slice(5)}</span></td>
+            <td class="p-1.5 border border-[#1e3a8a]">${format12h(tIn) || '--:--'}</td>
+            <td class="p-1.5 border border-[#1e3a8a]">${format12h(tOut) || '--:--'}</td>
+            <td class="p-1.5 border border-[#1e3a8a] font-bold">${calc.dailyHrs.toFixed(1)}</td>
+            <td class="p-1.5 border border-[#1e3a8a]">${format12h(otIn) || '--:--'}</td>
+            <td class="p-1.5 border border-[#1e3a8a]">${format12h(otOut) || '--:--'}</td>
+            <td class="p-1.5 border border-[#1e3a8a] font-bold text-amber-700">${calc.otHrs.toFixed(1)}</td>
+          </tr>`;
+      }).join('');
+
+      const caAmt = Number(sheet.caAmt) || 0;
+      const reimbAmt = Number(sheet.reimbAmt) || 0;
+      const otAmt = sumOt * hourRate * (Number(rules.otMultiplier) || 1);
+      const totalEarn = dutyDays * dailyRate + otAmt;
+      const totalSalary = Math.max(0, totalEarn - caAmt + reimbAmt);
+
+      card.classList.remove('hidden');
+      title.textContent = `Payroll Sheet • ${escapeHtml(staff)}`;
+      rangeEl.textContent = `${escapeHtml(sheet.dept || rateInfo.dept || 'PRODUCTION')} • ${escapeHtml(sheet.position || rateInfo.position || 'STAFF')} • ${monday} — ${addDaysISO(monday, 5)}`;
+
+      body.innerHTML = `
+        <div class="grid grid-cols-3 border border-[#1e3a8a] text-center bg-[#faf9f6]">
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">DAILY RATE</span><strong>${peso(sheet.dailyRate ?? dailyRate)}</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-slate-500 block">HOUR RATE</span><strong>${peso(sheet.hourRate ?? hourRate)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-slate-500 block">TOTAL HRS</span><strong>${sumDaily.toFixed(1)}h / ${sumOt.toFixed(1)}h OT</strong></div>
+        </div>
+        <table class="w-full text-center border-collapse min-w-[760px]">
+          <thead>
+            <tr class="bg-[#2c5aa0] text-white text-[10px] uppercase">
+              <th class="p-1.5 border border-[#1e3a8a]">Event / Project</th>
+              <th class="p-1.5 border border-[#1e3a8a]">Day</th>
+              <th class="p-1.5 border border-[#1e3a8a]">Time In</th>
+              <th class="p-1.5 border border-[#1e3a8a]">Time Out</th>
+              <th class="p-1.5 border border-[#1e3a8a]">Daily Hrs</th>
+              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT In</th>
+              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Out</th>
+              <th class="p-1.5 border border-[#1e3a8a] bg-[#d97706]">OT Hrs</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="grid grid-cols-2 sm:grid-cols-4 border border-[#1e3a8a] text-center bg-[#eef2ff]">
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">DAYS OF DUTY</span><strong class="text-sm">${dutyDays} DAYS</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">OVERTIME AMT</span><strong class="text-sm text-[#1e3a8a]">${peso(otAmt)}</strong></div>
+          <div class="p-2 border-r border-[#1e3a8a]"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL EARN</span><strong class="text-sm text-emerald-700">${peso(totalEarn)}</strong></div>
+          <div class="p-2"><span class="text-[10px] font-bold text-[#2563eb] block">TOTAL SALARY</span><strong class="text-sm text-[#1e3a8a]">${peso(totalSalary)}</strong></div>
+        </div>
+      `;
+    }
+
     function renderWeeklyPayroll() {
       const weekInput = document.getElementById('payroll-week-start');
       if (!weekInput.value) weekInput.value = getMondayOfWeek(todayISO());
@@ -2174,6 +2279,8 @@
             </td>
           </tr>`;
       }).join('') || '<tr><td colspan="12" class="py-5 text-center text-slate-400">No staff records.</td></tr>';
+
+      renderStaffOwnPayrollSheet(monday);
     }
 
     function renderAttendance() {
@@ -2623,7 +2730,6 @@
   </script>
 </body>
 </html>
-
 
 
     
