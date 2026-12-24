@@ -80,18 +80,20 @@
     main > section[id^="tab-"].hidden { display: none !important; }
     main > section[id^="tab-"]:not(.hidden) { display: block !important; }
 
-    /* Preloader */
+    /* Preloader (Light Theme) */
     #bmi-preloader {
       position: fixed; inset: 0; z-index: 9999;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(155deg, #18181b 0%, #271013 55%, #111114 100%);
-      transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), visibility 650ms ease;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(185, 28, 28, 0.08), transparent 45%),
+        linear-gradient(160deg, #faf8f4 0%, #f4f1ea 55%, #eae3d5 100%);
+      transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), visibility 600ms ease;
     }
     #bmi-preloader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
     .bmi-preloader-stage {
       position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
       opacity: 0; transform: translateY(12px) scale(0.97);
-      transition: opacity 480ms ease, transform 480ms ease;
+      transition: opacity 460ms ease, transform 460ms ease;
       pointer-events: none;
     }
     .bmi-preloader-stage.is-active { opacity: 1; transform: translateY(0) scale(1); }
@@ -99,13 +101,13 @@
     .bmi-logo-plate {
       width: 92px; height: 92px; border-radius: 22px;
       background: #ffffff;
-      border: 2px solid #dc2626;
+      border: 2px solid #b91c1c;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 16px 36px -12px rgba(24, 24, 27, 0.22), 0 0 0 6px rgba(185, 28, 28, 0.08);
     }
     .bmi-logo-plate span { font-size: 30px; font-weight: 900; letter-spacing: -0.04em; color: #18181b; font-style: italic; }
-    .bmi-brand-wordmark { font-size: clamp(24px, 4vw, 40px); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; font-style: italic; text-align: center; }
-    .bmi-brand-sub { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: #fca5a5; font-weight: 700; }
+    .bmi-brand-wordmark { font-size: clamp(24px, 4vw, 40px); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #18181b; font-style: italic; text-align: center; }
+    .bmi-brand-sub { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: #991b1b; font-weight: 800; }
 
     @media print {
       .no-print { display: none !important; }
@@ -922,8 +924,9 @@
     }
 
     function toggleRegAdminPin() {
-      const role = document.getElementById('reg-role').value;
-      document.getElementById('reg-admin-pin-wrap').classList.toggle('hidden', role !== 'Owner • Admin');
+      const role = document.getElementById('reg-role')?.value;
+      const wrap = document.getElementById('auth-admin-gate-wrap');
+      if (wrap) wrap.classList.toggle('hidden', role !== 'Owner • Admin');
     }
 
     function handleSignIn(e) {
@@ -1303,10 +1306,17 @@
         return { ...d, rec: primary, dayHrs, otHrs, lateHrs, duty };
       });
 
-      const basicPay = dutyDays * cfg.dailyRate;
+      const basicPay = dayBreakdown.reduce((sum, d) => {
+        if (d.dayHrs <= 0) return sum;
+        const earn = d.rec?.status === 'Half Day'
+          ? Math.min(d.dayHrs * cfg.hourRate, cfg.dailyRate * 0.5)
+          : Math.min(cfg.dailyRate, d.dayHrs * cfg.hourRate);
+        return sum + earn;
+      }, 0);
       const otPay = totalOtHrs * cfg.otRate;
-      const lateDeduction = totalLateHrs * Number(rules.latePenaltyPerHour || 0);
-      const totalEarn = basicPay + otPay - lateDeduction;
+      const totalLateMins = dayBreakdown.reduce((sum, d) => sum + calcLateMinutes(d.rec), 0);
+      const lateDeduction = (totalLateMins / 60) * cfg.hourRate;
+      const totalEarn = Math.max(0, basicPay + otPay - lateDeduction);
       const netPay = totalEarn - cfg.caAmt + cfg.reimbAmt;
 
       return {
