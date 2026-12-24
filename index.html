@@ -95,23 +95,30 @@
     #bmi-sidebar nav {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 6px;
+      padding: 12px 10px;
       flex: 0 0 auto;
     }
     #bmi-sidebar nav .nav-btn {
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      height: 40px;
-      min-height: 40px;
-      max-height: 40px;
+      height: 42px;
+      min-height: 42px;
+      max-height: 42px;
       padding: 0 14px;
       border-radius: 12px;
       text-align: left;
       white-space: nowrap;
       flex-shrink: 0;
+      letter-spacing: -0.01em;
+    }
+    body.admin-full-mode #bmi-sidebar nav .nav-btn.bg-white {
+      background-color: #ffffff;
+      border-color: #d4cdc0;
+      box-shadow: 0 2px 8px -4px rgba(24, 24, 27, 0.16);
     }
     #bmi-sidebar nav .nav-btn svg {
       width: 16px;
