@@ -2153,10 +2153,12 @@
       const openRec = appState.attendance.find(a => a.date === today && a.staff.toLowerCase() === staff.toLowerCase() && a.timeIn && !a.timeOut);
       const closedRec = [...appState.attendance].reverse().find(a => a.date === today && a.staff.toLowerCase() === staff.toLowerCase() && a.timeIn && a.timeOut);
       const otOpen = appState.attendance.find(a => a.date === today && a.staff.toLowerCase() === staff.toLowerCase() && a.otIn && !a.otOut);
+      const otClosed = [...appState.attendance].reverse().find(a => a.date === today && a.staff.toLowerCase() === staff.toLowerCase() && a.otIn && a.otOut);
 
-      document.getElementById('btn-time-in').classList.toggle('hidden', !!openRec || !!otOpen);
+      const hideTimeIn = Boolean(openRec || closedRec || otOpen || otClosed);
+      document.getElementById('btn-time-in').classList.toggle('hidden', hideTimeIn);
       document.getElementById('btn-time-out').classList.toggle('hidden', !openRec);
-      document.getElementById('btn-ot-in').classList.toggle('hidden', !closedRec || !!otOpen || !!openRec);
+      document.getElementById('btn-ot-in').classList.toggle('hidden', !closedRec || !!otOpen || !!openRec || !!otClosed);
       document.getElementById('btn-ot-out').classList.toggle('hidden', !otOpen);
     }
 
