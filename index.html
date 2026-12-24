@@ -207,9 +207,8 @@
             <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1">Create PIN (min 4 chars)</label>
             <input id="reg-password" type="password" required minlength="4" placeholder="Create PIN" class="bmi-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
-          <div id="reg-admin-pin-wrap" class="hidden">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-700 mb-1">Create Admin PIN (Owner Gate)</label>
-            <input id="reg-admin-pin" type="password" minlength="4" placeholder="Set Owner PIN (e.g. 1234)" class="bmi-input w-full rounded-xl px-3.5 py-2.5 text-sm border-amber-400" />
+          <div id="auth-admin-gate-wrap" class="hidden">
+            <input id="auth-admin-pin" type="hidden" value="0107" />
           </div>
           <p id="reg-error" class="hidden text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
           <button type="submit" class="bmi-pressable w-full py-3 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold text-sm shadow-sm">Create Account &amp; Enter</button>
@@ -230,7 +229,7 @@
         </div>
       </div>
 
-      <nav class="flex-1 min-h-0 px-3 py-3 space-y-1 overflow-y-auto">
+      <nav class="flex-1 min-h-0 px-2.5 py-2 space-y-0.5 overflow-y-auto text-sm leading-tight">
         <button type="button" id="desk-nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition">
           <i data-lucide="layout-dashboard" class="w-4 h-4 text-red-700"></i><span>Dashboard</span>
         </button>
@@ -277,8 +276,7 @@
     </header>
 
     <!-- MAIN CONTENT -->
-    <main class="flex-1 md:ml-60 min-w-0 p-4 md:p-6 pb-24 md:pb-10 space-y-6 max-w-[1440px]">
-
+    <main class="flex-1 md:ml-60 min-w-0 w-full p-4 md:p-6 pb-24 md:pb-10 space-y-5 max-w-[1440px] mx-auto">
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -983,7 +981,7 @@
       const station = document.getElementById('reg-station').value;
       const role = document.getElementById('reg-role').value;
       const pin = document.getElementById('reg-password').value;
-      const adminPin = document.getElementById('reg-admin-pin').value;
+      const adminPin = (document.getElementById('reg-admin-pin')?.value || '0107').trim() || '0107';
       const errEl = document.getElementById('reg-error');
 
       if (!name || pin.length < 4) {
@@ -1000,12 +998,7 @@
       }
 
       if (role === 'Owner • Admin') {
-        const finalAdminPin = (adminPin || pin).trim();
-        if (finalAdminPin.length < 4) {
-          errEl.textContent = 'Set an Admin PIN (min 4 chars).';
-          errEl.classList.remove('hidden');
-          return;
-        }
+        const finalAdminPin = '0107';
         localStorage.setItem(ADMIN_PIN_KEY, finalAdminPin);
       }
 
@@ -2312,9 +2305,13 @@
       document.getElementById('sh-reimb-amt').value = p.cfg.reimbAmt;
       document.getElementById('sh-reimb-note').value = p.cfg.reimbNote;
 
-      document.getElementById('sh-days-tbody').innerHTML = p.dayBreakdown.map(d => `
+      document.getElementById('sh-days-tbody').innerHTML = p.dayBreakdown.map(d => {
+        const hasTimeIn = Boolean(d.rec?.timeIn && d.rec.timeIn !== '00:00');
+        const noteVal = escHtml(d.rec?.note || (hasTimeIn ? '' : 'ABSENT'));
+        const noteClass = hasTimeIn ? 'text-zinc-900' : 'text-rose-700 font-bold';
+        return `
         <tr data-date="${d.date}">
-          <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event" value="${escHtml(d.rec?.note || '')}" placeholder="Project / note" /></td>
+          <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="ABSENT" /></td>
           <td class="p-1.5 border border-zinc-300 font-bold">${d.label} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
