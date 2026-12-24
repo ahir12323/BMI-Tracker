@@ -90,6 +90,11 @@
       transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), visibility 600ms ease;
     }
     #bmi-preloader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes bmiPreloaderAutoHide {
+      0%, 75% { opacity: 1; visibility: visible; }
+      100% { opacity: 0; visibility: hidden; pointer-events: none; }
+    }
+    #bmi-preloader { animation: bmiPreloaderAutoHide 3.2s ease forwards; }
     .bmi-preloader-stage {
       position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
       opacity: 0; transform: translateY(12px) scale(0.97);
@@ -2320,18 +2325,19 @@
         const noteVal = escHtml(d.rec?.note || (hasTimeIn ? '' : 'ABSENT'));
         const noteClass = hasTimeIn ? 'text-zinc-900' : 'text-rose-700 font-bold';
         return `
-        <tr data-date="${d.date}">
-          <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="ABSENT" /></td>
-          <td class="p-1.5 border border-zinc-300 font-bold">${d.label} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
-          <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
-          <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
-          <td class="p-1.5 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
-          <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
-          <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otin outline-none" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
-          <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otout outline-none" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
-          <td class="p-1.5 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
-          <td class="p-1.5 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
-        </tr>`).join('');
+          <tr data-date="${d.date}">
+            <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="ABSENT" /></td>
+            <td class="p-1.5 border border-zinc-300 font-bold">${d.label} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
+            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1.5 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
+            <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
+            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otin outline-none" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otout outline-none" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1.5 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
+            <td class="p-1.5 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
+          </tr>`;
+      }).join('');
 
       recalcStaffSheet();
       document.getElementById('staff-sheet-modal').classList.remove('hidden');
