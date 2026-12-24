@@ -277,7 +277,8 @@
     </header>
 
     <!-- MAIN CONTENT -->
-    <main class="flex-1 md:ml-64 p-4 md:p-7 pb-24 md:pb-10 space-y-6 max-w-[1440px]">
+    <main class="flex-1 md:ml-60 min-w-0 p-4 md:p-6 pb-24 md:pb-10 space-y-6 max-w-[1440px]">
+
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -764,8 +765,8 @@
           <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">HOUR RATE (₱)</span><input id="sh-hour-rate" type="number" step="0.01" class="w-full font-bold outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
           <div class="p-2"><span class="text-[10px] font-bold text-amber-700">OT RATE / HR (₱)</span><input id="sh-ot-rate" type="number" step="0.01" placeholder="Auto" class="w-full font-bold outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
         </div>
-        <div class="overflow-x-auto border border-zinc-800">
-          <table class="w-full text-center border-collapse min-w-[920px]">
+        <div class="w-full overflow-x-auto border border-zinc-800">
+          <table class="w-full text-center border-collapse min-w-[820px] text-[11px]">
             <thead>
               <tr class="bg-zinc-900 text-white text-[10px] uppercase">
                 <th class="p-1.5 border border-zinc-700">Event / Project</th>
@@ -783,9 +784,9 @@
             <tbody id="sh-days-tbody"></tbody>
           </table>
         </div>
-        <div class="flex flex-wrap justify-between gap-3 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
           <span>Total Daily Hrs: <strong id="sh-total-daily-hrs">0.0h</strong></span>
-          <span class="text-rose-700">Total Late: <strong id="sh-total-late-mins">0m</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
+          <span class="text-rose-700">Total Late (Butal): <strong id="sh-total-late-mins">0m</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
           <span class="text-amber-700">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
         </div>
         <div class="sheet-deductions-grid grid grid-cols-2 border border-zinc-800">
@@ -2330,6 +2331,21 @@
     }
     function closeStaffSheetModal() { document.getElementById('staff-sheet-modal').classList.add('hidden'); }
 
+    function calcLateMinutes(rec) {
+      const rules = appState.payrollRules || getDefaultState().payrollRules;
+      if (!rules.enforceLateCutoff) return 0;
+      if ((rec?.status || 'On Time') === 'Half Day') return 0;
+
+      const inMins = parseTimeToMins(rec?.timeIn);
+      const cutoffMins = parseTimeToMins(rules.lateCutoff || '08:15');
+      if (inMins === null || cutoffMins === null) return 0;
+
+      // Hindi isasama ang 11:00 AM (660 mins) pataas para hindi madamay ang late/tanghaling time-in
+      if (inMins >= 11 * 60) return 0;
+
+      return inMins > cutoffMins ? (inMins - cutoffMins) : 0;
+    }
+
     function recalcStaffSheet() {
       const regHours = Number(appState.payrollRules?.regularHoursPerDay || 8);
       const otMult = Number(appState.payrollRules?.otMultiplier || 1.25);
@@ -2339,7 +2355,7 @@
       const otRateInput = Number(document.getElementById('sh-ot-rate')?.value || 0);
       const otRate = otRateInput > 0 ? otRateInput : (hourRate * otMult);
 
-      let sumDaily = 0, sumOt = 0, sumLateMins = 0, dutyDays = 0;
+      let sumDaily = 0, sumOt = 0, sumLateMins = 0, dutyDays = 0, basicPay = 0, otAmt = 0;
       document.querySelectorAll('#sh-days-tbody tr').forEach(tr => {
         const date = tr.dataset.date;
         const timeIn = tr.querySelector('.sh-in')?.value || '';
@@ -2353,11 +2369,9 @@
         const oHrs = calcOtHours({ otIn, otOut });
         const lateMins = calcLateMinutes({ timeIn, status });
 
-        // Prorated sa aktwal na net hours (minus break) para hindi auto-800 kapag kulang sa full shift
-        const rawDayDuty = status === 'Half Day'
+        const dayDuty = status === 'Half Day'
           ? 0.5
           : (dHrs > 0 ? Math.min(1, dHrs / (regHours || 8)) : 0);
-        const dayDuty = Number(rawDayDuty.toFixed(2));
         const dayEarn = status === 'Half Day'
           ? Math.min(dHrs * hourRate, dailyRate * 0.5)
           : (dHrs > 0 ? Math.min(dailyRate, dHrs * hourRate) : 0);
@@ -2372,30 +2386,30 @@
 
         sumDaily += dHrs;
         sumOt += oHrs;
-        dutyDays += dayDuty;
+        sumLateMins += lateMins;
+        dutyDays += Number(dayDuty.toFixed(2));
+        basicPay += dayEarn;
+        otAmt += otEarn;
       });
 
       const caAmt = Number(document.getElementById('sh-ca-amt')?.value || 0);
       const reimbAmt = Number(document.getElementById('sh-reimb-amt')?.value || 0);
-      const basicPay = [...document.querySelectorAll('#sh-days-tbody tr')].reduce((acc, tr) => {
-        const txt = tr.querySelector('.sh-day-earn')?.textContent || '0';
-        const num = Number(txt.replace(/[^0-9.-]+/g, '')) || 0;
-        return acc + num;
-      }, 0);
-      const otAmt = sumOt * otRate;
       const lateDeduction = (sumLateMins / 60) * hourRate;
-      const totalEarn = basicPay + otAmt - lateDeduction;
+      const totalEarn = Math.max(0, basicPay + otAmt - lateDeduction);
       const totalSalary = totalEarn - caAmt + reimbAmt;
 
       document.getElementById('sh-total-daily-hrs').textContent = sumDaily.toFixed(1) + 'h';
-      document.getElementById('sh-total-late-mins').textContent = `${sumLateMins}m`;
-      document.getElementById('sh-late-deduction').textContent = '-' + fmtPeso(lateDeduction);
+      const lateMinsEl = document.getElementById('sh-total-late-mins');
+      if (lateMinsEl) lateMinsEl.textContent = `${sumLateMins}m`;
+      const lateDedEl = document.getElementById('sh-late-deduction');
+      if (lateDedEl) lateDedEl.textContent = '-' + fmtPeso(lateDeduction);
       document.getElementById('sh-total-ot-hrs').textContent = sumOt.toFixed(1) + 'h';
-      document.getElementById('sh-days-duty').textContent = `${dutyDays} DAYS`;
+      document.getElementById('sh-days-duty').textContent = `${dutyDays.toFixed(2)} DAYS`;
       document.getElementById('sh-ot-amt').textContent = fmtPeso(otAmt);
       document.getElementById('sh-total-earn').textContent = fmtPeso(totalEarn);
       document.getElementById('sh-total-salary').textContent = fmtPeso(totalSalary);
     }
+
 
 
     function saveStaffSheetMeta() {
