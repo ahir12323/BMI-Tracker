@@ -70,8 +70,9 @@
     }
     .bmi-tab-enter { animation: bmiTabEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    /* Staff privacy rules */
-    body.staff-mode .staff-money-hide { display: none !important; }
+    /* Staff privacy rules: tabs visible, money/admin controls locked */
+    body.staff-mode .staff-money-hide { opacity: 0.45; pointer-events: none; position: relative; }
+    body.staff-mode .nav-btn.staff-money-hide { opacity: 0.65; pointer-events: auto; }
     body.staff-mode.simple-payroll .payroll-rate-col { display: none !important; }
     body.admin-full-mode .staff-money-hide,
     body.admin-full-mode .payroll-rate-col { display: revert !important; }
@@ -287,9 +288,6 @@
         <button type="button" id="desk-nav-expenses" onclick="switchTab('expenses')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
           <i data-lucide="receipt" class="w-4 h-4"></i><span>Expenses</span>
         </button>
-        <button type="button" id="desk-nav-clients" onclick="switchTab('clients')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
-          <i data-lucide="users" class="w-4 h-4"></i><span>Clients</span>
-        </button>
         <button type="button" id="desk-nav-attendance" onclick="switchTab('attendance')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
           <i data-lucide="clock" class="w-4 h-4"></i><span>Attendance &amp; Pay</span>
         </button>
@@ -322,6 +320,14 @@
 
     <!-- MAIN CONTENT -->
     <main class="flex-1 md:ml-60 min-w-0 w-full p-4 md:p-5 pb-24 md:pb-10 space-y-5 max-w-[1380px]">
+      <!-- DUE DATE ALERT BANNER (Visible to all) -->
+      <div id="due-alert-banner" class="hidden rounded-2xl border border-red-300 bg-red-600 text-white px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 font-bold">
+          <span class="px-2 py-0.5 rounded bg-white text-red-700 font-black uppercase text-[10px]">Due Alert</span>
+          <span id="due-alert-text"></span>
+        </div>
+        <button type="button" onclick="switchTab('orders')" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Orders</button>
+      </div>
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -388,10 +394,14 @@
           <div><h1 class="text-2xl font-bold text-zinc-900">Order Logbook</h1><p class="text-xs text-zinc-500">Tap stage badge to advance production status</p></div>
           <button type="button" onclick="openAddModal()" class="staff-money-hide bmi-pressable bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Invoice</button>
         </div>
-        <div class="bmi-card rounded-2xl p-4 flex flex-wrap gap-2.5">
-          <input id="search-input" type="text" oninput="renderOrders()" placeholder="Search invoice, client, team, staff..." class="flex-1 min-w-[200px] bmi-input rounded-xl px-3.5 py-2 text-xs" />
-          <select id="logbook-status-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select>
-          <select id="logbook-sort-by" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Staff</option></select>
+        <div class="bmi-card rounded-2xl p-4 space-y-2.5">
+          <div class="flex flex-wrap gap-2.5">
+            <input id="search-input" type="text" oninput="renderOrders()" placeholder="Search invoice, client, team, artist..." class="flex-1 min-w-[200px] bmi-input rounded-xl px-3.5 py-2 text-xs" />
+            <select id="logbook-artist-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Artists</option></select>
+            <select id="logbook-status-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select>
+            <select id="logbook-sort-by" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Artist</option></select>
+          </div>
+          <div id="artist-project-chips" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
         </div>
         <div id="orders-container" class="space-y-3"></div>
       </section>
@@ -607,7 +617,6 @@
   <div id="mob-more-menu" class="no-print md:hidden hidden fixed bottom-14 inset-x-3 z-40 bg-white border border-[#dcd5c7] rounded-2xl shadow-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-semibold">
     <button type="button" onclick="switchTab('invoices'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800"><i data-lucide="file-text" class="w-4 h-4 text-red-700"></i>Invoices</button>
     <button type="button" onclick="switchTab('expenses'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800"><i data-lucide="receipt" class="w-4 h-4 text-red-700"></i>Expenses</button>
-    <button type="button" onclick="switchTab('clients'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800"><i data-lucide="users" class="w-4 h-4 text-red-700"></i>Clients</button>
     <button type="button" onclick="switchTab('activity'); toggleMobileMoreMenu(false);" class="flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800"><i data-lucide="activity" class="w-4 h-4 text-red-700"></i>Activity</button>
   </div>
 
@@ -629,13 +638,22 @@
           <div><label class="font-bold text-zinc-600">Client Name</label><input id="f-client" list="client-datalist" required class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /><datalist id="client-datalist"></datalist></div>
           <div><label class="font-bold text-zinc-600">Team / Group</label><input id="f-team" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-zinc-600">Contact</label><input id="f-contact" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
-          <div><label class="font-bold text-zinc-600">Assigned Staff</label><input id="f-staff" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <label class="font-bold text-zinc-600">Assign Artist</label>
+              <button type="button" onclick="addCustomArtistPrompt()" class="text-[10px] font-bold text-red-700 hover:underline">+ Add Artist</button>
+            </div>
+            <select id="f-staff" class="bmi-input mt-1 w-full rounded-xl px-3 py-2">
+              <option value="EJ">EJ</option>
+              <option value="Dave">Dave</option>
+            </select>
+          </div>
           <div><label class="font-bold text-zinc-600">Stage</label><select id="f-status" class="bmi-input mt-1 w-full rounded-xl px-3 py-2"><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select></div>
           <div class="md:col-span-2"><label class="font-bold text-zinc-600">Notes</label><input id="f-notes" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
         </div>
         <div class="border border-[#dcd5c7] rounded-xl overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[640px]">
-            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Rate</th><th class="p-2 w-28">Cost</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Price</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
             <tbody id="invoice-items-tbody" class="divide-y divide-[#e6dfd2]"></tbody>
           </table>
         </div>
@@ -1096,11 +1114,11 @@
     }
 
     function switchTab(tab) {
+      if (tab === 'clients') tab = 'orders';
       activeTab = tab;
-      if (!isAdminSession() && ['dashboard', 'invoices', 'expenses', 'clients', 'activity'].includes(tab)) {
-        tab = 'orders';
+      if (!isAdminSession() && ['dashboard', 'invoices', 'expenses', 'activity'].includes(tab)) {
+        showToast('Locked • Admin PIN required for money tabs');
       }
-      activeTab = tab;
 
       document.querySelectorAll('main > section[id^="tab-"]').forEach(sec => {
         sec.classList.toggle('hidden', sec.id !== `tab-${tab}`);
@@ -1518,12 +1536,46 @@
       }
     }
 
+    function renderDueDateAlertBanner() {
+      const banner = document.getElementById('due-alert-banner');
+      const textEl = document.getElementById('due-alert-text');
+      if (!banner || !textEl) return;
+      const today = todayISO();
+      const soon = addDaysISO(today, 3);
+      const dueOrders = (appState.orders || []).filter(o =>
+        !o.archived && o.stage !== 'Completed' && o.dueDate && o.dueDate <= soon
+      );
+      if (!dueOrders.length) { banner.classList.add('hidden'); return; }
+      const preview = dueOrders.slice(0, 3).map(o => `${o.invoiceNo} (${o.staff || 'Unassigned'} • Due ${o.dueDate})`).join(' | ');
+      textEl.textContent = `${dueOrders.length} order(s) due soon/overdue: ${preview}`;
+      banner.classList.remove('hidden');
+    }
+
     function renderOrders() {
+      renderDueDateAlertBanner();
       const q = (document.getElementById('search-input')?.value || '').toLowerCase();
       const stageFilter = document.getElementById('logbook-status-filter')?.value || 'ALL';
+      const artistFilter = document.getElementById('logbook-artist-filter')?.value || 'ALL';
       const sortBy = document.getElementById('logbook-sort-by')?.value || 'newest';
 
-      let list = appState.orders.filter(o => !o.archived);
+      const activeOrders = appState.orders.filter(o => !o.archived);
+      const artists = getArtistOptions();
+      const selArt = document.getElementById('logbook-artist-filter');
+      if (selArt) {
+        selArt.innerHTML = '<option value="ALL">All Artists</option>' + artists.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
+        if (artists.includes(artistFilter)) selArt.value = artistFilter;
+      }
+      const chipsEl = document.getElementById('artist-project-chips');
+      if (chipsEl) {
+        chipsEl.innerHTML = ['ALL', ...artists].map(a => {
+          const count = a === 'ALL' ? activeOrders.length : activeOrders.filter(o => (o.staff || '').toLowerCase() === a.toLowerCase()).length;
+          const active = artistFilter.toLowerCase() === a.toLowerCase();
+          return `<button type="button" onclick="document.getElementById('logbook-artist-filter').value='${escHtml(a)}'; renderOrders();" class="px-2.5 py-1 rounded-full font-bold border ${active ? 'bg-red-700 text-white border-red-700' : 'bg-[#faf8f4] text-zinc-700 border-[#cfc7b8]'}">${a === 'ALL' ? 'All' : escHtml(a)} (${count})</button>`;
+        }).join('');
+      }
+
+      let list = activeOrders;
+      if (artistFilter !== 'ALL') list = list.filter(o => (o.staff || '').toLowerCase() === artistFilter.toLowerCase());
       if (stageFilter !== 'ALL') list = list.filter(o => (o.stage || 'Pending') === stageFilter);
       if (q) {
         list = list.filter(o =>
@@ -1673,7 +1725,7 @@
       document.getElementById('f-client').value = '';
       document.getElementById('f-team').value = '';
       document.getElementById('f-contact').value = '';
-      document.getElementById('f-staff').value = currentSession?.name || '';
+      populateArtistSelect(currentSession?.name || 'EJ');
       document.getElementById('f-status').value = 'Pending';
       document.getElementById('f-notes').value = '';
       document.getElementById('f-discount').value = 0;
@@ -1701,7 +1753,7 @@
       document.getElementById('f-client').value = o.client || '';
       document.getElementById('f-team').value = o.team || '';
       document.getElementById('f-contact').value = o.contact || '';
-      document.getElementById('f-staff').value = o.staff || '';
+      populateArtistSelect(o.staff || 'EJ');
       document.getElementById('f-status').value = o.stage || 'Pending';
       document.getElementById('f-notes').value = o.notes || '';
       document.getElementById('f-discount').value = o.discount || 0;
@@ -1718,13 +1770,37 @@
 
     function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
 
+    function getArtistOptions() {
+      const set = new Set(['EJ', 'Dave']);
+      (appState.orders || []).forEach(o => { if (o.staff) set.add(o.staff.trim()); });
+      (appState.customArtists || []).forEach(n => { if (n) set.add(n.trim()); });
+      return [...set].filter(Boolean);
+    }
+
+    function populateArtistSelect(selected = 'EJ') {
+      const sel = document.getElementById('f-staff');
+      if (!sel) return;
+      const list = getArtistOptions();
+      sel.innerHTML = list.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+      sel.value = list.includes(selected) ? selected : list[0];
+    }
+
+    function addCustomArtistPrompt() {
+      const name = (prompt('Enter new artist name:') || '').trim();
+      if (!name) return;
+      appState.customArtists = Array.from(new Set([...(appState.customArtists || []), name]));
+      persistState();
+      populateArtistSelect(name);
+      showToast(`Added artist: ${name}`);
+    }
+
     function addInvoiceLineRow(it = {}) {
       const tr = document.createElement('tr');
+      tr.dataset.cost = String(Number(it.cost ?? 0));
       tr.innerHTML = `
         <td class="p-1.5"><input class="bmi-input w-full rounded px-2 py-1.5 item-desc" value="${escHtml(it.desc || '')}" placeholder="Item description" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="1" class="bmi-input w-full rounded px-2 py-1.5 item-qty" value="${Number(it.qty ?? 1)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${Number(it.rate ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
-        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-cost" value="${Number(it.cost ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">₱0.00</td>
         <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
@@ -1757,7 +1833,7 @@
         desc: tr.querySelector('.item-desc')?.value.trim() || 'Item',
         qty: Number(tr.querySelector('.item-qty')?.value || 0),
         rate: Number(tr.querySelector('.item-rate')?.value || 0),
-        cost: Number(tr.querySelector('.item-cost')?.value || 0)
+        cost: Number(tr.dataset.cost || 0)
       }));
 
       const payload = {
@@ -2597,6 +2673,7 @@
     }
 
     function renderAll() {
+      renderDueDateAlertBanner();
       renderDashboard();
       renderOrders();
       renderInvoiceTracker();
