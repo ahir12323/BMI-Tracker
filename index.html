@@ -1110,6 +1110,7 @@
       const targetTab = isAdminSession() ? 'dashboard' : 'orders';
       switchTab(targetTab);
       renderAll();
+      syncTimeButtonsState();
       logActivity(isAdminSession() ? 'Admin' : 'Staff', `Signed in as ${name}`, 'Auth');
     }
 
@@ -1152,6 +1153,7 @@
         renderAttendance();
         renderWeeklyPayroll();
         renderStaffSelfSheet();
+        syncTimeButtonsState();
         if (!isAdminSession()) {
           setTimeout(() => document.getElementById('staff-self-sheet-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 120);
         }
@@ -2381,6 +2383,7 @@
           ${isAdminSession() ? `<button type="button" onclick="openAttendanceEditModal('${a.id}')" class="px-3 py-1.5 rounded-lg border border-[#cfc7b8] bg-white font-semibold">Edit</button>` : ''}
         </div>`;
       }).join('') : '<p class="text-xs text-zinc-400">No attendance logs.</p>';
+      syncTimeButtonsState();
     }
 
     function openAttendanceEditModal(id) {
