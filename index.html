@@ -215,7 +215,9 @@
             <input id="reg-password" type="password" required minlength="4" placeholder="Create PIN" class="bmi-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
           </div>
           <div id="auth-admin-gate-wrap" class="hidden">
-            <input id="auth-admin-pin" type="hidden" value="0107" />
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Admin Gate PIN (Required for Owner • Admin)</label>
+            <input id="auth-admin-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Enter Admin Gate PIN"
+              class="bmi-input w-full rounded-xl px-3.5 py-2.5 text-sm border-amber-400 bg-amber-50/60" />
           </div>
           <p id="reg-error" class="hidden text-xs text-rose-700 font-medium bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
           <button type="submit" class="bmi-pressable w-full py-3 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold text-sm shadow-sm">Create Account &amp; Enter</button>
@@ -227,7 +229,7 @@
   <!-- APP SHELL -->
   <div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
     <!-- DESKTOP SIDEBAR -->
-    <aside class="no-print hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 md:left-0 bg-[#faf8f4] border-r border-[#dcd5c7] z-20 overflow-hidden">
+    <aside class="no-print hidden md:flex md:w-56 md:flex-col md:fixed md:inset-y-0 md:left-0 bg-[#faf8f4] border-r border-[#dcd5c7] z-20 overflow-y-auto">
       <div class="p-4 border-b border-[#dcd5c7] flex items-center gap-3 shrink-0">
         <div class="w-10 h-10 rounded-xl bg-zinc-900 border border-red-700/40 flex items-center justify-center text-white font-black italic text-sm">BMI</div>
         <div>
@@ -283,7 +285,7 @@
     </header>
 
     <!-- MAIN CONTENT -->
-    <main class="flex-1 md:ml-60 min-w-0 w-full p-4 md:p-6 pb-24 md:pb-10 space-y-5 max-w-[1440px] mx-auto">
+    <main class="flex-1 md:ml-56 min-w-0 w-full p-4 md:p-5 pb-24 md:pb-10 space-y-5 max-w-[1380px]">
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -705,9 +707,7 @@
       <form onsubmit="savePayrollSettings(event)" class="p-5 space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <div><label class="font-bold text-zinc-700">Regular Hours / Day</label><input id="rule-reg-hours" type="number" step="0.5" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
-          <div><label class="font-bold text-zinc-700">OT Multiplier</label><input id="rule-ot-mult" type="number" step="0.05" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-zinc-700">Late Cutoff</label><input id="rule-late-cutoff" type="time" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
-          <div><label class="font-bold text-zinc-700">Late Penalty / Hr (₱)</label><input id="rule-late-penalty" type="number" step="1" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
         </div>
         <label class="flex items-center gap-2 text-zinc-700"><input id="rule-enforce-cutoff" type="checkbox" /> Enforce late cutoff deduction</label>
         <label class="flex items-center gap-2 text-zinc-700"><input id="rule-auto-break" type="checkbox" /> Auto-deduct 1h break on 9h+ shift</label>
@@ -791,7 +791,7 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
           <span>Total Daily Hrs: <strong id="sh-total-daily-hrs">0.0h</strong></span>
-          <span class="text-rose-700">Total Late (Butal): <strong id="sh-total-late-mins">0m</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
+          <span class="text-rose-700">Total Late: <strong id="sh-total-late-hrs">0.00h</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
           <span class="text-amber-700">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
         </div>
         <div class="sheet-deductions-grid grid grid-cols-2 border border-zinc-800">
@@ -1006,8 +1006,13 @@
       }
 
       if (role === 'Owner • Admin') {
-        const finalAdminPin = '0107';
-        localStorage.setItem(ADMIN_PIN_KEY, finalAdminPin);
+        const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
+        if (enteredGate !== '0107') {
+          errEl.textContent = 'Invalid Admin Gate PIN. Owner • Admin requires 0107.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        localStorage.setItem(ADMIN_PIN_KEY, '0107');
       }
 
       accounts.push({ name, station, role, pin });
@@ -2257,9 +2262,7 @@
     function openPayrollSettingsModal() {
       const r = appState.payrollRules;
       document.getElementById('rule-reg-hours').value = r.regularHoursPerDay;
-      document.getElementById('rule-ot-mult').value = r.otMultiplier;
       document.getElementById('rule-late-cutoff').value = r.lateCutoff;
-      document.getElementById('rule-late-penalty').value = r.latePenaltyPerHour;
       document.getElementById('rule-enforce-cutoff').checked = !!r.enforceLateCutoff;
       document.getElementById('rule-auto-break').checked = !!r.autoDeductBreak9h;
       document.getElementById('rule-auto-break-10h').checked = !!r.autoDeductBreak10h;
@@ -2269,11 +2272,11 @@
 
     function savePayrollSettings(e) {
       e.preventDefault();
+      const prev = appState.payrollRules || getDefaultState().payrollRules;
       appState.payrollRules = {
+        ...prev,
         regularHoursPerDay: Number(document.getElementById('rule-reg-hours').value || 8),
-        otMultiplier: Number(document.getElementById('rule-ot-mult').value || 1.25),
         lateCutoff: document.getElementById('rule-late-cutoff').value || '08:15',
-        latePenaltyPerHour: Number(document.getElementById('rule-late-penalty').value || 0),
         enforceLateCutoff: document.getElementById('rule-enforce-cutoff').checked,
         autoDeductBreak9h: document.getElementById('rule-auto-break').checked,
         autoDeductBreak10h: document.getElementById('rule-auto-break-10h').checked
@@ -2411,9 +2414,10 @@
       const totalEarn = Math.max(0, basicPay + otAmt - lateDeduction);
       const totalSalary = totalEarn - caAmt + reimbAmt;
 
+      const totalLateHrs = sumLateMins / 60;
       document.getElementById('sh-total-daily-hrs').textContent = sumDaily.toFixed(1) + 'h';
-      const lateMinsEl = document.getElementById('sh-total-late-mins');
-      if (lateMinsEl) lateMinsEl.textContent = `${sumLateMins}m`;
+      const lateHrsEl = document.getElementById('sh-total-late-hrs');
+      if (lateHrsEl) lateHrsEl.textContent = `${totalLateHrs.toFixed(2)}h`;
       const lateDedEl = document.getElementById('sh-late-deduction');
       if (lateDedEl) lateDedEl.textContent = '-' + fmtPeso(lateDeduction);
       document.getElementById('sh-total-ot-hrs').textContent = sumOt.toFixed(1) + 'h';
