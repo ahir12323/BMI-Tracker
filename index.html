@@ -70,9 +70,14 @@
     }
     .bmi-tab-enter { animation: bmiTabEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    /* Staff privacy rules: tabs visible, money/admin controls locked */
-    body.staff-mode .staff-money-hide { opacity: 0.45; pointer-events: none; position: relative; }
-    body.staff-mode .nav-btn.staff-money-hide { opacity: 0.65; pointer-events: auto; }
+    /* Staff privacy rules: tabs visible, money/admin controls locked & masked */
+    body.staff-mode .staff-money-hide { opacity: 0.65; pointer-events: none; position: relative; }
+    body.staff-mode .nav-btn.staff-money-hide { opacity: 0.75; pointer-events: auto; }
+    body.staff-mode #monthlyChart,
+    body.staff-mode #cashflow-tbody {
+      filter: blur(8px);
+      user-select: none;
+    }
     body.staff-mode.simple-payroll .payroll-rate-col { display: none !important; }
     body.admin-full-mode .staff-money-hide,
     body.admin-full-mode .payroll-rate-col { display: revert !important; }
@@ -902,7 +907,8 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function fmtPeso(n) {
+    function fmtPeso(n, forceShow = false) {
+      if (!isAdminSession() && !forceShow) return '₱****';
       return '₱' + (Number(n) || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
@@ -2319,11 +2325,11 @@
             <td class="p-1.5 border border-zinc-300">${d.rec?.timeIn || '—'}</td>
             <td class="p-1.5 border border-zinc-300">${d.rec?.timeOut || '—'}</td>
             <td class="p-1.5 border border-zinc-300 font-bold">${d.dayHrs.toFixed(1)}h</td>
-            <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d]">${fmtPeso(dayEarn)}</td>
+            <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d]">${fmtPeso(dayEarn, true)}</td>
             <td class="p-1.5 border border-zinc-300">${d.rec?.otIn || '—'}</td>
             <td class="p-1.5 border border-zinc-300">${d.rec?.otOut || '—'}</td>
             <td class="p-1.5 border border-zinc-300 font-bold text-amber-700">${d.otHrs.toFixed(1)}h</td>
-            <td class="p-1.5 border border-zinc-300 font-bold text-amber-800">${fmtPeso(otEarn)}</td>
+            <td class="p-1.5 border border-zinc-300 font-bold text-amber-800">${fmtPeso(otEarn, true)}</td>
           </tr>`;
       }).join('');
 
@@ -2349,14 +2355,14 @@
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
           <span>Total Daily Hrs: <strong>${p.totalDailyHrs.toFixed(1)}h</strong></span>
-          <span class="text-rose-700">Total Late: <strong>${p.totalLateHrs.toFixed(2)}h</strong> (-${fmtPeso(p.lateDeduction)})</span>
+          <span class="text-rose-700">Total Late: <strong>${p.totalLateHrs.toFixed(2)}h</strong> (-${fmtPeso(p.lateDeduction, true)})</span>
           <span class="text-amber-700">Total OT Hrs: <strong>${p.totalOtHrs.toFixed(1)}h</strong></span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-4 border border-zinc-800 text-center">
           <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">DAYS OF DUTY</p><p class="text-base font-extrabold mt-0.5">${p.dutyDays.toFixed(2)} DAYS</p></div>
-          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">OVERTIME AMT</p><p class="text-base font-extrabold text-amber-700 mt-0.5">${fmtPeso(p.otPay)}</p></div>
-          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">CA / REIMB</p><p class="text-base font-extrabold text-zinc-800 mt-0.5">-${fmtPeso(p.cfg.caAmt)} / +${fmtPeso(p.cfg.reimbAmt)}</p></div>
-          <div class="p-2"><p class="text-[10px] font-bold text-red-700">NET PAY</p><p class="text-base font-extrabold text-[#14532d] mt-0.5">${fmtPeso(p.netPay)}</p></div>
+          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">OVERTIME AMT</p><p class="text-base font-extrabold text-amber-700 mt-0.5">${fmtPeso(p.otPay, true)}</p></div>
+          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">CA / REIMB</p><p class="text-base font-extrabold text-zinc-800 mt-0.5">-${fmtPeso(p.cfg.caAmt, true)} / +${fmtPeso(p.cfg.reimbAmt, true)}</p></div>
+          <div class="p-2"><p class="text-[10px] font-bold text-red-700">NET PAY</p><p class="text-base font-extrabold text-[#14532d] mt-0.5">${fmtPeso(p.netPay, true)}</p></div>
         </div>`;
     }
 
