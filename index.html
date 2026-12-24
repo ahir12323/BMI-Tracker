@@ -741,8 +741,8 @@
   </div>
 
   <!-- BASTA MONG ISUOT PER-STAFF PAYROLL SHEET MODAL -->
-  <div id="staff-sheet-modal" class="fixed inset-0 z-50 hidden bg-zinc-950/70 p-2 md:p-5 overflow-y-auto">
-    <div class="max-w-6xl mx-auto bg-white border-2 border-zinc-900 rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
+  <div id="staff-sheet-modal" class="fixed inset-0 z-50 hidden bg-zinc-950/75 p-2 md:p-5 overflow-y-auto overflow-x-hidden">
+    <div class="w-full max-w-6xl mx-auto bg-white border-2 border-zinc-900 rounded-xl shadow-2xl overflow-x-hidden bmi-tab-enter">
       <div class="no-print px-4 py-3 bg-[#f6f4ef] border-b border-[#dcd5c7] text-zinc-900 flex flex-wrap items-center justify-between gap-2">
         <h3 id="sheet-modal-title" class="font-bold text-sm">Staff Payroll Sheet</h3>
         <div class="flex flex-wrap gap-2 text-xs">
@@ -773,9 +773,11 @@
                 <th class="p-1.5 border border-zinc-700">Time In</th>
                 <th class="p-1.5 border border-zinc-700">Time Out</th>
                 <th class="p-1.5 border border-zinc-700">Daily Hrs</th>
+                <th class="p-1.5 border border-zinc-700 bg-emerald-900">Day Earn</th>
                 <th class="p-1.5 border border-zinc-700 bg-amber-700">OT In</th>
                 <th class="p-1.5 border border-zinc-700 bg-amber-700">OT Out</th>
                 <th class="p-1.5 border border-zinc-700 bg-amber-700">OT Hrs</th>
+                <th class="p-1.5 border border-zinc-700 bg-amber-800">OT Earn</th>
               </tr>
             </thead>
             <tbody id="sh-days-tbody"></tbody>
@@ -2316,9 +2318,11 @@
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
           <td class="p-1.5 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
+          <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otin outline-none" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
           <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otout outline-none" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
           <td class="p-1.5 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
+          <td class="p-1.5 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
         </tr>`).join('');
 
       recalcStaffSheet();
@@ -2349,14 +2353,22 @@
         const oHrs = calcOtHours({ otIn, otOut });
         const lateMins = calcLateMinutes({ timeIn, status });
 
+        const dayDuty = status === 'Half Day'
+          ? 0.5
+          : ((dHrs > 0 || timeIn) ? (dHrs >= regHours * 0.6 ? 1 : 0.5) : 0);
+        const dayEarn = dayDuty * dailyRate;
+        const otEarn = oHrs * otRate;
+
         tr.querySelector('.sh-daily-hrs').textContent = dHrs.toFixed(1) + 'h';
+        const dayEarnEl = tr.querySelector('.sh-day-earn');
+        if (dayEarnEl) dayEarnEl.textContent = fmtPeso(dayEarn);
         tr.querySelector('.sh-ot-hrs').textContent = oHrs.toFixed(1) + 'h';
+        const otEarnEl = tr.querySelector('.sh-ot-earn');
+        if (otEarnEl) otEarnEl.textContent = fmtPeso(otEarn);
 
         sumDaily += dHrs;
         sumOt += oHrs;
-        sumLateMins += lateMins;
-        if (status === 'Half Day') dutyDays += 0.5;
-        else if (dHrs > 0 || timeIn) dutyDays += (dHrs >= regHours * 0.6 ? 1 : 0.5);
+        dutyDays += dayDuty;
       });
 
       const caAmt = Number(document.getElementById('sh-ca-amt')?.value || 0);
