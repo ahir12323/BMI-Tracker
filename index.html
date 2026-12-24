@@ -2507,14 +2507,22 @@
       renderActivity();
     }
 
+    function dismissPreloader() {
+      const pre = document.getElementById('bmi-preloader');
+      if (!pre || pre.dataset.dismissed === '1') return;
+      pre.dataset.dismissed = '1';
+      pre.classList.add('is-leaving');
+      setTimeout(() => { pre.remove(); }, 650);
+    }
+
     function runPreloader() {
       const pre = document.getElementById('bmi-preloader');
       const s1 = document.getElementById('bmi-stage-logo');
       const s2 = document.getElementById('bmi-stage-text');
       if (!pre) return;
-      setTimeout(() => { s1?.classList.remove('is-active'); s1?.classList.add('is-exit'); s2?.classList.add('is-active'); }, 520);
-      setTimeout(() => { pre.classList.add('is-leaving'); }, 1180);
-      setTimeout(() => { pre.remove(); }, 1850);
+      setTimeout(() => { s1?.classList.remove('is-active'); s1?.classList.add('is-exit'); s2?.classList.add('is-active'); }, 450);
+      setTimeout(() => dismissPreloader(), 1100);
+      setTimeout(() => dismissPreloader(), 2500);
     }
 
     setInterval(() => {
@@ -2526,20 +2534,31 @@
     }, 1000);
 
     document.addEventListener('DOMContentLoaded', async () => {
-      if (window.lucide) window.lucide.createIcons();
-      document.getElementById('auth-form-date').textContent = new Date().toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
-      document.getElementById('exp-date').value = todayISO();
-      document.getElementById('payroll-week-start').value = getMondayOf(todayISO());
       runPreloader();
-      await loadState();
-
       try {
+        if (window.lucide) window.lucide.createIcons();
+        const authDateEl = document.getElementById('auth-form-date');
+        if (authDateEl) authDateEl.textContent = new Date().toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+        const expDateEl = document.getElementById('exp-date');
+        if (expDateEl) expDateEl.value = todayISO();
+        const wkEl = document.getElementById('payroll-week-start');
+        if (wkEl) wkEl.value = getMondayOf(todayISO());
+
+        await Promise.race([
+          loadState(),
+          new Promise(resolve => setTimeout(resolve, 3000))
+        ]);
+
         const savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
         if (savedSession?.name) {
           currentSession = savedSession;
           enterApp();
         }
-      } catch {}
+      } catch (err) {
+        console.error('Init error:', err);
+      } finally {
+        setTimeout(() => dismissPreloader(), 900);
+      }
     });
   </script>
 </body>
