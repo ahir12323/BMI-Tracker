@@ -783,6 +783,7 @@
         </div>
         <div class="flex flex-wrap justify-between gap-3 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
           <span>Total Daily Hrs: <strong id="sh-total-daily-hrs">0.0h</strong></span>
+          <span class="text-rose-700">Total Late: <strong id="sh-total-late-mins">0m</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
           <span class="text-amber-700">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
         </div>
         <div class="sheet-deductions-grid grid grid-cols-2 border border-zinc-800">
@@ -1203,6 +1204,21 @@
       const cutoffMins = parseTimeToMins(rules.lateCutoff || '08:15');
       if (inMins === null || cutoffMins === null || inMins <= cutoffMins) return 0;
       return Number(((inMins - cutoffMins) / 60).toFixed(2));
+    }
+
+    function calcLateMinutes(rec) {
+      const rules = appState.payrollRules || getDefaultState().payrollRules;
+      if (!rules.enforceLateCutoff) return 0;
+      if ((rec?.status || 'On Time') === 'Half Day') return 0;
+
+      const inMins = parseTimeToMins(rec?.timeIn);
+      const cutoffMins = parseTimeToMins(rules.lateCutoff || '08:15');
+      if (inMins === null || cutoffMins === null) return 0;
+
+      // Hindi kasama kung 11:00 AM (660 mins) pataas nag-time in
+      if (inMins >= 11 * 60) return 0;
+
+      return inMins > cutoffMins ? (inMins - cutoffMins) : 0;
     }
 
     function getMondayOf(dateStr) {
@@ -2319,7 +2335,7 @@
       const otRateInput = Number(document.getElementById('sh-ot-rate')?.value || 0);
       const otRate = otRateInput > 0 ? otRateInput : (hourRate * otMult);
 
-      let sumDaily = 0, sumOt = 0, dutyDays = 0;
+      let sumDaily = 0, sumOt = 0, sumLateMins = 0, dutyDays = 0;
       document.querySelectorAll('#sh-days-tbody tr').forEach(tr => {
         const date = tr.dataset.date;
         const timeIn = tr.querySelector('.sh-in')?.value || '';
@@ -2331,11 +2347,14 @@
 
         const dHrs = calcNetDailyHours({ timeIn, timeOut, status });
         const oHrs = calcOtHours({ otIn, otOut });
+        const lateMins = calcLateMinutes({ timeIn, status });
+
         tr.querySelector('.sh-daily-hrs').textContent = dHrs.toFixed(1) + 'h';
         tr.querySelector('.sh-ot-hrs').textContent = oHrs.toFixed(1) + 'h';
 
         sumDaily += dHrs;
         sumOt += oHrs;
+        sumLateMins += lateMins;
         if (status === 'Half Day') dutyDays += 0.5;
         else if (dHrs > 0 || timeIn) dutyDays += (dHrs >= regHours * 0.6 ? 1 : 0.5);
       });
@@ -2344,16 +2363,20 @@
       const reimbAmt = Number(document.getElementById('sh-reimb-amt')?.value || 0);
       const basicPay = dutyDays * dailyRate;
       const otAmt = sumOt * otRate;
-      const totalEarn = basicPay + otAmt;
+      const lateDeduction = (sumLateMins / 60) * hourRate;
+      const totalEarn = basicPay + otAmt - lateDeduction;
       const totalSalary = totalEarn - caAmt + reimbAmt;
 
       document.getElementById('sh-total-daily-hrs').textContent = sumDaily.toFixed(1) + 'h';
+      document.getElementById('sh-total-late-mins').textContent = `${sumLateMins}m`;
+      document.getElementById('sh-late-deduction').textContent = '-' + fmtPeso(lateDeduction);
       document.getElementById('sh-total-ot-hrs').textContent = sumOt.toFixed(1) + 'h';
       document.getElementById('sh-days-duty').textContent = `${dutyDays} DAYS`;
       document.getElementById('sh-ot-amt').textContent = fmtPeso(otAmt);
       document.getElementById('sh-total-earn').textContent = fmtPeso(totalEarn);
       document.getElementById('sh-total-salary').textContent = fmtPeso(totalSalary);
     }
+
 
     function saveStaffSheetMeta() {
       if (!activeSheetStaff || !activeSheetWeekStart) return;
