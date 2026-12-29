@@ -202,7 +202,15 @@
       font-weight: 900;
       text-transform: uppercase;
       width: 100%;
+      min-width: 28px;
       outline: none;
+    }
+    #printable-lineup-area .lu-head-input.lu-auto-fit {
+      width: auto;
+      field-sizing: content;
+      min-width: 34px;
+      max-width: 140px;
+      padding: 0 2px;
     }
     #printable-lineup-area .lu-head-input:focus {
       background: rgba(255,255,255,0.18);
@@ -1010,15 +1018,15 @@
             <table class="w-full border-collapse min-w-[540px] text-[11px] md:text-xs">
               <thead>
                 <tr class="bg-[#0b1de8] text-white uppercase font-black">
-                  <th class="p-1.5 border border-[#0b1de8] w-8">#</th>
-                  <th class="p-1 border border-white/40"><input id="lu-col-name" value="NAME" class="lu-head-input" /></th>
-                  <th class="p-1 border border-white/40 w-12"><input id="lu-col-num" value="#" class="lu-head-input" /></th>
-                  <th class="p-1 border border-white/40 w-16"><input id="lu-col-upper" value="UPPER" class="lu-head-input" /></th>
-                  <th class="p-1 border border-white/40 w-16"><input id="lu-col-short" value="SHORT" class="lu-head-input" /></th>
-                  <th class="p-1 border border-white/40 w-14"><input id="lu-col-qty" value="QTY" class="lu-head-input" /></th>
-                  <th class="p-1 border border-white/40 w-11 text-[10px]">PRINT</th>
-                  <th class="p-1 border border-white/40 w-11 text-[10px]">PRESS</th>
-                  <th class="p-1 border border-white/40 w-10 text-[10px]">CUT</th>
+                  <th class="p-1.5 border border-[#0b1de8] w-7 whitespace-nowrap">#</th>
+                  <th class="p-1 border border-white/40 w-[34%] min-w-[110px]"><input id="lu-col-name" value="NAME" class="lu-head-input" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-num" value="#" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-upper" value="UPPER" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-short" value="SHORT" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-qty" value="QTY" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1 border border-white/40 w-10 text-[10px] whitespace-nowrap">PRINT</th>
+                  <th class="p-1 border border-white/40 w-10 text-[10px] whitespace-nowrap">PRESS</th>
+                  <th class="p-1 border border-white/40 w-9 text-[10px] whitespace-nowrap">CUT</th>
                   <th class="no-print p-1 border border-white/40 w-7"></th>
                 </tr>
               </thead>
@@ -2837,11 +2845,22 @@
     let activeLineupOrderId = null;
     let activeLineupImageData = '';
 
+  function autoFitLuInput(el) {
+      if (!el) return;
+      const len = Math.max((el.value || '').length + 1, 3);
+      el.style.width = `calc(${len}ch + 6px)`;
+    }
+    function autoFitAllLuHeaders() {
+      document.querySelectorAll('#printable-lineup-area .lu-auto-fit').forEach(autoFitLuInput);
+    }
+  
+
     function openLineupModal(orderId) {
       const o = appState.orders.find(x => x.id === orderId);
       if (!o) return;
       activeLineupOrderId = orderId;
       const lu = o.lineup || {};
+      
 
       document.getElementById('lu-modal-title').textContent = `${o.invoiceNo || 'ORDER'} — Line Up Form`;
       document.getElementById('lu-banner-title').value = lu.bannerTitle || 'BASTA MONG ISUOT SPORTS APPAREL';
@@ -2872,7 +2891,9 @@
       rows.forEach((r, i) => addLineupRow(r, i + 1));
 
       document.getElementById('lineup-modal').classList.remove('hidden');
+      autoFitAllLuHeaders();
     }
+  
 
     function closeLineupModal() {
       document.getElementById('lineup-modal').classList.add('hidden');
