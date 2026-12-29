@@ -101,19 +101,27 @@
     }
     #bmi-sidebar nav .nav-btn {
       display: flex;
+      flex-direction: row;
       align-items: center;
       justify-content: flex-start;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
       height: 42px;
       min-height: 42px;
       max-height: 42px;
-      padding: 0 14px;
+      padding: 0 12px;
       border-radius: 12px;
       text-align: left;
       white-space: nowrap;
       flex-shrink: 0;
+      overflow: hidden;
       letter-spacing: -0.01em;
+    }
+    #bmi-sidebar nav .nav-btn span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.2;
     }
     body.admin-full-mode #bmi-sidebar nav .nav-btn.bg-white {
       background-color: #ffffff;
@@ -123,6 +131,7 @@
     #bmi-sidebar nav .nav-btn svg {
       width: 16px;
       height: 16px;
+      min-width: 16px;
       flex-shrink: 0;
     }
     #bmi-sidebar > div:last-child {
@@ -1143,12 +1152,14 @@
         }
       });
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
+      document.querySelectorAll('#bmi-sidebar nav .nav-btn').forEach(btn => {
         const isActive = btn.id === `desk-nav-${tab}`;
-        const isAdminOnly = ['dashboard','invoices','expenses','clients','activity'].includes(btn.id.replace('desk-nav-',''));
+        const isAdminOnly = ['dashboard', 'invoices', 'expenses', 'clients', 'activity'].includes(
+          btn.id.replace('desk-nav-', '')
+        );
         btn.className = isActive
-          ? `nav-btn ${isAdminOnly ? 'staff-money-hide ' : ''}font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition`
-          : `nav-btn ${isAdminOnly ? 'staff-money-hide ' : ''}font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition`;
+          ? `nav-btn ${isAdminOnly ? 'staff-money-hide ' : ''}flex items-center gap-2.5 w-full px-3 rounded-xl text-[13px] font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] whitespace-nowrap shrink-0 transition`
+          : `nav-btn ${isAdminOnly ? 'staff-money-hide ' : ''}flex items-center gap-2.5 w-full px-3 rounded-xl text-[13px] font-medium text-zinc-600 border border-transparent hover:bg-white/80 hover:text-zinc-900 whitespace-nowrap shrink-0 transition`;
       });
 
       ['dashboard', 'orders', 'attendance'].forEach(t => {
