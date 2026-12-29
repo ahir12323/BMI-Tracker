@@ -186,6 +186,40 @@
       body.print-invoice #details-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
       body.print-payslip #payslip-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
       body.print-staff-sheet #staff-sheet-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+      body.print-lineup #lineup-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
+      body.print-lineup #lineup-modal > div { border: none !important; box-shadow: none !important; max-width: 100% !important; width: 100% !important; border-radius: 0 !important; }
+      body.print-lineup #printable-lineup-area { padding: 4px !important; }
+      body.print-lineup .lu-grid { grid-template-columns: 36% 1fr !important; }
+      body.print-lineup input { border: none !important; background: transparent !important; }
+      @page { size: landscape; margin: 6mm; }
+    }
+    /* Line Up Modal UI */
+    #printable-lineup-area .lu-head-input {
+      background: transparent;
+      border: 1px dashed transparent;
+      text-align: center;
+      color: #ffffff;
+      font-weight: 900;
+      text-transform: uppercase;
+      width: 100%;
+      outline: none;
+    }
+    #printable-lineup-area .lu-head-input:focus {
+      background: rgba(255,255,255,0.18);
+      border-color: #fff;
+    }
+    #printable-lineup-area .lu-cell-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: center;
+      outline: none;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 4px 2px;
+    }
+    #printable-lineup-area .lu-cell-input:focus {
+      background: #eff6ff;
     }
   </style>
 </head>
@@ -905,7 +939,115 @@
       </div>
     </div>
   </div>
+  
+<!-- LINE UP FORM MODAL -->
+  <div id="lineup-modal" class="fixed inset-0 z-50 hidden bg-zinc-950/75 p-2 md:p-4 overflow-y-auto">
+    <div class="w-full max-w-6xl mx-auto bg-white border-2 border-[#0b1de8] rounded-xl shadow-2xl overflow-hidden bmi-tab-enter">
+      <!-- Action Bar (Hidden on Print) -->
+      <div class="no-print px-3 md:px-4 py-2.5 bg-[#f6f4ef] border-b border-[#dcd5c7] flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="font-bold text-zinc-900 flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-[#0b1de8] text-white font-black uppercase text-[10px]">Line Up</span>
+          <span id="lu-modal-title">Production Line Up Form</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <label class="bmi-pressable cursor-pointer px-2.5 py-1.5 rounded bg-[#0b1de8] hover:bg-blue-800 text-white font-bold">
+            Upload Preview
+            <input id="lu-image-input" type="file" accept="image/*" class="hidden" onchange="handleLineupImageUpload(event)" />
+          </label>
+          <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
+          <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
+          <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
+          <button type="button" onclick="printLineupModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print / PDF</button>
+          <button type="button" onclick="closeLineupModal()" class="px-2.5 py-1 text-xl font-bold text-zinc-600">&times;</button>
+        </div>
+      </div>
 
+      <!-- Printable Area -->
+      <div id="printable-lineup-area" class="p-3 md:p-4 bg-white text-zinc-900 space-y-3">
+        <!-- Blue Header Banner -->
+        <div class="bg-[#0b1de8] text-white px-4 py-2.5 flex items-center justify-between gap-3 rounded-sm">
+          <input id="lu-banner-title" value="BASTA MONG ISUOT SPORTS APPAREL"
+            class="bg-transparent text-white font-black italic tracking-wide uppercase text-lg sm:text-2xl md:text-3xl outline-none flex-1 min-w-0" />
+          <div class="w-10 h-10 md:w-12 md:h-12 rounded-full border-2 border-white flex items-center justify-center font-black italic text-xs md:text-sm shrink-0">
+            BMI
+          </div>
+        </div>
+
+        <!-- Job / Customer / Dates Row -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs font-extrabold items-center">
+          <div class="md:col-span-6 flex items-center gap-2">
+            <span class="whitespace-nowrap text-zinc-800">JOB / CUSTOMER:</span>
+            <input id="lu-job" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+          </div>
+          <div class="md:col-span-3 flex items-center gap-2">
+            <span class="whitespace-nowrap text-zinc-800">DATE START:</span>
+            <input id="lu-date-start" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+          </div>
+          <div class="md:col-span-3 flex items-center gap-2">
+            <span class="whitespace-nowrap text-zinc-800">DEADLINE:</span>
+            <input id="lu-deadline" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+          </div>
+        </div>
+
+        <!-- Main Grid: Preview (Left) + Table (Right) -->
+        <div class="lu-grid grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <!-- Left: Design Preview -->
+          <div class="lg:col-span-4 border-2 border-[#0b1de8] flex flex-col">
+            <div class="bg-[#0b1de8] text-white text-center font-black uppercase py-1.5 text-sm md:text-base tracking-wide">
+              <input id="lu-preview-title" value="DESIGN PREVIEW" class="lu-head-input text-sm md:text-base" />
+            </div>
+            <div class="p-2 flex flex-col items-center justify-center min-h-[260px] md:min-h-[380px] bg-slate-50 relative">
+              <img id="lu-preview-img" src="" alt="Design Preview" class="hidden max-h-[360px] w-full object-contain" />
+              <div id="lu-preview-placeholder" class="text-center text-xs text-zinc-400 p-4 space-y-1">
+                <p class="font-bold text-zinc-500">Walang Design Preview pa</p>
+                <p class="no-print">I-click ang <strong>Upload Preview</strong> sa taas para maglagay ng mockup.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Editable Line Up Table -->
+          <div class="lg:col-span-8 w-full overflow-x-auto border-2 border-[#0b1de8]">
+            <table class="w-full border-collapse min-w-[540px] text-[11px] md:text-xs">
+              <thead>
+                <tr class="bg-[#0b1de8] text-white uppercase font-black">
+                  <th class="p-1.5 border border-[#0b1de8] w-8">#</th>
+                  <th class="p-1 border border-white/40"><input id="lu-col-name" value="NAME" class="lu-head-input" /></th>
+                  <th class="p-1 border border-white/40 w-12"><input id="lu-col-num" value="#" class="lu-head-input" /></th>
+                  <th class="p-1 border border-white/40 w-16"><input id="lu-col-upper" value="UPPER" class="lu-head-input" /></th>
+                  <th class="p-1 border border-white/40 w-16"><input id="lu-col-short" value="SHORT" class="lu-head-input" /></th>
+                  <th class="p-1 border border-white/40 w-14"><input id="lu-col-qty" value="QTY" class="lu-head-input" /></th>
+                  <th class="p-1 border border-white/40 w-11 text-[10px]">PRINT</th>
+                  <th class="p-1 border border-white/40 w-11 text-[10px]">PRESS</th>
+                  <th class="p-1 border border-white/40 w-10 text-[10px]">CUT</th>
+                  <th class="no-print p-1 border border-white/40 w-7"></th>
+                </tr>
+              </thead>
+              <tbody id="lu-rows-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Footer Sign-offs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs font-extrabold">
+          <div class="flex items-center gap-2">
+            <span class="whitespace-nowrap">ARTIST BY:</span>
+            <input id="lu-artist" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 font-black uppercase text-red-600 outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="whitespace-nowrap">PRINTING CHECK:</span>
+            <input id="lu-print-check" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 font-bold uppercase outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="whitespace-nowrap">PRODUCTION CHECK BY:</span>
+            <input id="lu-prod-check" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 font-bold uppercase outline-none" />
+          </div>
+        </div>
+        <p class="text-center text-[10px] font-black uppercase text-red-600 tracking-wide pt-1">
+          NOTE: PLEASE DOUBLE CHECK THE DESIGN, NAME, NUMBER, LOGO, DETAILS BEFORE PRODUCTION. THANK YOU.
+        </p>
+      </div>
+    </div>
+  </div>
 
 <script>
     const SUPABASE_URL = 'https://ivyguaakuzvbgwfulfzk.supabase.co';
@@ -1640,6 +1782,7 @@
                   <p class="text-sm font-bold text-zinc-900">${fmtPeso(t.grandTotal)}</p>
                   <p class="text-[10px] font-semibold ${t.balance > 0 ? 'text-rose-700' : 'text-[#14532d]'}">${t.status}</p>
                 </div>
+                <button type="button" onclick="openLineupModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl bg-[#0b1de8] hover:bg-blue-800 text-white text-xs font-semibold">Line Up</button>
                 <button type="button" onclick="openDetailsModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl border border-[#cfc7b8] text-xs font-semibold">View</button>
                 <button type="button" onclick="openEditModal('${o.id}')" class="staff-money-hide bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold">Edit</button>
               </div>
@@ -2690,6 +2833,167 @@
       setTimeout(() => document.body.classList.remove('print-staff-sheet'), 400);
     }
     function downloadStaffSheetJPG() { showToast('Use Print → Save as PDF/JPG for export'); }
+  // ==================== LINE UP FORM ====================
+    let activeLineupOrderId = null;
+    let activeLineupImageData = '';
+
+    function openLineupModal(orderId) {
+      const o = appState.orders.find(x => x.id === orderId);
+      if (!o) return;
+      activeLineupOrderId = orderId;
+      const lu = o.lineup || {};
+
+      document.getElementById('lu-modal-title').textContent = `${o.invoiceNo || 'ORDER'} — Line Up Form`;
+      document.getElementById('lu-banner-title').value = lu.bannerTitle || 'BASTA MONG ISUOT SPORTS APPAREL';
+      document.getElementById('lu-preview-title').value = lu.previewTitle || 'DESIGN PREVIEW';
+      document.getElementById('lu-job').value = lu.job || [o.client, o.team ? `(${o.team})` : ''].filter(Boolean).join(' ');
+      document.getElementById('lu-date-start').value = lu.dateStart || o.date || '';
+      document.getElementById('lu-deadline').value = lu.deadline || o.dueDate || '';
+      document.getElementById('lu-artist').value = lu.artist || o.staff || '';
+      document.getElementById('lu-print-check').value = lu.printCheck || '';
+      document.getElementById('lu-prod-check').value = lu.prodCheck || '';
+
+      // Editable column headers
+      const cols = lu.cols || {};
+      document.getElementById('lu-col-name').value = cols.name || 'NAME';
+      document.getElementById('lu-col-num').value = cols.num || '#';
+      document.getElementById('lu-col-upper').value = cols.upper || 'UPPER';
+      document.getElementById('lu-col-short').value = cols.short || 'SHORT';
+      document.getElementById('lu-col-qty').value = cols.qty || 'QTY';
+
+      // Preview image
+      activeLineupImageData = lu.imageData || '';
+      renderLineupPreviewImg();
+
+      // Rows (default 18 rows kamukha ng form mo)
+      const tbody = document.getElementById('lu-rows-tbody');
+      tbody.innerHTML = '';
+      const rows = Array.isArray(lu.rows) && lu.rows.length ? lu.rows : Array.from({ length: 18 }, () => ({}));
+      rows.forEach((r, i) => addLineupRow(r, i + 1));
+
+      document.getElementById('lineup-modal').classList.remove('hidden');
+    }
+
+    function closeLineupModal() {
+      document.getElementById('lineup-modal').classList.add('hidden');
+    }
+
+    function renderLineupPreviewImg() {
+      const img = document.getElementById('lu-preview-img');
+      const ph = document.getElementById('lu-preview-placeholder');
+      if (activeLineupImageData) {
+        img.src = activeLineupImageData;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+      }
+    }
+
+    function clearLineupImage() {
+      activeLineupImageData = '';
+      document.getElementById('lu-image-input').value = '';
+      renderLineupPreviewImg();
+    }
+
+    // Auto-resize & compress to JPEG (para magaan sa Supabase free tier)
+    function handleLineupImageUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 700;
+          const scale = Math.min(1, maxW / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          activeLineupImageData = canvas.toDataURL('image/jpeg', 0.72);
+          renderLineupPreviewImg();
+          showToast('Preview uploaded (compressed)');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renumberLineupRows() {
+      document.querySelectorAll('#lu-rows-tbody tr').forEach((tr, idx) => {
+        const numCell = tr.querySelector('.lu-row-idx');
+        if (numCell) numCell.textContent = `${idx + 1}.`;
+      });
+    }
+
+    function addLineupRow(data = {}, idx = null) {
+      const tbody = document.getElementById('lu-rows-tbody');
+      const rowNum = idx ?? (tbody.children.length + 1);
+      const tr = document.createElement('tr');
+      tr.className = 'border-b border-[#0b1de8]/60 hover:bg-blue-50/40';
+      const isSet = String(data.qty || '').toUpperCase() === 'SET';
+      tr.innerHTML = `
+        <td class="p-1 border-r border-[#0b1de8]/60 text-center font-black lu-row-idx">${rowNum}.</td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-name text-zinc-900" value="${escHtml(data.name || '')}" /></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-num text-zinc-900" value="${escHtml(data.num || '')}" /></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-upper text-zinc-900" value="${escHtml(data.upper || '')}" /></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-short text-zinc-900" value="${escHtml(data.short || '')}" /></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-qty ${isSet ? 'text-red-600' : 'text-zinc-900'}" value="${escHtml(data.qty || '')}" oninput="this.classList.toggle('text-red-600', this.value.trim().toUpperCase()==='SET')" /></td>
+        <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-print w-4 h-4 accent-[#0b1de8]" ${data.print ? 'checked' : ''} /></td>
+        <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-press w-4 h-4 accent-[#0b1de8]" ${data.press ? 'checked' : ''} /></td>
+        <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-cut w-4 h-4 accent-[#0b1de8]" ${data.cut ? 'checked' : ''} /></td>
+        <td class="no-print p-1 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberLineupRows();" class="text-rose-600 font-black">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function saveLineupForm() {
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!o) return;
+      const rows = [...document.querySelectorAll('#lu-rows-tbody tr')].map(tr => ({
+        name: tr.querySelector('.lu-name')?.value.trim() || '',
+        num: tr.querySelector('.lu-num')?.value.trim() || '',
+        upper: tr.querySelector('.lu-upper')?.value.trim() || '',
+        short: tr.querySelector('.lu-short')?.value.trim() || '',
+        qty: tr.querySelector('.lu-qty')?.value.trim() || '',
+        print: !!tr.querySelector('.lu-chk-print')?.checked,
+        press: !!tr.querySelector('.lu-chk-press')?.checked,
+        cut: !!tr.querySelector('.lu-chk-cut')?.checked
+      }));
+
+      o.lineup = {
+        bannerTitle: document.getElementById('lu-banner-title').value.trim(),
+        previewTitle: document.getElementById('lu-preview-title').value.trim(),
+        job: document.getElementById('lu-job').value.trim(),
+        dateStart: document.getElementById('lu-date-start').value.trim(),
+        deadline: document.getElementById('lu-deadline').value.trim(),
+        artist: document.getElementById('lu-artist').value.trim(),
+        printCheck: document.getElementById('lu-print-check').value.trim(),
+        prodCheck: document.getElementById('lu-prod-check').value.trim(),
+        cols: {
+          name: document.getElementById('lu-col-name').value.trim() || 'NAME',
+          num: document.getElementById('lu-col-num').value.trim() || '#',
+          upper: document.getElementById('lu-col-upper').value.trim() || 'UPPER',
+          short: document.getElementById('lu-col-short').value.trim() || 'SHORT',
+          qty: document.getElementById('lu-col-qty').value.trim() || 'QTY'
+        },
+        imageData: activeLineupImageData,
+        rows
+      };
+
+      persistState();
+      logActivity(currentSession?.name || 'Staff', `Saved Line Up for ${o.invoiceNo}`, 'Logbook');
+      showToast('Line Up saved & synced!');
+    }
+
+    function printLineupModal() {
+      document.body.classList.add('print-lineup');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-lineup'), 400);
+    }
 
     // ==================== ACTIVITY ====================
     function renderActivity() {
