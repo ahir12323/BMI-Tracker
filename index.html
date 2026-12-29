@@ -613,6 +613,7 @@
               <button type="button" onclick="applyPayrollPreset('last-week')" class="bmi-pressable px-2.5 py-1.5 rounded-xl border border-[#cfc7b8] bg-white font-semibold text-zinc-800">Last Wk</button>
               <button type="button" id="simple-mode-btn" onclick="toggleSimplePayrollMode()" class="bmi-pressable px-2.5 py-1.5 rounded-xl border border-[#cfc7b8] bg-white font-semibold text-zinc-800">Simple View</button>
               <button type="button" onclick="openPayrollSettingsModal()" class="bmi-pressable staff-money-hide px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Rules</button>
+              <button type="button" onclick="archivePayrollWeekSnapshot(document.getElementById('payroll-week-start').value)" class="bmi-pressable staff-money-hide px-3 py-1.5 rounded-xl bg-[#14532d] text-white font-semibold">Lock / Save History</button>
             </div>
           </div>
           <div class="overflow-x-auto border border-[#dcd5c7] rounded-xl">
@@ -643,6 +644,10 @@
             <span class="px-2.5 py-1 rounded-full bg-[#f3efe6] text-zinc-700 text-[11px] font-bold">View Only</span>
           </div>
           <div id="self-sh-body" class="overflow-x-auto text-xs space-y-3"></div>
+        </div>
+        <div class="bmi-card rounded-2xl p-4 space-y-2">
+          <h2 class="text-base font-bold text-zinc-900">Payroll History (Past Weeks)</h2>
+          <div id="payroll-history-list" class="space-y-2"></div>
         </div>
 
         <div class="bmi-card rounded-2xl p-4 space-y-3">
@@ -1105,6 +1110,8 @@
         activity: [],
         staffRates: {},
         staffSheets: {},
+        caLedgers: {},
+        payrollHistory: [],
         payrollRules: {
           regularHoursPerDay: 8,
           otMultiplier: 1.25,
@@ -2466,6 +2473,7 @@
           <td class="py-2 px-2 text-right font-extrabold text-[#14532d] payroll-rate-col">${fmtPeso(p.netPay)}</td>
           <td class="py-2 px-2.5 text-center whitespace-nowrap payroll-rate-col space-x-1">
             <button type="button" onclick="openStaffSheetModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-zinc-900 text-white text-[11px] font-semibold">Sheet</button>
+            <button type="button" onclick="openCaCarryoverPrompt('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-amber-500 text-amber-800 bg-amber-50 text-[11px] font-semibold">CA Bal</button>
             <button type="button" onclick="openPayslipModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-[#cfc7b8] text-[11px] font-semibold">Slip</button>
           </td>
         </tr>`;
@@ -2779,6 +2787,137 @@
       document.getElementById('sh-total-salary').textContent = fmtPeso(totalSalary);
     }
 
+  function getStaffCaLedger(staffName, weekStart) {
+      appState.caLedgers = appState.caLedgers || {};
+      const key = `${staffName.toLowerCase()}__${weekStart}`;
+      if (!appState.caLedgers[key]) {
+        const prevWeeks = Object.keys(appState.caLedgers)
+          .filter(k => k.startsWith(staffName.toLowerCase() + '__'))
+          .map(k => k.split('__')[1])
+          .filter(w => w < weekStart)
+          .sort();
+        const prevWeek = prevWeeks[prevWeeks.length - 1];
+        const carryover = prevWeek ? Math.max(0, Number(appState.caLedgers[`${staffName.toLowerCase()}__${prevWeek}`]?.remainingCa || 0)) : 0;
+        appState.caLedgers[key] = {
+          staff: staffName,
+          weekStart,
+          initialCa: carryover,
+          addedCa: 0,
+          deductedThisWeek: 0,
+          remainingCa: carryover,
+          note: carryover > 0 ? `Carryover from ${prevWeek}` : ''
+        };
+      }
+      return appState.caLedgers[key];
+    }
+
+    function openCaCarryoverPrompt(staffName, weekStart) {
+      if (!isAdminSession()) return showToast('Admin only');
+      const ledger = getStaffCaLedger(staffName, weekStart);
+      const totalAvailableCa = (Number(ledger.initialCa) || 0) + (Number(ledger.addedCa) || 0);
+
+      const newCaRaw = prompt(`Add NEW CA for ${staffName} (${weekStart}) [Current balance: ₱${totalAvailableCa}]:`, '0');
+      if (newCaRaw === null) return;
+      const addCa = Math.max(0, Number(newCaRaw) || 0);
+
+      const availAfterAdd = totalAvailableCa + addCa;
+      const deductRaw = prompt(`Kaltas this week (Max ₱${availAfterAdd}):`, String(Math.min(ledger.deductedThisWeek || 0, availAfterAdd)));
+      if (deductRaw === null) return;
+      const deductNow = Math.min(availAfterAdd, Math.max(0, Number(deductRaw) || 0));
+
+      const note = prompt('CA / Deduction note:', ledger.note || '') ?? ledger.note;
+
+      ledger.addedCa = (Number(ledger.addedCa) || 0) + addCa;
+      ledger.deductedThisWeek = deductNow;
+      ledger.remainingCa = Math.max(0, availAfterAdd - deductNow);
+      ledger.note = String(note).trim();
+
+      // Sync to current week sheet CA deduction
+      const sheetKey = `${staffName}__${weekStart}`;
+      const cfg = getStaffRateConfig(staffName, weekStart);
+      appState.staffSheets[sheetKey] = {
+        ...cfg,
+        caAmt: deductNow,
+        caNote: ledger.note || `Bal: ₱${ledger.remainingCa}`
+      };
+
+      // Carry remaining CA into next week's ledger
+      const nextWeek = addDaysISO(weekStart, 7);
+      const nextLedger = getStaffCaLedger(staffName, nextWeek);
+      nextLedger.initialCa = ledger.remainingCa;
+      nextLedger.remainingCa = Math.max(0, (Number(nextLedger.initialCa) || 0) + (Number(nextLedger.addedCa) || 0) - (Number(nextLedger.deductedThisWeek) || 0));
+      if (ledger.remainingCa > 0) nextLedger.note = `Carryover from ${weekStart}`;
+
+      persistState();
+      logActivity(currentSession?.name || 'Admin', `CA ${staffName}: -₱${deductNow} this wk, ₱${ledger.remainingCa} remaining next wk`, 'Attendance');
+      renderWeeklyPayroll();
+      renderStaffSelfSheet();
+      showToast(`Saved: -₱${deductNow} now, ₱${ledger.remainingCa} next wk`);
+    }
+
+    function archivePayrollWeekSnapshot(weekStart) {
+      if (!isAdminSession()) return showToast('Admin only');
+      const staffList = getKnownStaffNames();
+      const entries = staffList.map(staff => {
+        const p = computeStaffWeekPayroll(staff, weekStart);
+        const ledger = getStaffCaLedger(staff, weekStart);
+        return {
+          staff,
+          dutyDays: p.dutyDays,
+          totalDailyHrs: p.totalDailyHrs,
+          totalOtHrs: p.totalOtHrs,
+          basicPay: p.basicPay,
+          otPay: p.otPay,
+          lateDeduction: p.lateDeduction,
+          caDeducted: p.cfg.caAmt,
+          remainingCa: ledger.remainingCa,
+          reimbAmt: p.cfg.reimbAmt,
+          netPay: p.netPay
+        };
+      });
+
+      appState.payrollHistory = appState.payrollHistory || [];
+      const snap = {
+        id: 'hist_' + weekStart,
+        weekStart,
+        weekEnd: addDaysISO(weekStart, 5),
+        savedAt: new Date().toISOString(),
+        entries
+      };
+      const idx = appState.payrollHistory.findIndex(h => h.weekStart === weekStart);
+      if (idx >= 0) appState.payrollHistory[idx] = snap;
+      else appState.payrollHistory.unshift(snap);
+
+      persistState();
+      logActivity(currentSession?.name || 'Admin', `Archived payroll history for ${weekStart}`, 'Attendance');
+      renderPayrollHistoryPanel();
+      showToast(`History saved for ${weekStart}`);
+    }
+
+    function renderPayrollHistoryPanel() {
+      const target = document.getElementById('payroll-history-list');
+      if (!target) return;
+      const list = appState.payrollHistory || [];
+      if (!list.length) {
+        target.innerHTML = '<p class="text-xs text-zinc-400">No archived payroll weeks yet.</p>';
+        return;
+      }
+      target.innerHTML = list.map(h => {
+        const rows = (h.entries || []).filter(e => isAdminSession() || e.staff.toLowerCase() === (currentSession?.name || '').toLowerCase());
+        return `<div class="p-3 rounded-xl bg-[#faf8f4] border border-[#e6dfd2] text-xs space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <strong class="text-zinc-900">Week ${escHtml(h.weekStart)} to ${escHtml(h.weekEnd)}</strong>
+            <button type="button" onclick="document.getElementById('payroll-week-start').value='${escHtml(h.weekStart)}'; renderWeeklyPayroll(); renderStaffSelfSheet();" class="px-2.5 py-1 rounded border border-[#cfc7b8] bg-white font-semibold">Load Week</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-[11px]">
+              <thead><tr class="text-zinc-500 border-b"><th class="py-1">Staff</th><th class="py-1">Days</th><th class="py-1">CA Kaltas</th><th class="py-1">CA Bal Next Wk</th><th class="py-1">Reimb</th><th class="py-1 text-right">Net Pay</th></tr></thead>
+              <tbody>${rows.map(r => `<tr><td class="py-1 font-bold">${escHtml(r.staff)}</td><td class="py-1">${r.dutyDays}d</td><td class="py-1 text-rose-700">-${fmtPeso(r.caDeducted, !isAdminSession() && r.staff.toLowerCase() === (currentSession?.name || '').toLowerCase())}</td><td class="py-1 text-amber-700">${fmtPeso(r.remainingCa, !isAdminSession() && r.staff.toLowerCase() === (currentSession?.name || '').toLowerCase())}</td><td class="py-1 text-[#14532d]">+${fmtPeso(r.reimbAmt, !isAdminSession() && r.staff.toLowerCase() === (currentSession?.name || '').toLowerCase())}</td><td class="py-1 text-right font-bold">${fmtPeso(r.netPay, !isAdminSession() && r.staff.toLowerCase() === (currentSession?.name || '').toLowerCase())}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('');
+    }
 
 
     function saveStaffSheetMeta() {
