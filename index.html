@@ -126,13 +126,17 @@
     body.admin-full-mode #bmi-sidebar nav .nav-btn.bg-white {
       background-color: #ffffff;
       border-color: #d4cdc0;
-      box-shadow: 0 2px 8px -4px rgba(24, 24, 27, 0.16);
+      box-shadow: 0 1px 4px rgba(24, 24, 27, 0.08);
     }
-    #bmi-sidebar nav .nav-btn svg {
+    #bmi-sidebar nav .nav-btn > i,
+    #bmi-sidebar nav .nav-btn > svg {
       width: 16px;
       height: 16px;
       min-width: 16px;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
     #bmi-sidebar > div:last-child {
       margin-top: auto;
@@ -297,8 +301,8 @@
       </div>
 
       <nav class="flex-1 min-h-0 px-2.5 py-2 space-y-0.5 overflow-y-auto text-sm leading-tight">
-        <button type="button" id="desk-nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] transition">
-          <i data-lucide="layout-dashboard" class="w-4 h-4 text-red-700"></i><span>Dashboard</span>
+        <button type="button" id="desk-nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn staff-money-hide flex items-center gap-2.5 w-full px-3 rounded-xl text-[13px] font-semibold bg-white text-zinc-900 shadow-sm border border-[#dcd5c7] whitespace-nowrap shrink-0 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-red-700 shrink-0"></i><span>Dashboard</span>
         </button>
         <button type="button" id="desk-nav-orders" onclick="switchTab('orders')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
           <i data-lucide="clipboard-list" class="w-4 h-4"></i><span>Order Logbook</span>
