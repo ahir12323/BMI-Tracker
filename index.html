@@ -2968,9 +2968,10 @@
         renderOnlineBar();
       });
 
-      ch.subscribe(async (status) => {
+      bmiRealtimePresence = ch;
+      ch.subscribe(async (status, err) => {
+        console.log('[BMI Presence]', status, err || '');
         if (status === 'SUBSCRIBED') {
-          bmiRealtimePresence = ch;
           await ch.track({ name: info.name, role: info.role, onlineAt: Date.now() }).catch(() => {});
           renderOnlineBar();
         }
