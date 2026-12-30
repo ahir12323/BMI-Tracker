@@ -2901,24 +2901,113 @@
       showToast(`History saved for ${weekStart}`);
     }
 
+    let bmiRealtimePresence = null;
+    let bmiPresencePeers = {};
+
+    function getActiveSessionInfo() {
+      const s =
+        (typeof currentSession !== 'undefined' && currentSession) ||
+        window.currentSession ||
+        appState?.session ||
+        null;
+      const name = String(s?.name || s?.username || s?.user || s?.email || '').trim();
+      if (!name) return null;
+      return { name, role: s?.role || 'Staff' };
+    }
+
     function touchPresenceHeartbeat() {
-      const name = currentSession?.name || 'Guest';
-      const role = currentSession?.role || 'Staff';
+      const info = getActiveSessionInfo();
+      if (!info) return;
+
       appState.presence = appState.presence || {};
-      appState.presence[name] = {
-        name,
-        role,
+      delete appState.presence['Guest'];
+      appState.presence[info.name] = {
+        name: info.name,
+        role: info.role,
         lastSeen: Date.now()
       };
+
+      if (bmiRealtimePresence && typeof bmiRealtimePresence.track === 'function') {
+        bmiRealtimePresence.track({
+          name: info.name,
+          role: info.role,
+          onlineAt: Date.now()
+        }).catch(() => {});
+      }
+    }
+
+    function initSupabasePresenceChannel() {
+      const info = getActiveSessionInfo();
+      const client =
+        (typeof supabaseClient !== 'undefined' && supabaseClient) ||
+        window.supabaseClient ||
+        (typeof sb !== 'undefined' && sb) ||
+        null;
+
+      if (!info || !client || typeof client.channel !== 'function' || bmiRealtimePresence) return;
+
+      const ch = client.channel('bmi-presence', {
+        config: { presence: { key: info.name } }
+      });
+
+      ch.on('presence', { event: 'sync' }, () => {
+        const state = ch.presenceState() || {};
+        const nextPeers = {};
+        Object.entries(state).forEach(([key, metas]) => {
+          const latest = Array.isArray(metas) && metas.length ? metas[metas.length - 1] : null;
+          const peerName = String(latest?.name || key || '').trim();
+          if (peerName && peerName !== 'Guest') {
+            nextPeers[peerName] = {
+              name: peerName,
+              role: latest?.role || 'Staff',
+              lastSeen: Date.now()
+            };
+          }
+        });
+        bmiPresencePeers = nextPeers;
+        renderOnlineBar();
+      });
+
+      ch.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          bmiRealtimePresence = ch;
+          await ch.track({ name: info.name, role: info.role, onlineAt: Date.now() }).catch(() => {});
+          renderOnlineBar();
+        }
+      });
     }
 
     function renderOnlineBar() {
       const wrap = document.getElementById('bmi-online-chips');
       if (!wrap) return;
       const now = Date.now();
-      const presence = appState.presence || {};
-      const active = Object.values(presence).filter(p => (now - Number(p.lastSeen || 0)) < 120000);
+      const info = getActiveSessionInfo();
+      const merged = {};
 
+      // Local / synced appState fallback (exclude Guest when logged in)
+      const stored = appState?.presence || {};
+      Object.values(stored).forEach(p => {
+        const pName = String(p?.name || '').trim();
+        if (!pName || pName === 'Guest') return;
+        if ((now - Number(p.lastSeen || 0)) < 120000) {
+          merged[pName] = { name: pName, role: p.role || 'Staff', lastSeen: Number(p.lastSeen || now) };
+        }
+      });
+
+      // Live cross-PC peers from Supabase Realtime Presence
+      Object.values(bmiPresencePeers || {}).forEach(p => {
+        const pName = String(p?.name || '').trim();
+        if (pName && pName !== 'Guest') {
+          merged[pName] = { name: pName, role: p.role || 'Staff', lastSeen: now };
+        }
+      });
+
+      // Current session on this PC
+      if (info) {
+        merged[info.name] = { name: info.name, role: info.role, lastSeen: now };
+      }
+
+      const active = Object.values(merged);
       if (!active.length) {
         wrap.innerHTML = '<span class="text-zinc-400">No active users</span>';
         return;
@@ -2930,7 +3019,6 @@
         </span>`
       ).join('');
     }
-
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && currentSession?.name) {
         touchPresenceHeartbeat();
@@ -2939,12 +3027,17 @@
     });
 
     function syncOnlineUiNow() {
+      if (typeof initSupabasePresenceChannel === 'function') initSupabasePresenceChannel();
       if (typeof touchPresenceHeartbeat === 'function') touchPresenceHeartbeat();
       if (typeof renderOnlineBar === 'function') renderOnlineBar();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(syncOnlineUiNow, 300);
+      setTimeout(syncOnlineUiNow, 400);
+    });
+
+    window.addEventListener('load', () => {
+      setTimeout(syncOnlineUiNow, 1000);
     });
 
     window.addEventListener('hashchange', syncOnlineUiNow);
@@ -2955,7 +3048,7 @@
     });
 
     setInterval(() => {
-      if (currentSession?.name) {
+      if (getActiveSessionInfo()) {
         syncOnlineUiNow();
       }
     }, 60000);
