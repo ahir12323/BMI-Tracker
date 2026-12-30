@@ -2903,6 +2903,8 @@
 
     let bmiPresencePeers = {};
     let bmiPresenceLastWrite = 0;
+    let bmiStateChannel = null;
+    let bmiLastRemotePull = 0;
 
     function getActiveSessionInfo() {
       const s =
@@ -2917,11 +2919,10 @@
 
     function getSupabaseClientInstance() {
       return (
+        (typeof sbClient !== 'undefined' && sbClient) ||
         (typeof supabaseClient !== 'undefined' && supabaseClient) ||
         window.supabaseClient ||
         (typeof sb !== 'undefined' && sb) ||
-        window.supabase ||
-        Object.values(window).find(v => v && typeof v.channel === 'function' && typeof v.from === 'function') ||
         null
       );
     }
@@ -2973,6 +2974,61 @@
       } catch (_) {}
     }
 
+    async function pullLatestStateFromSupabase(force = false) {
+      const client = getSupabaseClientInstance();
+      if (!client || typeof client.from !== 'function') return;
+
+      const now = Date.now();
+      if (!force && now - bmiLastRemotePull < 8000) return;
+      bmiLastRemotePull = now;
+
+      // Huwag mag-overwrite habang may bukas na edit modal
+      const anyModalOpen = [
+        'add-modal', 'client-modal', 'details-modal', 'att-edit-modal',
+        'payroll-settings-modal', 'payslip-modal', 'staff-sheet-modal', 'lineup-modal'
+      ].some(id => !document.getElementById(id)?.classList.contains('hidden'));
+      if (anyModalOpen) return;
+
+      try {
+        const { data, error } = await client.from('bmi_state').select('payload').eq('id', 'main').single();
+        if (error || !data?.payload) return;
+
+        const prevPresence = appState.presence;
+        appState = {
+          ...getDefaultState(),
+          ...data.payload,
+          payrollRules: { ...getDefaultState().payrollRules, ...(data.payload.payrollRules || {}) }
+        };
+        if (prevPresence && !appState.presence) appState.presence = prevPresence;
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const statusEl = document.getElementById('conn-status');
+        if (statusEl) statusEl.textContent = 'Supabase Synced';
+
+        if (currentSession?.name) {
+          renderAll();
+          syncTimeButtonsState();
+          renderOnlineBar();
+        }
+      } catch (_) {}
+    }
+
+    function initRealtimeStateSync() {
+      const client = getSupabaseClientInstance();
+      if (!client || typeof client.channel !== 'function' || bmiStateChannel) return;
+
+      bmiStateChannel = client
+        .channel('bmi-state-live')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'bmi_state', filter: 'id=eq.main' },
+          () => {
+            pullLatestStateFromSupabase(true);
+          }
+        )
+        .subscribe();
+    }
+
     function renderOnlineBar() {
       const wrap = document.getElementById('bmi-online-chips');
       if (!wrap) return;
@@ -3010,149 +3066,26 @@
         </span>`
       ).join('');
     }
-      const s =
-        (typeof currentSession !== 'undefined' && currentSession) ||
-        window.currentSession ||
-        appState?.session ||
-        null;
-      const name = String(s?.name || s?.username || s?.user || s?.email || '').trim();
-      if (!name) return null;
-      return { name, role: s?.role || 'Staff' };
-    }
-
-    function touchPresenceHeartbeat() {
-      const info = getActiveSessionInfo();
-      if (!info) return;
-
-      appState.presence = appState.presence || {};
-      delete appState.presence['Guest'];
-      appState.presence[info.name] = {
-        name: info.name,
-        role: info.role,
-        lastSeen: Date.now()
-      };
-
-      if (bmiRealtimePresence && typeof bmiRealtimePresence.track === 'function') {
-        bmiRealtimePresence.track({
-          name: info.name,
-          role: info.role,
-          onlineAt: Date.now()
-        }).catch(() => {});
-      }
-    }
-
-    function initSupabasePresenceChannel() {
-      const info = getActiveSessionInfo();
-      const client =
-        (typeof supabaseClient !== 'undefined' && supabaseClient) ||
-        window.supabaseClient ||
-        (typeof sb !== 'undefined' && sb) ||
-        null;
-
-      if (!info || !client || typeof client.channel !== 'function' || bmiRealtimePresence) return;
-
-      const ch = client.channel('bmi-presence', {
-        config: { presence: { key: info.name } }
-      });
-
-      ch.on('presence', { event: 'sync' }, () => {
-        const state = ch.presenceState() || {};
-        const nextPeers = {};
-        Object.entries(state).forEach(([key, metas]) => {
-          const latest = Array.isArray(metas) && metas.length ? metas[metas.length - 1] : null;
-          const peerName = String(latest?.name || key || '').trim();
-          if (peerName && peerName !== 'Guest') {
-            nextPeers[peerName] = {
-              name: peerName,
-              role: latest?.role || 'Staff',
-              lastSeen: Date.now()
-            };
-          }
-        });
-        bmiPresencePeers = nextPeers;
-        renderOnlineBar();
-      });
-
-      bmiRealtimePresence = ch;
-      ch.subscribe(async (status, err) => {
-        console.log('[BMI Presence]', status, err || '');
-        if (status === 'SUBSCRIBED') {
-          await ch.track({ name: info.name, role: info.role, onlineAt: Date.now() }).catch(() => {});
-          renderOnlineBar();
-        }
-      });
-    }
-
-    function renderOnlineBar() {
-      const wrap = document.getElementById('bmi-online-chips');
-      if (!wrap) return;
-      const now = Date.now();
-      const info = getActiveSessionInfo();
-      const merged = {};
-
-      // Local / synced appState fallback (exclude Guest when logged in)
-      const stored = appState?.presence || {};
-      Object.values(stored).forEach(p => {
-        const pName = String(p?.name || '').trim();
-        if (!pName || pName === 'Guest') return;
-        if ((now - Number(p.lastSeen || 0)) < 120000) {
-          merged[pName] = { name: pName, role: p.role || 'Staff', lastSeen: Number(p.lastSeen || now) };
-        }
-      });
-
-      // Live cross-PC peers from Supabase Realtime Presence
-      Object.values(bmiPresencePeers || {}).forEach(p => {
-        const pName = String(p?.name || '').trim();
-        if (pName && pName !== 'Guest') {
-          merged[pName] = { name: pName, role: p.role || 'Staff', lastSeen: now };
-        }
-      });
-
-      // Current session on this PC
-      if (info) {
-        merged[info.name] = { name: info.name, role: info.role, lastSeen: now };
-      }
-
-      const active = Object.values(merged);
-      if (!active.length) {
-        wrap.innerHTML = '<span class="text-zinc-400">No active users</span>';
-        return;
-      }
-
-      wrap.innerHTML = active.map(p =>
-        `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>${escHtml(p.name)}
-        </span>`
-      ).join('');
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && currentSession?.name) {
-        touchPresenceHeartbeat();
-        renderOnlineBar();
-      }
-    });
 
     function syncOnlineUiNow() {
+      initRealtimeStateSync();
       touchPresenceHeartbeat(false);
       renderOnlineBar();
       fetchRemotePresencePeers();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      setTimeout(() => {
-        touchPresenceHeartbeat(true);
-        syncOnlineUiNow();
-      }, 400);
-    });
-
     window.addEventListener('load', () => {
-      setTimeout(syncOnlineUiNow, 1200);
+      setTimeout(() => {
+        syncOnlineUiNow();
+        pullLatestStateFromSupabase(true);
+      }, 900);
     });
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && getActiveSessionInfo()) {
         touchPresenceHeartbeat(true);
         fetchRemotePresencePeers();
+        pullLatestStateFromSupabase(true);
       }
     });
 
@@ -3166,8 +3099,9 @@
     setInterval(() => {
       if (getActiveSessionInfo()) {
         syncOnlineUiNow();
+        pullLatestStateFromSupabase(false);
       }
-    }, 60000);
+    }, 25000);
 
     function renderPayrollHistoryPanel() {
       const target = document.getElementById('payroll-history-list');
