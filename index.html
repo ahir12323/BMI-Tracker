@@ -3274,7 +3274,9 @@
       const lu = o.lineup || {};
       
 
-      document.getElementById('lu-modal-title').textContent = `${o.invoiceNo || 'ORDER'} — Line Up Form`;
+      const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+      document.getElementById('lu-modal-title').innerHTML =
+        `${escHtml(o.invoiceNo || 'ORDER')} — Line Up Form <span id="lu-qty-check" class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-zinc-200 text-zinc-800">Inv: ${invoiceQty} pcs</span>`;
       document.getElementById('lu-banner-title').value = lu.bannerTitle || 'BASTA MONG ISUOT SPORTS APPAREL';
       document.getElementById('lu-preview-title').value = lu.previewTitle || 'DESIGN PREVIEW';
       document.getElementById('lu-job').value = lu.job || [o.client, o.team ? `(${o.team})` : ''].filter(Boolean).join(' ');
@@ -3304,6 +3306,7 @@
 
       document.getElementById('lineup-modal').classList.remove('hidden');
       autoFitAllLuHeaders();
+      updateLineupQtyCheck();
     }
   
 
@@ -3360,6 +3363,51 @@
         const numCell = tr.querySelector('.lu-row-idx');
         if (numCell) numCell.textContent = `${idx + 1}.`;
       });
+      updateLineupQtyCheck();
+    }
+
+    function updateLineupQtyCheck() {
+      const badge = document.getElementById('lu-qty-check');
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!badge || !o) return;
+
+      const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+      let lineupQty = 0;
+      let filledRows = 0;
+
+      document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
+        const name = (tr.querySelector('.lu-name')?.value || '').trim();
+        const num = (tr.querySelector('.lu-num')?.value || '').trim();
+        const upper = (tr.querySelector('.lu-upper')?.value || '').trim();
+        const shortSize = (tr.querySelector('.lu-short')?.value || '').trim();
+        const qtyRaw = (tr.querySelector('.lu-qty')?.value || '').trim().toUpperCase();
+
+        const hasData = Boolean(name || num || upper || shortSize || qtyRaw);
+        if (!hasData) return;
+        filledRows++;
+
+        if (qtyRaw === 'SET') {
+          lineupQty += 1;
+        } else {
+          const parsed = parseFloat(qtyRaw);
+          lineupQty += Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+        }
+      });
+
+      const diff = lineupQty - invoiceQty;
+      if (invoiceQty === 0) {
+        badge.className = 'ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-zinc-200 text-zinc-800';
+        badge.textContent = `Line Up: ${lineupQty} (${filledRows} rows)`;
+      } else if (diff === 0) {
+        badge.className = 'ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900';
+        badge.textContent = `MATCH: ${lineupQty} / ${invoiceQty} pcs`;
+      } else if (diff < 0) {
+        badge.className = 'ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-800';
+        badge.textContent = `KULANG ${Math.abs(diff)} pcs (${lineupQty} / ${invoiceQty})`;
+      } else {
+        badge.className = 'ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900';
+        badge.textContent = `SOBRA +${diff} pcs (${lineupQty} / ${invoiceQty})`;
+      }
     }
 
     function addLineupRow(data = {}, idx = null) {
@@ -3380,7 +3428,9 @@
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-cut w-4 h-4 accent-[#0b1de8]" ${data.cut ? 'checked' : ''} /></td>
         <td class="no-print p-1 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberLineupRows();" class="text-rose-600 font-black">&times;</button></td>
       `;
+      tr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateLineupQtyCheck));
       tbody.appendChild(tr);
+      updateLineupQtyCheck();
     }
 
     function saveLineupForm() {
@@ -3419,7 +3469,21 @@
 
       persistState();
       logActivity(currentSession?.name || 'Staff', `Saved Line Up for ${o.invoiceNo}`, 'Logbook');
-      showToast('Line Up saved & synced!');
+      const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+      const lineupQty = rows.reduce((sum, r) => {
+        const hasData = Boolean(r.name || r.num || r.upper || r.short || r.qty);
+        if (!hasData) return sum;
+        const q = String(r.qty || '').trim().toUpperCase();
+        if (q === 'SET') return sum + 1;
+        const parsed = parseFloat(q);
+        return sum + (Number.isFinite(parsed) && parsed > 0 ? parsed : 1);
+      }, 0);
+      if (invoiceQty > 0 && lineupQty !== invoiceQty) {
+        showToast(`Saved, pero mismatch: Line Up ${lineupQty} vs Invoice ${invoiceQty} pcs`);
+      } else {
+        showToast('Line Up saved & synced!');
+      }
+    }
     }
 
     function printLineupModal() {
