@@ -1382,22 +1382,46 @@
       menu.classList.toggle('hidden', !next);
     }
 
+    let bmiSyncInFlight = false;
+    let bmiSyncQueued = false;
+    let bmiLocalDirtyUntil = 0;
+
     function persistState() {
+      appState._updatedAt = Date.now();
+      bmiLocalDirtyUntil = Date.now() + 12000;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       syncStateToSupabase();
     }
 
     async function syncStateToSupabase() {
       if (!sbClient) return;
+      if (bmiSyncInFlight) {
+        bmiSyncQueued = true;
+        return;
+      }
+
+      bmiSyncInFlight = true;
+      bmiSyncQueued = false;
+      const snapshot = JSON.parse(JSON.stringify(appState));
+      const tsIso = new Date(Number(snapshot._updatedAt || Date.now())).toISOString();
+
       try {
         const { error } = await sbClient
           .from('bmi_state')
-          .upsert({ id: 'main', payload: appState, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+          .upsert({ id: 'main', payload: snapshot, updated_at: tsIso }, { onConflict: 'id' });
         const statusEl = document.getElementById('conn-status');
         if (statusEl) statusEl.textContent = error ? 'Local Fallback' : 'Supabase Synced';
-      } catch {
+        if (error) console.warn('[BMI Sync upsert error]', error);
+      } catch (err) {
+        console.warn('[BMI Sync exception]', err);
         const statusEl = document.getElementById('conn-status');
         if (statusEl) statusEl.textContent = 'Local Fallback';
+      } finally {
+        bmiSyncInFlight = false;
+        if (bmiSyncQueued) {
+          bmiSyncQueued = false;
+          setTimeout(syncStateToSupabase, 150);
+        }
       }
     }
 
@@ -3018,17 +3042,28 @@
       ].some(id => !document.getElementById(id)?.classList.contains('hidden'));
       if (anyModalOpen) return;
 
+      if (bmiSyncInFlight || bmiSyncQueued || Date.now() < bmiLocalDirtyUntil) return;
+
       try {
-        const { data, error } = await client.from('bmi_state').select('payload').eq('id', 'main').single();
+        const { data, error } = await client.from('bmi_state').select('payload, updated_at').eq('id', 'main').single();
         if (error || !data?.payload) return;
 
+        const localTs = Number(appState?._updatedAt || 0);
+        const remotePayloadTs = Number(data.payload?._updatedAt || 0);
+        const remoteRowTs = data.updated_at ? Date.parse(data.updated_at) || 0 : 0;
+        const remoteTs = Math.max(remotePayloadTs, remoteRowTs);
+
+        if (!force && localTs > remoteTs) return;
+
         const prevPresence = appState.presence;
-        appState = {
+        const nextState = {
           ...getDefaultState(),
           ...data.payload,
+          _updatedAt: remoteTs || Date.now(),
           payrollRules: { ...getDefaultState().payrollRules, ...(data.payload.payrollRules || {}) }
         };
-        if (prevPresence && !appState.presence) appState.presence = prevPresence;
+        if (prevPresence && !nextState.presence) nextState.presence = prevPresence;
+        appState = nextState;
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
         const statusEl = document.getElementById('conn-status');
