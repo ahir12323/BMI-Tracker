@@ -568,6 +568,11 @@
         </div>
       </section>
 
+      <div id="bmi-online-bar" class="mb-3 px-3 py-2 rounded-2xl bg-white border border-[#e6dfd2] flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-zinc-700">Online:</span>
+        <div id="bmi-online-chips" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
       <!-- ATTENDANCE & PAYROLL TAB -->
       <section id="tab-attendance" class="hidden space-y-4">
         <div class="bmi-card rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -2891,8 +2896,54 @@
       persistState();
       logActivity(currentSession?.name || 'Admin', `Archived payroll history for ${weekStart}`, 'Attendance');
       renderPayrollHistoryPanel();
+      touchPresenceHeartbeat();
+      renderOnlineBar();
       showToast(`History saved for ${weekStart}`);
     }
+
+    function touchPresenceHeartbeat() {
+      const name = currentSession?.name || 'Guest';
+      const role = currentSession?.role || 'Staff';
+      appState.presence = appState.presence || {};
+      appState.presence[name] = {
+        name,
+        role,
+        lastSeen: Date.now()
+      };
+    }
+
+    function renderOnlineBar() {
+      const wrap = document.getElementById('bmi-online-chips');
+      if (!wrap) return;
+      const now = Date.now();
+      const presence = appState.presence || {};
+      const active = Object.values(presence).filter(p => (now - Number(p.lastSeen || 0)) < 120000);
+
+      if (!active.length) {
+        wrap.innerHTML = '<span class="text-zinc-400">No active users</span>';
+        return;
+      }
+
+      wrap.innerHTML = active.map(p =>
+        `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>${escHtml(p.name)}
+        </span>`
+      ).join('');
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentSession?.name) {
+        touchPresenceHeartbeat();
+        renderOnlineBar();
+      }
+    });
+
+    setInterval(() => {
+      if (currentSession?.name) {
+        touchPresenceHeartbeat();
+        renderOnlineBar();
+      }
+    }, 60000);
 
     function renderPayrollHistoryPanel() {
       const target = document.getElementById('payroll-history-list');
