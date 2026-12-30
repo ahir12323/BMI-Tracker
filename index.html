@@ -182,8 +182,26 @@
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
-      body:not(.print-invoice):not(.print-payslip):not(.print-staff-sheet) #app-shell { display: none !important; }
-      body.print-invoice #details-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+      body.print-invoice #app-shell,
+      body.print-payslip #app-shell,
+      body.print-staff-sheet #app-shell,
+      body.print-lineup #app-shell { display: none !important; }
+      body.print-invoice #details-modal {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 99999 !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      body.print-invoice #details-modal > div {
+        max-width: 100% !important;
+        width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
       body.print-payslip #payslip-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
       body.print-staff-sheet #staff-sheet-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
       body.print-lineup #lineup-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
@@ -2124,9 +2142,11 @@
     }
     function closeDetailsModal() { document.getElementById('details-modal').classList.add('hidden'); }
     function printInvoiceModal() {
+      const cleanup = () => document.body.classList.remove('print-invoice');
       document.body.classList.add('print-invoice');
+      window.addEventListener('afterprint', cleanup, { once: true });
       window.print();
-      setTimeout(() => document.body.classList.remove('print-invoice'), 400);
+      setTimeout(cleanup, 1500);
     }
 
     // ==================== EXPENSES ====================
