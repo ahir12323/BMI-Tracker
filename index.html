@@ -398,6 +398,11 @@
         </div>
         <button type="button" onclick="switchTab('orders')" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Orders</button>
       </div>
+      <div id="bmi-online-bar" class="mb-3 px-3 py-2 rounded-2xl bg-white border border-[#e6dfd2] flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-zinc-700">Online:</span>
+        <div id="bmi-online-chips" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
       <!-- DASHBOARD TAB -->
       <section id="tab-dashboard" class="staff-money-hide space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -567,11 +572,6 @@
           </div>
         </div>
       </section>
-
-      <div id="bmi-online-bar" class="mb-3 px-3 py-2 rounded-2xl bg-white border border-[#e6dfd2] flex flex-wrap items-center gap-2 text-xs">
-        <span class="font-bold text-zinc-700">Online:</span>
-        <div id="bmi-online-chips" class="flex flex-wrap items-center gap-1.5"></div>
-      </div>
 
       <!-- ATTENDANCE & PAYROLL TAB -->
       <section id="tab-attendance" class="hidden space-y-4">
@@ -2938,10 +2938,25 @@
       }
     });
 
+    function syncOnlineUiNow() {
+      if (typeof touchPresenceHeartbeat === 'function') touchPresenceHeartbeat();
+      if (typeof renderOnlineBar === 'function') renderOnlineBar();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(syncOnlineUiNow, 300);
+    });
+
+    window.addEventListener('hashchange', syncOnlineUiNow);
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-tab], .nav-btn, [onclick*="switchTab"], [onclick*="showTab"]')) {
+        setTimeout(syncOnlineUiNow, 50);
+      }
+    });
+
     setInterval(() => {
       if (currentSession?.name) {
-        touchPresenceHeartbeat();
-        renderOnlineBar();
+        syncOnlineUiNow();
       }
     }, 60000);
 
