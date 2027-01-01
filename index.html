@@ -1276,12 +1276,13 @@
 
       if (role === 'Owner • Admin') {
         const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
-        if (enteredGate !== '0107') {
-          errEl.textContent = 'Invalid Admin Gate PIN. Owner • Admin requires 0107.';
+        const expectedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '0107').trim();
+        if (enteredGate !== expectedGate) {
+          errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
           errEl.classList.remove('hidden');
           return;
         }
-        localStorage.setItem(ADMIN_PIN_KEY, '0107');
+        localStorage.setItem(ADMIN_PIN_KEY, expectedGate);
       }
 
       accounts.push({ name, station, role, pin });
@@ -2600,7 +2601,7 @@
         return `<tr>
           <td class="py-2 px-2.5 font-bold text-zinc-900">
             ${escHtml(staff)}
-            <span class="block text-[10px] text-zinc-500">${p.dutyDays}d • ${staffWeekStart}</span>
+            <span class="block text-[10px] text-zinc-500">${p.dutyDays}d • ${staffWeekStart} → ${addDaysISO(staffWeekStart, 5)}</span>
             ${isAdminSession() ? `<select data-staff="${escHtml(staff)}" onchange="setStaffCycleStartDay(this.dataset.staff, this.value)" class="mt-0.5 text-[10px] border border-[#cfc7b8] rounded px-1 py-0.5 bg-white font-semibold"><option value="monday" ${cycleDay === 'monday' ? 'selected' : ''}>Mon start</option><option value="saturday" ${cycleDay === 'saturday' ? 'selected' : ''}>Sat start</option></select>` : ''}
           </td>
           ${dayCells}
@@ -3027,7 +3028,7 @@
         savedAt: new Date().toISOString(),
         entries
       };
-      const idx = appState.payrollHistory.findIndex(h => h.weekStart === weekStart);
+      const idx = appState.payrollHistory.findIndex(h => h.id === snap.id);
       if (idx >= 0) appState.payrollHistory[idx] = snap;
       else appState.payrollHistory.unshift(snap);
 
