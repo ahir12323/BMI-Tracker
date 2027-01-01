@@ -156,10 +156,10 @@
     }
     #bmi-preloader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
     @keyframes bmiPreloaderAutoHide {
-      0%, 75% { opacity: 1; visibility: visible; }
+      0%, 88% { opacity: 1; visibility: visible; }
       100% { opacity: 0; visibility: hidden; pointer-events: none; }
     }
-    #bmi-preloader { animation: bmiPreloaderAutoHide 2.4s ease forwards; }
+    #bmi-preloader { animation: bmiPreloaderAutoHide 4.5s ease forwards; }
     .bmi-preloader-stage {
       position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
       opacity: 0; transform: translateY(12px) scale(0.97);
@@ -786,8 +786,8 @@
           <div><label class="font-bold text-zinc-600">Notes</label><input id="f-notes" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
         </div>
         <div class="border border-[#dcd5c7] rounded-xl overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[560px]">
-            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Price</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Price</th><th class="p-2 w-28">Cost (COGS)</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
             <tbody id="invoice-items-tbody" class="divide-y divide-[#e6dfd2]"></tbody>
           </table>
         </div>
@@ -1472,12 +1472,19 @@
     let bmiSyncInFlight = false;
     let bmiSyncQueued = false;
     let bmiLocalDirtyUntil = 0;
+    let bmiPersistTimer = null;
 
-    function persistState() {
-      appState._updatedAt = Date.now();
-      bmiLocalDirtyUntil = Date.now() + 12000;
+    function persistState(immediate = false) {
+      const now = Date.now();
+      appState._updatedAt = now;
+      bmiLocalDirtyUntil = now + 12000;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      syncStateToSupabase();
+      clearTimeout(bmiPersistTimer);
+      if (immediate) {
+        syncStateToSupabase();
+      } else {
+        bmiPersistTimer = setTimeout(syncStateToSupabase, 450);
+      }
     }
 
     async function syncStateToSupabase() {
@@ -1542,7 +1549,15 @@
         if (!item || typeof item !== 'object') return;
         const k = item[key] || `l_${idx}`;
         const prev = map.get(k);
-        map.set(k, prev ? { ...prev, ...item } : item);
+        if (!prev) {
+          map.set(k, item);
+          return;
+        }
+        const prevTs = Number(prev._updatedAt || prev.updatedAt || 0);
+        const nextTs = Number(item._updatedAt || item.updatedAt || 0);
+        if (nextTs >= prevTs) {
+          map.set(k, { ...prev, ...item });
+        }
       });
       return [...map.values()];
     }
@@ -1563,7 +1578,9 @@
         expenses: mergeEntityList(loc.expenses, rem.expenses, 'id'),
         clients: mergeEntityList(loc.clients, rem.clients, 'id'),
         attendance: mergeEntityList(loc.attendance, rem.attendance, 'id'),
-        activity: mergeEntityList(loc.activity, rem.activity, 'id').slice(0, 200),
+        activity: mergeEntityList(loc.activity, rem.activity, 'id')
+          .sort((a, b) => (b.id || '').localeCompare(a.id || ''))
+          .slice(0, 200),
         payrollHistory: mergeEntityList(loc.payrollHistory, rem.payrollHistory, 'id'),
         staffRates: { ...(rem.staffRates || {}), ...(loc.staffRates || {}) },
         staffSheets: { ...(rem.staffSheets || {}), ...(loc.staffSheets || {}) },
@@ -1575,18 +1592,24 @@
     }
 
     function logActivity(user, action, section, options = {}) {
-      appState.activity.unshift({
+      const entry = {
         id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         time: new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
         dateISO: todayISO(),
         user,
         action,
-        section
-      });
-      appState.activity = appState.activity.slice(0, 200);
-      appState._updatedAt = Date.now();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      if (options.sync) persistState();
+        section,
+        _updatedAt: Date.now()
+      };
+      appState.activity = mergeEntityList([entry, ...(appState.activity || [])], appState.activity || [], 'id')
+        .sort((a, b) => (b.id || '').localeCompare(a.id || ''))
+        .slice(0, 200);
+      if (options.sync) {
+        persistState();
+      } else {
+        appState._updatedAt = Date.now();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      }
     }
 
     // ==================== TIME & PAYROLL ENGINE ====================
@@ -1818,6 +1841,13 @@
     }
 
     // ==================== ORDERS & INVOICES ====================
+    function getEffectivePaid(order) {
+      if (Array.isArray(order?.payments) && order.payments.length > 0) {
+        return order.payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      }
+      return Number(order?.paid) || 0;
+    }
+
     function calcOrderTotals(order) {
       const items = Array.isArray(order.items) ? order.items : [];
       const subtotal = items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
@@ -1825,7 +1855,7 @@
       const discount = Number(order.discount) || 0;
       const shipping = Number(order.shipping) || 0;
       const grandTotal = Math.max(0, subtotal - discount + shipping);
-      const paid = Number(order.paid) || 0;
+      const paid = getEffectivePaid(order);
       const balance = Math.max(0, grandTotal - paid);
       const status = balance <= 0.01 && grandTotal > 0 ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid';
       return { subtotal, costTotal, grandTotal, paid, balance, status };
@@ -2268,11 +2298,11 @@
 
     function addInvoiceLineRow(it = {}) {
       const tr = document.createElement('tr');
-      tr.dataset.cost = String(Number(it.cost ?? 0));
       tr.innerHTML = `
         <td class="p-1.5"><input class="bmi-input w-full rounded px-2 py-1.5 item-desc" value="${escHtml(it.desc || '')}" placeholder="Item description" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="1" class="bmi-input w-full rounded px-2 py-1.5 item-qty" value="${Number(it.qty ?? 1)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${Number(it.rate ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
+        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-cost" value="${Number(it.cost ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">₱0.00</td>
         <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
@@ -2301,11 +2331,17 @@
     function submitOrder(e) {
       e.preventDefault();
       const id = document.getElementById('edit-order-id').value || ('ord_' + Date.now());
+      const paymentsClean = [...draftInvoicePayments];
+      const formPaid = Number(document.getElementById('f-paid')?.value || 0);
+      const effectivePaid = paymentsClean.length > 0
+        ? paymentsClean.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+        : formPaid;
+
       const items = [...document.querySelectorAll('#invoice-items-tbody tr')].map(tr => ({
         desc: tr.querySelector('.item-desc')?.value.trim() || 'Item',
         qty: Number(tr.querySelector('.item-qty')?.value || 0),
         rate: Number(tr.querySelector('.item-rate')?.value || 0),
-        cost: Number(tr.dataset.cost || 0)
+        cost: Number(tr.querySelector('.item-cost')?.value ?? tr.dataset.cost ?? 0)
       }));
 
       const payload = {
@@ -2407,13 +2443,17 @@
       document.getElementById('details-modal').classList.remove('hidden');
     }
     function closeDetailsModal() { document.getElementById('details-modal').classList.add('hidden'); }
-    function printInvoiceModal() {
-      const cleanup = () => document.body.classList.remove('print-invoice');
-      document.body.classList.add('print-invoice');
+    function printWithMode(modeClass) {
+      const cleanup = () => document.body.classList.remove(modeClass);
+      document.body.classList.add(modeClass);
       window.addEventListener('afterprint', cleanup, { once: true });
       window.print();
       setTimeout(cleanup, 1500);
     }
+    function printInvoiceModal() { printWithMode('print-invoice'); }
+    function printPayslipModal() { printWithMode('print-payslip'); }
+    function printStaffSheetModal() { printWithMode('print-staff-sheet'); }
+    function printLineupModal() { printWithMode('print-lineup'); }
 
     // ==================== EXPENSES ====================
     function addExpenseEntry(e) {
@@ -2811,9 +2851,9 @@
           <td class="py-2 px-1.5 text-right payroll-rate-col">₱${p.cfg.dailyRate}/d<span class="block text-[10px] text-amber-700">OT ₱${p.cfg.otRate}/h</span></td>
           <td class="py-2 px-2 text-right font-extrabold text-[#14532d] payroll-rate-col">${fmtPeso(p.netPay)}</td>
           <td class="py-2 px-2.5 text-center whitespace-nowrap payroll-rate-col space-x-1">
-            <button type="button" onclick="openStaffSheetModal('${escHtml(staff)}','${staffWeekStart}')" class="px-2 py-1 rounded bg-zinc-900 text-white text-[11px] font-semibold">Sheet</button>
-            <button type="button" onclick="openCaCarryoverPrompt('${escHtml(staff)}','${staffWeekStart}')" class="px-2 py-1 rounded border border-amber-500 text-amber-800 bg-amber-50 text-[11px] font-semibold">CA Bal</button>
-            <button type="button" onclick="openPayslipModal('${escHtml(staff)}','${staffWeekStart}')" class="px-2 py-1 rounded border border-[#cfc7b8] text-[11px] font-semibold">Slip</button>
+            <button type="button" data-staff="${escHtml(staff)}" data-week="${staffWeekStart}" onclick="openStaffSheetModal(this.dataset.staff, this.dataset.week)" class="px-2 py-1 rounded bg-zinc-900 text-white text-[11px] font-semibold">Sheet</button>
+            <button type="button" data-staff="${escHtml(staff)}" data-week="${staffWeekStart}" onclick="openCaCarryoverPrompt(this.dataset.staff, this.dataset.week)" class="px-2 py-1 rounded border border-amber-500 text-amber-800 bg-amber-50 text-[11px] font-semibold">CA Bal</button>
+            <button type="button" data-staff="${escHtml(staff)}" data-week="${staffWeekStart}" onclick="openPayslipModal(this.dataset.staff, this.dataset.week)" class="px-2 py-1 rounded border border-[#cfc7b8] text-[11px] font-semibold">Slip</button>
             <button type="button" data-staff="${escHtml(staff)}" onclick="deleteStaffAccount(this.dataset.staff)" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Del</button>
           </td>
         </tr>`;
@@ -3248,10 +3288,11 @@
       });
 
       appState.payrollHistory = appState.payrollHistory || [];
+      const hasSatCycle = entries.some(e => e.cycleDay === 'saturday');
       const snap = {
         id: 'hist_' + weekStart,
         weekStart,
-        weekEnd: addDaysISO(weekStart, 5),
+        weekEnd: addDaysISO(weekStart, hasSatCycle ? 6 : 5),
         savedAt: new Date().toISOString(),
         entries
       };
