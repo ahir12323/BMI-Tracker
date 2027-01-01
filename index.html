@@ -496,6 +496,7 @@
             <select id="logbook-sort-by" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Artist</option></select>
           </div>
           <div id="artist-project-chips" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+          <div id="sewer-batch-bar" class="flex flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-[#e6dfd2]"></div>
         </div>
         <div id="orders-container" class="space-y-3"></div>
       </section>
@@ -1068,6 +1069,12 @@
               <tbody id="lu-rows-tbody"></tbody>
             </table>
           </div>
+        </div>
+
+        <!-- Size Breakdown Summary -->
+        <div id="lu-size-summary" class="border border-[#0b1de8]/60 bg-blue-50/40 rounded-sm px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+          <span class="font-black uppercase text-[#0b1de8]">Size Breakdown:</span>
+          <div id="lu-size-chips" class="flex flex-wrap items-center gap-1.5 font-bold text-zinc-800"></div>
         </div>
 
         <!-- Footer Sign-offs -->
@@ -1848,6 +1855,28 @@
         selArt.innerHTML = '<option value="ALL">All Artists</option>' + artists.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
         if (artists.includes(artistFilter)) selArt.value = artistFilter;
       }
+      const sewerFilter = document.getElementById('sewer-batch-bar')?.dataset.sewer || 'ALL';
+      const sewerBar = document.getElementById('sewer-batch-bar');
+      if (sewerBar) {
+        const batchMap = {};
+        activeOrders.forEach(o => {
+          const sewer = (o.sewer || '').trim() || 'Unassigned';
+          const pcs = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+          if (!batchMap[sewer]) batchMap[sewer] = { orders: 0, pcs: 0 };
+          batchMap[sewer].orders += 1;
+          batchMap[sewer].pcs += pcs;
+        });
+        const sewers = Object.keys(batchMap).sort((a, b) => a.localeCompare(b));
+        sewerBar.innerHTML = `<span class="font-bold text-zinc-500 mr-1">Sewer Batch:</span>` +
+          ['ALL', ...sewers].map(sw => {
+            const active = sewerFilter === sw;
+            const info = sw === 'ALL'
+              ? `${activeOrders.length} ord`
+              : `${batchMap[sw].orders} ord • ${batchMap[sw].pcs} pcs`;
+            return `<button type="button" onclick="toggleSewerFilter('${escHtml(sw)}')" class="px-2.5 py-0.5 rounded-full font-bold border ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#cfc7b8]'}">${sw === 'ALL' ? 'All Sewers' : escHtml(sw)} (${info})</button>`;
+          }).join('');
+      }
+
       const chipsEl = document.getElementById('artist-project-chips');
       if (chipsEl) {
         chipsEl.innerHTML = ['ALL', ...artists].map(a => {
@@ -1858,6 +1887,10 @@
       }
 
       let list = activeOrders;
+      const activeSewer = document.getElementById('sewer-batch-bar')?.dataset.sewer || 'ALL';
+      if (activeSewer !== 'ALL') {
+        list = list.filter(o => ((o.sewer || '').trim() || 'Unassigned') === activeSewer);
+      }
       if (artistFilter !== 'ALL') list = list.filter(o => (o.staff || '').toLowerCase() === artistFilter.toLowerCase());
       if (stageFilter !== 'ALL') list = list.filter(o => (o.stage || 'Pending') === stageFilter);
       if (q) {
@@ -1898,6 +1931,13 @@
             </div>`;
           }).join('')
         : '<div class="bmi-card rounded-2xl p-6 text-center text-xs text-zinc-500">No orders match your filter.</div>';
+    }
+
+  function toggleSewerFilter(sewerName) {
+      const bar = document.getElementById('sewer-batch-bar');
+      if (!bar) return;
+      bar.dataset.sewer = bar.dataset.sewer === sewerName ? 'ALL' : sewerName;
+      renderOrders();
     }
 
     function advanceOrderStage(id) {
@@ -3492,6 +3532,7 @@
         }
       });
 
+      renderLineupSizeBreakdown();
       const diff = lineupQty - invoiceQty;
       if (invoiceQty === 0) {
         badge.className = 'ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-zinc-200 text-zinc-800';
@@ -3530,7 +3571,43 @@
       tbody.appendChild(tr);
       updateLineupQtyCheck();
     }
+function normalizeLuSize(raw) {
+      const s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!s) return '';
+      if (s === '2XL' || s === 'XXL') return '2XL';
+      if (s === '3XL' || s === 'XXXL') return '3XL';
+      if (s === '4XL' || s === 'XXXXL') return '4XL';
+      if (s === '5XL' || s === 'XXXXXL') return '5XL';
+      return s;
+    }
 
+    function renderLineupSizeBreakdown() {
+      const wrap = document.getElementById('lu-size-chips');
+      if (!wrap) return;
+      const counts = {};
+      let setCount = 0;
+
+      document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
+        const name = (tr.querySelector('.lu-name')?.value || '').trim();
+        const num = (tr.querySelector('.lu-num')?.value || '').trim();
+        const upper = normalizeLuSize(tr.querySelector('.lu-upper')?.value);
+        const shortSz = normalizeLuSize(tr.querySelector('.lu-short')?.value);
+        const qtyRaw = (tr.querySelector('.lu-qty')?.value || '').trim().toUpperCase();
+        if (!name && !num && !upper && !shortSz && !qtyRaw) return;
+
+        const mult = qtyRaw === 'SET' ? 1 : (parseFloat(qtyRaw) > 0 ? parseFloat(qtyRaw) : 1);
+        if (qtyRaw === 'SET') setCount += mult;
+        if (upper) counts['U:' + upper] = (counts['U:' + upper] || 0) + mult;
+        if (shortSz) counts['S:' + shortSz] = (counts['S:' + shortSz] || 0) + mult;
+      });
+
+      const entries = Object.entries(counts).sort((a, b) => a[0].localeCompare(b[0]));
+      const chips = [];
+      if (setCount > 0) chips.push(`<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-black">SET: ${setCount}</span>`);
+      entries.forEach(([k, v]) => chips.push(`<span class="px-2 py-0.5 rounded bg-white border border-[#0b1de8]/30">${escHtml(k)} <strong>${v}</strong></span>`));
+      wrap.innerHTML = chips.length ? chips.join('') : '<span class="text-zinc-400 font-normal">Walang size entries pa</span>';
+    }
+  
     function saveLineupForm() {
       const o = appState.orders.find(x => x.id === activeLineupOrderId);
       if (!o) return;
