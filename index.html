@@ -2482,6 +2482,48 @@
       showToast(`Saved ${name}`);
     }
 
+    function deleteStaffAccount(staffName) {
+      if (!isAdminSession()) return showToast('Admin only');
+      if (currentSession?.name && staffName.toLowerCase() === currentSession.name.toLowerCase()) {
+        return showToast('Hindi pwedeng i-delete ang sariling naka-login na account');
+      }
+      if (!confirm(`I-delete si "${staffName}"? Mabubura ang account, rates, at attendance logs niya.`)) return;
+
+      const target = staffName.toLowerCase();
+
+      const accounts = loadAccounts().filter(a => a.name.toLowerCase() !== target);
+      saveAccounts(accounts);
+
+      if (appState.staffRates) {
+        Object.keys(appState.staffRates).forEach(k => {
+          if (k.toLowerCase() === target) delete appState.staffRates[k];
+        });
+      }
+
+      appState.attendance = (appState.attendance || []).filter(
+        a => (a.staff || '').toLowerCase() !== target
+      );
+
+      if (appState.staffSheets) {
+        Object.keys(appState.staffSheets).forEach(k => {
+          if (k.toLowerCase().startsWith(target + '__')) delete appState.staffSheets[k];
+        });
+      }
+
+      if (appState.caLedgers) {
+        Object.keys(appState.caLedgers).forEach(k => {
+          if (k.toLowerCase().startsWith(target + '__')) delete appState.caLedgers[k];
+        });
+      }
+
+      persistState();
+      logActivity(currentSession?.name || 'Admin', `Deleted staff account: ${staffName}`, 'Attendance');
+      renderStaffChips();
+      renderWeeklyPayroll();
+      renderAttendance();
+      showToast(`Deleted: ${staffName}`);
+    }
+
     function applyPayrollPreset(preset) {
       const baseMon = getMondayOf(todayISO());
       const target = preset === 'last-week' ? addDaysISO(baseMon, -7) : baseMon;
@@ -2533,6 +2575,7 @@
             <button type="button" onclick="openStaffSheetModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-zinc-900 text-white text-[11px] font-semibold">Sheet</button>
             <button type="button" onclick="openCaCarryoverPrompt('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-amber-500 text-amber-800 bg-amber-50 text-[11px] font-semibold">CA Bal</button>
             <button type="button" onclick="openPayslipModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-[#cfc7b8] text-[11px] font-semibold">Slip</button>
+            <button type="button" onclick="deleteStaffAccount('${escHtml(staff)}')" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Del</button>
           </td>
         </tr>`;
       }).join('') : '<tr><td colspan="12" class="py-5 text-center text-zinc-400">No staff logs for this week.</td></tr>';
