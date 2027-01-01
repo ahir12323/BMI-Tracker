@@ -414,7 +414,7 @@
           <span class="px-2 py-0.5 rounded bg-white text-red-700 font-black uppercase text-[10px]">Due Alert</span>
           <span id="due-alert-text"></span>
         </div>
-        <button type="button" onclick="switchTab('orders')" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Orders</button>
+        <button type="button" onclick="openDueSoonLogbook()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Due Soon</button>
       </div>
       <div id="bmi-online-bar" class="mb-3 px-3 py-2 rounded-2xl bg-white border border-[#e6dfd2] flex flex-wrap items-center gap-2 text-xs">
         <span class="font-bold text-zinc-700">Online:</span>
@@ -494,6 +494,7 @@
             <select id="logbook-artist-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Artists</option></select>
             <select id="logbook-status-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select>
             <select id="logbook-sort-by" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Artist</option></select>
+            <button type="button" id="logbook-due-btn" data-active="0" onclick="toggleDueSoonFilter()" class="bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold">Due Soon</button>
           </div>
           <div id="artist-project-chips" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
           <div id="sewer-batch-bar" class="flex flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-[#e6dfd2]"></div>
@@ -769,6 +770,19 @@
           <div><label class="font-bold text-zinc-600">Amount Paid (₱)</label><input id="f-paid" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-zinc-600">Payment Method</label><select id="f-mop" class="bmi-input mt-1 w-full rounded-xl px-3 py-2"><option>GCash</option><option>Cash</option><option>Bank Transfer</option></select></div>
         </div>
+        <div class="bmi-surface-subtle p-3.5 rounded-xl border space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-zinc-800 uppercase text-[11px]">Collection / Partial Payment Log</span>
+            <div class="flex flex-wrap gap-1.5">
+              <input id="paylog-date" type="date" class="bmi-input rounded-lg px-2 py-1 text-xs" />
+              <input id="paylog-amt" type="number" min="0" step="0.01" placeholder="Amt (₱)" class="bmi-input w-24 rounded-lg px-2 py-1 text-xs" />
+              <select id="paylog-mop" class="bmi-input rounded-lg px-2 py-1 text-xs"><option>GCash</option><option>Cash</option><option>Bank Transfer</option></select>
+              <input id="paylog-note" placeholder="DP / Bal note" class="bmi-input w-32 rounded-lg px-2 py-1 text-xs" />
+              <button type="button" onclick="addDraftPaymentLog()" class="bmi-pressable px-2.5 py-1 rounded-lg bg-[#14532d] text-white font-bold text-xs">+ Log</button>
+            </div>
+          </div>
+          <div id="inv-payments-list" class="space-y-1 text-[11px]"></div>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e6dfd2]">
           <div class="flex gap-5 text-sm font-bold text-zinc-900">
             <span>Subtotal: <span id="inv-subtotal-label">₱0.00</span></span>
@@ -911,6 +925,7 @@
       <div class="no-print px-4 py-3 bg-[#f6f4ef] border-b border-[#dcd5c7] text-zinc-900 flex flex-wrap items-center justify-between gap-2">
         <h3 id="sheet-modal-title" class="font-bold text-sm">Staff Payroll Sheet</h3>
         <div class="flex flex-wrap gap-2 text-xs">
+          <button type="button" onclick="copyPayrollSummary()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#cfc7b8] bg-white text-zinc-900 font-bold">Copy Summary</button>
           <button type="button" onclick="saveStaffSheetMeta()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] text-white font-bold">Save Sheet</button>
           <button type="button" onclick="downloadStaffSheetJPG()" class="bmi-pressable px-3 py-1.5 rounded bg-amber-500 text-zinc-950 font-bold">Export JPG</button>
           <button type="button" onclick="printStaffSheetModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print</button>
@@ -1015,6 +1030,7 @@
           </label>
           <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
+          <button type="button" onclick="syncLineupQtyToInvoice()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#14532d] bg-emerald-50 text-[#14532d] font-bold">Sync Qty → Inv</button>
           <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
           <button type="button" onclick="printLineupModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print / PDF</button>
           <button type="button" onclick="closeLineupModal()" class="px-2.5 py-1 text-xl font-bold text-zinc-600">&times;</button>
@@ -1185,6 +1201,7 @@
     let activeSheetStaff = '';
     let activeSheetWeekStart = '';
     let activeDetailsOrderId = null;
+    let draftInvoicePayments = [];
 
     function loadAccounts() {
       try {
@@ -1902,6 +1919,11 @@
       }
 
       let list = activeOrders;
+      const dueSoonOnly = document.getElementById('logbook-due-btn')?.dataset.active === '1';
+      if (dueSoonOnly) {
+        const soon = addDaysISO(todayISO(), 3);
+        list = list.filter(o => o.stage !== 'Completed' && o.dueDate && o.dueDate <= soon);
+      }
       const activeSewer = document.getElementById('sewer-batch-bar')?.dataset.sewer || 'ALL';
       if (activeSewer !== 'ALL') {
         list = list.filter(o => ((o.sewer || '').trim() || 'Unassigned') === activeSewer);
@@ -1942,6 +1964,7 @@
                 <button type="button" onclick="openLineupModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl bg-[#0b1de8] hover:bg-blue-800 text-white text-xs font-semibold">Line Up</button>
                 <button type="button" onclick="openDetailsModal('${o.id}')" class="bmi-pressable px-3 py-1.5 rounded-xl border border-[#cfc7b8] text-xs font-semibold">View</button>
                 <button type="button" onclick="openEditModal('${o.id}')" class="staff-money-hide bmi-pressable px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-semibold">Edit</button>
+                <button type="button" onclick="cloneOrder('${o.id}')" class="staff-money-hide bmi-pressable px-2.5 py-1.5 rounded-xl border border-[#cfc7b8] bg-[#faf8f4] text-zinc-800 text-xs font-semibold">Clone</button>
               </div>
             </div>`;
           }).join('')
@@ -2037,6 +2060,8 @@
           <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
             <button type="button" onclick="openDetailsModal('${o.id}')" class="px-2 py-1 rounded border border-[#cfc7b8]">View</button>
             <button type="button" onclick="openEditModal('${o.id}')" class="px-2 py-1 rounded bg-zinc-900 text-white">Edit</button>
+            ${t.balance > 0.01 ? `<button type="button" onclick="markInvoicePaid('${o.id}')" class="px-2 py-1 rounded bg-[#14532d] text-white font-semibold">Mark Paid</button>` : ''}
+            <button type="button" onclick="cloneOrder('${o.id}')" class="px-2 py-1 rounded border border-[#cfc7b8]">Clone</button>
             <button type="button" onclick="toggleArchiveOrder('${o.id}')" class="px-2 py-1 rounded border border-[#cfc7b8]">${o.archived ? 'Restore' : 'Archive'}</button>
           </td>
         </tr>`;
@@ -2080,6 +2105,11 @@
       document.getElementById('f-shipping').value = 0;
       document.getElementById('f-paid').value = 0;
       document.getElementById('f-mop').value = 'GCash';
+      draftInvoicePayments = [];
+      document.getElementById('paylog-date').value = todayISO();
+      document.getElementById('paylog-amt').value = '';
+      document.getElementById('paylog-note').value = '';
+      renderDraftPaymentsList();
       document.getElementById('invoice-items-tbody').innerHTML = '';
       addInvoiceLineRow({ desc: 'Sublimation Jersey Set', qty: 1, rate: 550, cost: 280 });
       recalcInvoiceBuilder();
@@ -2109,6 +2139,11 @@
       document.getElementById('f-shipping').value = o.shipping || 0;
       document.getElementById('f-paid').value = o.paid || 0;
       document.getElementById('f-mop').value = o.mop || 'GCash';
+      draftInvoicePayments = Array.isArray(o.payments) ? JSON.parse(JSON.stringify(o.payments)) : [];
+      document.getElementById('paylog-date').value = todayISO();
+      document.getElementById('paylog-amt').value = '';
+      document.getElementById('paylog-note').value = '';
+      renderDraftPaymentsList();
       document.getElementById('invoice-items-tbody').innerHTML = '';
       (o.items || []).forEach(it => addInvoiceLineRow(it));
       if (!(o.items || []).length) addInvoiceLineRow();
@@ -2116,7 +2151,6 @@
       populateClientDatalist();
       document.getElementById('add-modal').classList.remove('hidden');
     }
-
     function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
 
     function getArtistOptions() {
@@ -2203,6 +2237,7 @@
         shipping: Number(document.getElementById('f-shipping').value || 0),
         paid: Number(document.getElementById('f-paid').value || 0),
         mop: document.getElementById('f-mop').value,
+        payments: [...draftInvoicePayments],
         items,
         archived: false
       };
@@ -2265,6 +2300,11 @@
             ${(o.items || []).map(it => `<tr><td class="p-2">${escHtml(it.desc)}</td><td class="p-2 text-right">${it.qty}</td><td class="p-2 text-right">${fmtPeso(it.rate)}</td><td class="p-2 text-right font-bold">${fmtPeso((it.qty || 0) * (it.rate || 0))}</td></tr>`).join('')}
           </tbody>
         </table>
+        ${Array.isArray(o.payments) && o.payments.length ? `
+          <div class="bg-[#faf8f4] border border-[#e6dfd2] rounded-xl p-3 space-y-1">
+            <p class="text-[10px] font-bold uppercase text-zinc-500">Payment History</p>
+            ${o.payments.map(p => `<div class="flex justify-between text-[11px]"><span>${escHtml(p.date)} • ${escHtml(p.mop || '')} ${p.note ? '(' + escHtml(p.note) + ')' : ''}</span><strong class="text-[#14532d]">${fmtPeso(p.amount)}</strong></div>`).join('')}
+          </div>` : ''}
         <div class="flex justify-end">
           <div class="w-56 space-y-1 text-right">
             <div class="flex justify-between"><span>Subtotal</span><span>${fmtPeso(t.subtotal)}</span></div>
@@ -2699,12 +2739,13 @@
       }
       card.classList.remove('hidden');
       const pickerVal = document.getElementById('payroll-week-start')?.value || todayISO();
-      const weekStart = getCycleStartOf(pickerVal, getStaffCycleStartDay(currentSession.name));
+      const cycleDay = getStaffCycleStartDay(currentSession.name);
+      const weekStart = getCycleStartOf(pickerVal, cycleDay);
+      const weekEnd = cycleDay === 'saturday' ? addDaysISO(weekStart, 6) : addDaysISO(weekStart, 5);
       const p = computeStaffWeekPayroll(currentSession.name, weekStart);
-      const regHours = Number(appState.payrollRules?.regularHoursPerDay || 8);
 
       document.getElementById('self-sh-title').textContent = `My Payroll Sheet — ${currentSession.name}`;
-      document.getElementById('self-sh-range').textContent = `Week of ${weekStart} to ${addDaysISO(weekStart, 5)} • Daily ₱${p.cfg.dailyRate} • Hr ₱${p.cfg.hourRate} • OT ₱${p.cfg.otRate}/h`;
+      document.getElementById('self-sh-range').textContent = `Week of ${weekStart} to ${weekEnd} • Daily ₱${p.cfg.dailyRate} • Hr ₱${p.cfg.hourRate} • OT ₱${p.cfg.otRate}/h`;
 
       const rowsHtml = p.dayBreakdown.map(d => {
         const hasIn = Boolean(d.rec?.timeIn && d.rec.timeIn !== '00:00');
@@ -2924,9 +2965,10 @@
         const rawNote = String(d.rec?.note || '').trim();
         const noteVal = escHtml(rawNote === 'PRESENT' && !hasTimeIn ? '' : rawNote);
         const noteClass = hasTimeIn ? 'text-zinc-900 font-semibold' : 'text-rose-700 font-bold';
+        const isHalf = (d.rec?.status || '') === 'Half Day';
         const rowBg = hasTimeIn ? 'bg-white hover:bg-[#faf8f4]' : 'bg-rose-50/35 hover:bg-rose-50/60';
         const statusTag = hasTimeIn
-          ? `<input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="Project / Note" />`
+          ? `<div class="flex items-center gap-1.5"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="Project / Note" /><button type="button" data-date="${d.date}" onclick="toggleSheetRowHalfDay(this)" class="no-print shrink-0 px-1.5 py-0.5 rounded text-[9px] font-black border ${isHalf ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-zinc-100 text-zinc-600 border-zinc-300'}">${isHalf ? '0.5D' : '1D'}</button></div>`
           : `<span class="inline-flex px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">ABSENT</span><input type="hidden" class="sh-event" value="${noteVal}" />`;
         return `
           <tr data-date="${d.date}" class="${rowBg} transition-colors">
@@ -3709,6 +3751,154 @@ function normalizeLuSize(raw) {
       document.body.classList.add('print-lineup');
       window.print();
       setTimeout(() => document.body.classList.remove('print-lineup'), 400);
+    }
+
+    // ==================== WORKFLOW SHORTCUTS (7 FEATURES) ====================
+    function openDueSoonLogbook() {
+      const btn = document.getElementById('logbook-due-btn');
+      if (btn) btn.dataset.active = '1';
+      switchTab('orders');
+    }
+
+    function toggleDueSoonFilter() {
+      const btn = document.getElementById('logbook-due-btn');
+      if (!btn) return;
+      const next = btn.dataset.active === '1' ? '0' : '1';
+      btn.dataset.active = next;
+      btn.className = next === '1'
+        ? 'bmi-pressable px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-bold'
+        : 'bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold';
+      renderOrders();
+    }
+
+    function cloneOrder(id) {
+      if (!isAdminSession()) return showToast('Admin only');
+      const src = appState.orders.find(o => o.id === id);
+      if (!src) return;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = 'ord_' + Date.now();
+      copy.invoiceNo = 'BMI-' + String(appState.orders.length + 101).padStart(4, '0');
+      copy.date = todayISO();
+      copy.dueDate = addDaysISO(todayISO(), 7);
+      copy.stage = 'Pending';
+      copy.paid = 0;
+      copy.payments = [];
+      copy.archived = false;
+      appState.orders.unshift(copy);
+      persistState();
+      renderAll();
+      logActivity(currentSession?.name || 'Admin', `Cloned order ${src.invoiceNo} → ${copy.invoiceNo}`, 'Logbook');
+      showToast(`Cloned as ${copy.invoiceNo}`);
+    }
+
+    function renderDraftPaymentsList() {
+      const wrap = document.getElementById('inv-payments-list');
+      if (!wrap) return;
+      if (!draftInvoicePayments.length) {
+        wrap.innerHTML = '<p class="text-zinc-400">No partial payment logs yet.</p>';
+        return;
+      }
+      wrap.innerHTML = draftInvoicePayments.map((p, idx) => `
+        <div class="flex items-center justify-between bg-white border border-[#e6dfd2] rounded-lg px-2.5 py-1">
+          <span><strong>${escHtml(p.date)}</strong> • ${escHtml(p.mop || 'GCash')} ${p.note ? '• ' + escHtml(p.note) : ''}</span>
+          <span class="flex items-center gap-2">
+            <strong class="text-[#14532d]">${fmtPeso(p.amount, true)}</strong>
+            <button type="button" onclick="removeDraftPaymentLog(${idx})" class="text-rose-600 font-bold">&times;</button>
+          </span>
+        </div>`).join('');
+    }
+
+    function addDraftPaymentLog() {
+      const date = document.getElementById('paylog-date')?.value || todayISO();
+      const amt = Number(document.getElementById('paylog-amt')?.value || 0);
+      const mop = document.getElementById('paylog-mop')?.value || 'GCash';
+      const note = (document.getElementById('paylog-note')?.value || '').trim();
+      if (amt <= 0) return showToast('Enter payment amount');
+      draftInvoicePayments.push({ date, amount: amt, mop, note });
+      const sumPaid = draftInvoicePayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      document.getElementById('f-paid').value = sumPaid.toFixed(2);
+      document.getElementById('f-mop').value = mop;
+      document.getElementById('paylog-amt').value = '';
+      document.getElementById('paylog-note').value = '';
+      renderDraftPaymentsList();
+      recalcInvoiceBuilder();
+    }
+
+    function removeDraftPaymentLog(idx) {
+      draftInvoicePayments.splice(idx, 1);
+      const sumPaid = draftInvoicePayments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
+      document.getElementById('f-paid').value = sumPaid.toFixed(2);
+      renderDraftPaymentsList();
+      recalcInvoiceBuilder();
+    }
+
+    function markInvoicePaid(id) {
+      if (!isAdminSession()) return showToast('Admin only');
+      const o = appState.orders.find(x => x.id === id);
+      if (!o) return;
+      const t = calcOrderTotals(o);
+      if (t.balance <= 0.01) return showToast('Already paid');
+      o.payments = Array.isArray(o.payments) ? o.payments : [];
+      o.payments.push({ date: todayISO(), amount: t.balance, mop: o.mop || 'GCash', note: 'Quick Mark Paid' });
+      o.paid = t.grandTotal;
+      persistState();
+      renderAll();
+      logActivity(currentSession?.name || 'Admin', `Marked ${o.invoiceNo} as Paid (${fmtPeso(t.grandTotal, true)})`, 'Invoices');
+      showToast(`${o.invoiceNo} marked Paid`);
+    }
+
+    function syncLineupQtyToInvoice() {
+      if (!isAdminSession()) return showToast('Admin only');
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!o) return;
+      let lineupQty = 0;
+      document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
+        const name = (tr.querySelector('.lu-name')?.value || '').trim();
+        const num = (tr.querySelector('.lu-num')?.value || '').trim();
+        const upper = (tr.querySelector('.lu-upper')?.value || '').trim();
+        const shortSz = (tr.querySelector('.lu-short')?.value || '').trim();
+        const qtyRaw = (tr.querySelector('.lu-qty')?.value || '').trim().toUpperCase();
+        if (!name && !num && !upper && !shortSz && !qtyRaw) return;
+        if (qtyRaw === 'SET') lineupQty += 1;
+        else {
+          const n = parseFloat(qtyRaw);
+          lineupQty += Number.isFinite(n) && n > 0 ? n : 1;
+        }
+      });
+      if (lineupQty <= 0) return showToast('No Line Up qty to sync');
+      o.items = Array.isArray(o.items) && o.items.length ? o.items : [{ desc: 'Sublimation Jersey Set', qty: lineupQty, rate: 550, cost: 280 }];
+      o.items[0].qty = lineupQty;
+      saveLineupForm();
+      renderAll();
+      showToast(`Synced ${lineupQty} pcs to ${o.invoiceNo}`);
+    }
+
+    function toggleSheetRowHalfDay(btn) {
+      if (!isAdminSession()) return showToast('Admin only');
+      const date = btn?.dataset?.date;
+      if (!date || !activeSheetStaff) return;
+      let rec = appState.attendance.find(a => a.staff.toLowerCase() === activeSheetStaff.toLowerCase() && a.date === date);
+      if (!rec) {
+        rec = { id: 'att_' + Date.now() + '_' + date, date, staff: activeSheetStaff, role: 'Layout Artist', status: 'Half Day', timeIn: '08:00', timeOut: '12:00', otIn: '', otOut: '', note: 'Half Day' };
+        appState.attendance.push(rec);
+      } else {
+        rec.status = rec.status === 'Half Day' ? 'On Time' : 'Half Day';
+      }
+      persistState();
+      openStaffSheetModal(activeSheetStaff, activeSheetWeekStart);
+      renderWeeklyPayroll();
+      renderAttendance();
+      showToast(`${date}: ${rec.status}`);
+    }
+
+    function copyPayrollSummary() {
+      if (!activeSheetStaff || !activeSheetWeekStart) return;
+      const p = computeStaffWeekPayroll(activeSheetStaff, activeSheetWeekStart);
+      const ledger = getStaffCaLedger(activeSheetStaff, activeSheetWeekStart);
+      const range = document.getElementById('sh-range')?.value || activeSheetWeekStart;
+      const totalSal = document.getElementById('sh-total-salary')?.textContent || fmtPeso(p.netPay, true);
+      const text = `${activeSheetStaff} (${range}) • Duty: ${p.dutyDays}d • OT: ${p.totalOtHrs}h • Net: ${totalSal} • CA Bal Next Wk: ${fmtPeso(ledger.remainingCa, true)}`;
+      navigator.clipboard?.writeText(text).then(() => showToast('Payroll summary copied')).catch(() => showToast(text));
     }
 
     // ==================== ACTIVITY ====================
