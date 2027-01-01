@@ -1605,8 +1605,8 @@
         clients: mergeEntityList(loc.clients, rem.clients, 'id'),
         attendance: mergeEntityList(loc.attendance, rem.attendance, 'id'),
         activity: mergeEntityList(loc.activity, rem.activity, 'id')
-          .sort((a, b) => (b.id || '').localeCompare(a.id || ''))
-          .slice(0, 200),
+          .sort((a, b) => Number(b._updatedAt || 0) - Number(a._updatedAt || 0) || (b.id || '').localeCompare(a.id || ''))
+          .slice(0, 20),
         payrollHistory: mergeEntityList(loc.payrollHistory, rem.payrollHistory, 'id'),
         staffRates: { ...(rem.staffRates || {}), ...(loc.staffRates || {}) },
         staffSheets: { ...(rem.staffSheets || {}), ...(loc.staffSheets || {}) },
@@ -1628,8 +1628,8 @@
         _updatedAt: Date.now()
       };
       appState.activity = mergeEntityList([entry, ...(appState.activity || [])], appState.activity || [], 'id')
-        .sort((a, b) => (b.id || '').localeCompare(a.id || ''))
-        .slice(0, 200);
+        .sort((a, b) => Number(b._updatedAt || 0) - Number(a._updatedAt || 0) || (b.id || '').localeCompare(a.id || ''))
+        .slice(0, 20);
       if (options.sync) {
         persistState();
       } else {
@@ -4286,7 +4286,13 @@ function saveLineupForm() {
 
     // ==================== ACTIVITY ====================
     function renderActivity() {
-      const list = appState.activity || [];
+      const sorted = [...(appState.activity || [])]
+        .sort((a, b) => Number(b._updatedAt || 0) - Number(a._updatedAt || 0) || (b.id || '').localeCompare(a.id || ''));
+      const list = sorted.slice(0, 20);
+      if ((appState.activity || []).length > 20) {
+        appState.activity = list;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      }
       const today = todayISO();
       document.getElementById('act-kpi-entries').textContent = list.length;
       document.getElementById('act-kpi-users').textContent = new Set(list.map(x => x.user)).size;
