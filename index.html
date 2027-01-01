@@ -1114,8 +1114,9 @@
               <thead>
                 <tr class="bg-[#0f172a] text-white uppercase font-extrabold">
                   <th class="p-2 border-r border-slate-700 w-8 whitespace-nowrap">#</th>
-                  <th class="p-1.5 border-r border-slate-700 w-[34%] min-w-[110px]"><input id="lu-col-name" value="NAME" class="lu-head-input" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 w-[28%] min-w-[105px]"><input id="lu-col-name" value="NAME" class="lu-head-input" oninput="autoFitLuInput(this)" /></th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-num" value="#" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 min-w-[120px]">TYPE</th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-upper" value="UPPER" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-short" value="SHORT" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-qty" value="QTY" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
@@ -3759,16 +3760,44 @@
       }
     }
 
+    const APPAREL_TYPE_PRESETS = [
+      { label: 'Jersey Set', rate: 550, cost: 280 },
+      { label: 'Chinese Collar w/ Zipper', rate: 600, cost: 320 },
+      { label: 'Polo Shirt', rate: 480, cost: 250 },
+      { label: 'Upper Only', rate: 350, cost: 180 },
+      { label: 'Short Only', rate: 250, cost: 130 },
+      { label: 'Hoodie', rate: 750, cost: 420 }
+    ];
+
+    function getApparelPreset(typeLabel) {
+      const clean = String(typeLabel || '').trim();
+      const found = APPAREL_TYPE_PRESETS.find(p => p.label.toLowerCase() === clean.toLowerCase());
+      if (found) return found;
+      const customRates = appState.apparelRates || {};
+      if (clean && customRates[clean] != null) {
+        return { label: clean, rate: Number(customRates[clean]) || 0, cost: 0 };
+      }
+      return { label: clean || 'Jersey Set', rate: 550, cost: 280 };
+    }
+
     function addLineupRow(data = {}, idx = null) {
       const tbody = document.getElementById('lu-rows-tbody');
       const rowNum = idx ?? (tbody.children.length + 1);
       const tr = document.createElement('tr');
       tr.className = 'border-b border-[#0b1de8]/60 hover:bg-blue-50/40';
       const isSet = String(data.qty || '').toUpperCase() === 'SET';
+      const defaultType = data.apparelType || (appState.orders.find(x => x.id === activeLineupOrderId)?.items?.[0]?.desc) || 'Jersey Set';
+      const optionsHtml = APPAREL_TYPE_PRESETS.map(p =>
+        `<option value="${escHtml(p.label)}" ${defaultType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`
+      ).join('') + (APPAREL_TYPE_PRESETS.some(p => p.label.toLowerCase() === defaultType.toLowerCase())
+        ? ''
+        : `<option value="${escHtml(defaultType)}" selected>${escHtml(defaultType)}</option>`);
+
       tr.innerHTML = `
         <td class="p-1 border-r border-[#0b1de8]/60 text-center font-black lu-row-idx">${rowNum}.</td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-name text-zinc-900" value="${escHtml(data.name || '')}" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-num text-zinc-900" value="${escHtml(data.num || '')}" /></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><select class="w-full bg-transparent text-[11px] font-bold text-zinc-900 px-1 py-1 outline-none lu-type">${optionsHtml}</select></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-upper text-zinc-900" value="${escHtml(data.upper || '')}" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-short text-zinc-900" value="${escHtml(data.short || '')}" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-qty ${isSet ? 'text-red-600' : 'text-zinc-900'}" value="${escHtml(data.qty || '')}" oninput="this.classList.toggle('text-red-600', this.value.trim().toUpperCase()==='SET')" /></td>
@@ -3777,7 +3806,8 @@
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-cut w-4 h-4 accent-[#0b1de8]" ${data.cut ? 'checked' : ''} /></td>
         <td class="no-print p-1 text-center"><button type="button" onclick="this.closest('tr').remove(); renumberLineupRows();" class="text-rose-600 font-black">&times;</button></td>
       `;
-      tr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateLineupQtyCheck));
+      tr.querySelectorAll('input, select').forEach(inp => inp.addEventListener('input', updateLineupQtyCheck));
+      tr.querySelector('.lu-type')?.addEventListener('change', updateLineupQtyCheck);
       tbody.appendChild(tr);
       updateLineupQtyCheck();
     }
@@ -4015,30 +4045,50 @@ function saveLineupForm() {
       showToast(`${o.invoiceNo} marked Paid`);
     }
 
-    function syncLineupQtyToInvoice() {
-      if (!isAdminSession()) return showToast('Admin only');
-      const o = appState.orders.find(x => x.id === activeLineupOrderId);
-      if (!o) return;
-      let lineupQty = 0;
+    function buildInvoiceItemsFromLineup(order) {
+      const grouped = new Map();
+      const existingRateMap = new Map(
+        (order?.items || []).map(it => [String(it.desc || '').trim().toLowerCase(), it])
+      );
+
       document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
         const name = (tr.querySelector('.lu-name')?.value || '').trim();
         const num = (tr.querySelector('.lu-num')?.value || '').trim();
+        const apparelType = (tr.querySelector('.lu-type')?.value || 'Jersey Set').trim();
         const upper = (tr.querySelector('.lu-upper')?.value || '').trim();
         const shortSz = (tr.querySelector('.lu-short')?.value || '').trim();
         const qtyRaw = (tr.querySelector('.lu-qty')?.value || '').trim().toUpperCase();
         if (!name && !num && !upper && !shortSz && !qtyRaw) return;
-        if (qtyRaw === 'SET') lineupQty += 1;
-        else {
-          const n = parseFloat(qtyRaw);
-          lineupQty += Number.isFinite(n) && n > 0 ? n : 1;
-        }
+
+        const rowQty = qtyRaw === 'SET'
+          ? 1
+          : (Number.isFinite(parseFloat(qtyRaw)) && parseFloat(qtyRaw) > 0 ? parseFloat(qtyRaw) : 1);
+
+        const key = apparelType.toLowerCase();
+        const prevItem = existingRateMap.get(key);
+        const preset = getApparelPreset(apparelType);
+        const rate = prevItem ? Number(prevItem.rate) || preset.rate : preset.rate;
+        const cost = prevItem ? Number(prevItem.cost) || preset.cost : preset.cost;
+
+        const acc = grouped.get(key) || { desc: apparelType, qty: 0, rate, cost };
+        acc.qty += rowQty;
+        grouped.set(key, acc);
       });
-      if (lineupQty <= 0) return showToast('No Line Up qty to sync');
-      o.items = Array.isArray(o.items) && o.items.length ? o.items : [{ desc: 'Sublimation Jersey Set', qty: lineupQty, rate: 550, cost: 280 }];
-      o.items[0].qty = lineupQty;
+
+      return [...grouped.values()];
+    }
+
+    function syncLineupQtyToInvoice() {
+      if (!isAdminSession()) return showToast('Admin only');
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!o) return;
+      const nextItems = buildInvoiceItemsFromLineup(o);
+      const totalQty = nextItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+      if (totalQty <= 0) return showToast('No Line Up qty to sync');
+      o.items = nextItems;
       saveLineupForm();
       renderAll();
-      showToast(`Synced ${lineupQty} pcs to ${o.invoiceNo}`);
+      showToast(`Synced ${nextItems.length} apparel type(s) (${totalQty} pcs) to ${o.invoiceNo}`);
     }
 
     function toggleSheetRowHalfDay(btn) {
