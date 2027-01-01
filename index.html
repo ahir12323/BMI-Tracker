@@ -792,7 +792,10 @@
             <tbody id="invoice-items-tbody" class="divide-y divide-[#e6dfd2]"></tbody>
           </table>
         </div>
-        <button type="button" onclick="addInvoiceLineRow()" class="bmi-pressable px-3 py-1.5 rounded-xl border border-zinc-900 text-zinc-900 font-semibold">+ Add Line Item</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="addInvoiceLineRow()" class="bmi-pressable px-3 py-1.5 rounded-xl border border-zinc-900 text-zinc-900 font-semibold">+ Add Line Item</button>
+          <button type="button" onclick="openApparelRatesModal()" class="staff-money-hide bmi-pressable px-3 py-1.5 rounded-xl border border-amber-500 bg-amber-50 text-amber-900 font-semibold">Edit Type Prices</button>
+        </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3 bmi-surface-subtle p-4 rounded-xl border">
           <div><label class="font-bold text-zinc-600">Discount (₱)</label><input id="f-discount" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
           <div><label class="font-bold text-zinc-600">Shipping (₱)</label><input id="f-shipping" type="number" min="0" step="0.01" oninput="recalcInvoiceBuilder()" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
@@ -2338,17 +2341,43 @@
 
     function addInvoiceLineRow(it = {}) {
       const tr = document.createElement('tr');
-      tr.dataset.cost = String(Number(it.cost ?? 0));
+      const types = getApparelTypesWithRates();
+      const curDesc = String(it.desc || '').trim();
+      const matched = types.find(t => t.label.toLowerCase() === curDesc.toLowerCase());
+      const defaultRate = it.rate != null ? Number(it.rate) : (matched ? matched.rate : 0);
+      const defaultCost = it.cost != null ? Number(it.cost) : (matched ? matched.cost : 0);
+
+      tr.dataset.cost = String(defaultCost);
+      const optionsHtml =
+        `<option value="">— Custom / Type —</option>` +
+        types.map(t => `<option value="${escHtml(t.label)}" ${matched && matched.label === t.label ? 'selected' : ''}>${escHtml(t.label)} (₱${t.rate})</option>`).join('');
+
       tr.innerHTML = `
-        <td class="p-1.5"><input class="bmi-input w-full rounded px-2 py-1.5 item-desc" value="${escHtml(it.desc || '')}" placeholder="Item description" oninput="recalcInvoiceBuilder()" /></td>
+        <td class="p-1.5">
+          <div class="flex flex-col sm:flex-row gap-1.5">
+            <select class="bmi-input rounded px-2 py-1.5 item-type-select text-[11px] font-bold sm:w-48 shrink-0" onchange="onInvoiceItemTypeChange(this)">${optionsHtml}</select>
+            <input class="bmi-input flex-1 min-w-0 rounded px-2 py-1.5 item-desc" value="${escHtml(curDesc)}" placeholder="Item description" oninput="recalcInvoiceBuilder()" />
+          </div>
+        </td>
         <td class="p-1.5"><input type="number" min="0" step="1" class="bmi-input w-full rounded px-2 py-1.5 item-qty" value="${Number(it.qty ?? 1)}" oninput="recalcInvoiceBuilder()" /></td>
-        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${Number(it.rate ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
+        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${defaultRate}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">₱0.00</td>
         <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
       recalcInvoiceBuilder();
     }
 
+    function onInvoiceItemTypeChange(sel) {
+      const tr = sel?.closest('tr');
+      if (!tr || !sel.value) return;
+      const preset = getApparelPreset(sel.value);
+      const descInput = tr.querySelector('.item-desc');
+      const rateInput = tr.querySelector('.item-rate');
+      if (descInput) descInput.value = preset.label;
+      if (rateInput) rateInput.value = Number(preset.rate) || 0;
+      tr.dataset.cost = String(Number(preset.cost) || 0);
+      recalcInvoiceBuilder();
+    }
     function recalcInvoiceBuilder() {
       let sub = 0;
       document.querySelectorAll('#invoice-items-tbody tr').forEach(tr => {
@@ -3874,6 +3903,7 @@
       appState.apparelRates = nextRates;
       persistState();
       refreshLineupTypeSelects();
+      refreshInvoiceItemTypeSelects();
       closeApparelRatesModal();
       showToast('Apparel type prices saved');
     }
@@ -3911,6 +3941,18 @@
           `<option value="" ${cur === '' ? 'selected' : ''}>— Select Type —</option>` +
           list.map(p => `<option value="${escHtml(p.label)}" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`).join('') +
           (hasCustom ? `<option value="${escHtml(cur)}" selected>${escHtml(cur)}</option>` : '');
+      });
+    }
+  function refreshInvoiceItemTypeSelects() {
+      const types = getApparelTypesWithRates();
+      document.querySelectorAll('#invoice-items-tbody .item-type-select').forEach(sel => {
+        const tr = sel.closest('tr');
+        const curDesc = (tr?.querySelector('.item-desc')?.value || sel.value || '').trim();
+        const matched = types.find(t => t.label.toLowerCase() === curDesc.toLowerCase());
+        sel.innerHTML =
+          `<option value="">— Custom / Type —</option>` +
+          types.map(t => `<option value="${escHtml(t.label)}" ${matched && matched.label === t.label ? 'selected' : ''}>${escHtml(t.label)} (₱${t.rate})</option>`).join('');
+        if (matched) sel.value = matched.label;
       });
     }
 
