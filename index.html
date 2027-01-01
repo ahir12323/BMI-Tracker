@@ -2828,14 +2828,16 @@
       document.getElementById('sh-reimb-amt').value = p.cfg.reimbAmt;
       document.getElementById('sh-reimb-note').value = p.cfg.reimbNote;
 
+      const shortDow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       document.getElementById('sh-days-tbody').innerHTML = p.dayBreakdown.map(d => {
         const hasTimeIn = Boolean(d.rec?.timeIn && d.rec.timeIn !== '00:00');
-        const noteVal = escHtml(d.rec?.note || (hasTimeIn ? '' : 'ABSENT'));
-        const noteClass = hasTimeIn ? 'text-zinc-900' : 'text-rose-700 font-bold';
+        const dowLabel = shortDow[new Date(d.date + 'T00:00:00').getDay()] || d.label;
+        const noteVal = escHtml(d.rec?.note || (hasTimeIn ? 'PRESENT' : 'ABSENT'));
+        const noteClass = hasTimeIn ? 'text-zinc-900 font-semibold' : 'text-rose-700 font-bold';
         return `
           <tr data-date="${d.date}">
             <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="ABSENT" /></td>
-            <td class="p-1.5 border border-zinc-300 font-bold">${d.label} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
+            <td class="p-1.5 border border-zinc-300 font-bold">${dowLabel} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
             <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
             <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
             <td class="p-1.5 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
