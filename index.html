@@ -918,6 +918,13 @@
         </div>
       </div>
       <div id="printable-staff-sheet-area" class="p-3 md:p-5 text-xs space-y-3 text-zinc-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-[#faf8f4] border border-zinc-800 px-3 py-1.5">
+          <div class="flex items-center gap-2">
+            <span id="sh-cycle-badge" class="px-2 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-black uppercase">Mon–Sat</span>
+            <span class="text-zinc-600">12pm / 1-hr break deducted on normal shifts (&gt;5h)</span>
+          </div>
+          <span id="sh-ca-status" class="text-[11px] font-bold text-zinc-700"></span>
+        </div>
         <div class="sheet-top-grid grid grid-cols-3 border border-zinc-800">
           <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">DEPARTMENT</span><input id="sh-dept" class="w-full font-bold uppercase outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
           <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">POSITION</span><input id="sh-pos" class="w-full font-bold uppercase outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
@@ -1855,7 +1862,7 @@
         selArt.innerHTML = '<option value="ALL">All Artists</option>' + artists.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
         if (artists.includes(artistFilter)) selArt.value = artistFilter;
       }
-      const sewerFilter = document.getElementById('sewer-batch-bar')?.dataset.sewer || 'ALL';
+      const activeSewerState = document.getElementById('sewer-batch-bar')?.dataset.sewer || 'ALL';
       const sewerBar = document.getElementById('sewer-batch-bar');
       if (sewerBar) {
         const batchMap = {};
@@ -1869,11 +1876,11 @@
         const sewers = Object.keys(batchMap).sort((a, b) => a.localeCompare(b));
         sewerBar.innerHTML = `<span class="font-bold text-zinc-500 mr-1">Sewer Batch:</span>` +
           ['ALL', ...sewers].map(sw => {
-            const active = sewerFilter === sw;
+            const active = activeSewerState.toLowerCase() === sw.toLowerCase();
             const info = sw === 'ALL'
               ? `${activeOrders.length} ord`
               : `${batchMap[sw].orders} ord • ${batchMap[sw].pcs} pcs`;
-            return `<button type="button" onclick="toggleSewerFilter('${escHtml(sw)}')" class="px-2.5 py-0.5 rounded-full font-bold border ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#cfc7b8]'}">${sw === 'ALL' ? 'All Sewers' : escHtml(sw)} (${info})</button>`;
+            return `<button type="button" data-sewer="${escHtml(sw)}" onclick="toggleSewerFilter(this.dataset.sewer)" class="px-2.5 py-0.5 rounded-full font-bold border ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#cfc7b8]'}">${sw === 'ALL' ? 'All Sewers' : escHtml(sw)} (${info})</button>`;
           }).join('');
       }
 
@@ -1936,8 +1943,15 @@
   function toggleSewerFilter(sewerName) {
       const bar = document.getElementById('sewer-batch-bar');
       if (!bar) return;
-      bar.dataset.sewer = bar.dataset.sewer === sewerName ? 'ALL' : sewerName;
+      const target = String(sewerName || 'ALL');
+      const current = bar.dataset.sewer || 'ALL';
+      bar.dataset.sewer = current.toLowerCase() === target.toLowerCase() ? 'ALL' : target;
       renderOrders();
+      const invSearch = document.getElementById('inv-search');
+      if (invSearch && activeTab === 'invoices') {
+        invSearch.value = bar.dataset.sewer === 'ALL' ? '' : bar.dataset.sewer;
+        renderInvoiceTracker();
+      }
     }
 
     function advanceOrderStage(id) {
@@ -2651,7 +2665,7 @@
         return `<tr>
           <td class="py-2 px-2.5 font-bold text-zinc-900">
             ${escHtml(staff)}
-            <span class="block text-[10px] text-zinc-500">${p.dutyDays}d • ${staffWeekStart} → ${addDaysISO(staffWeekStart, 5)}</span>
+            <span class="block text-[10px] text-zinc-500">${p.dutyDays}d • ${staffWeekStart} → ${cycleDay === 'saturday' ? addDaysISO(staffWeekStart, 6) : addDaysISO(staffWeekStart, 5)}</span>
             ${isAdminSession() ? `<select data-staff="${escHtml(staff)}" onchange="setStaffCycleStartDay(this.dataset.staff, this.value)" class="mt-0.5 text-[10px] border border-[#cfc7b8] rounded px-1 py-0.5 bg-white font-semibold"><option value="monday" ${cycleDay === 'monday' ? 'selected' : ''}>Mon start</option><option value="saturday" ${cycleDay === 'saturday' ? 'selected' : ''}>Sat start</option></select>` : ''}
           </td>
           ${dayCells}
@@ -2845,7 +2859,8 @@
     function openPayslipModal(staffName, weekStart) {
       const p = computeStaffWeekPayroll(staffName, weekStart);
       document.getElementById('ps-staff').textContent = staffName;
-      document.getElementById('ps-week-label').textContent = `Week: ${weekStart} to ${addDaysISO(weekStart, 5)}`;
+      const psEnd = getStaffCycleStartDay(staffName) === 'saturday' ? addDaysISO(weekStart, 6) : addDaysISO(weekStart, 5);
+      document.getElementById('ps-week-label').textContent = `Week: ${weekStart} to ${psEnd}`;
       document.getElementById('ps-basic').textContent = fmtPeso(p.basicPay);
       document.getElementById('ps-ot').textContent = fmtPeso(p.otPay);
       document.getElementById('ps-late').textContent = '-' + fmtPeso(p.lateDeduction);
@@ -2864,17 +2879,33 @@
     function openStaffSheetModal(staffName, weekStart) {
       activeSheetStaff = staffName;
       activeSheetWeekStart = weekStart;
+      const cycleDay = getStaffCycleStartDay(staffName);
+      const endDate = cycleDay === 'saturday' ? addDaysISO(weekStart, 6) : addDaysISO(weekStart, 5);
       const p = computeStaffWeekPayroll(staffName, weekStart);
+      const ledger = getStaffCaLedger(staffName, weekStart);
+      const cleanCaNote = (Number(p.cfg.caAmt || 0) === 0 && /^bal:\s*₱?0(\.00)?$/i.test(String(p.cfg.caNote || '').trim()))
+        ? ''
+        : (p.cfg.caNote || '');
+
       document.getElementById('sheet-modal-title').textContent = `Payroll Sheet — ${staffName}`;
+      const badgeEl = document.getElementById('sh-cycle-badge');
+      if (badgeEl) badgeEl.textContent = cycleDay === 'saturday' ? 'Sat–Fri (no Sun)' : 'Mon–Sat';
+      const caStatusEl = document.getElementById('sh-ca-status');
+      if (caStatusEl) {
+        caStatusEl.textContent = ledger.remainingCa > 0
+          ? `CA Bal Next Wk: ${fmtPeso(ledger.remainingCa, true)}`
+          : 'No CA Carryover';
+      }
+
       document.getElementById('sh-dept').value = p.cfg.dept;
       document.getElementById('sh-pos').value = p.cfg.pos;
-      document.getElementById('sh-range').value = `${weekStart} to ${addDaysISO(weekStart, 5)}`;
+      document.getElementById('sh-range').value = `${weekStart} to ${endDate}`;
       document.getElementById('sh-name').textContent = staffName;
       document.getElementById('sh-daily-rate').value = p.cfg.dailyRate;
       document.getElementById('sh-hour-rate').value = p.cfg.hourRate;
       document.getElementById('sh-ot-rate').value = p.cfg.otRate;
       document.getElementById('sh-ca-amt').value = p.cfg.caAmt;
-      document.getElementById('sh-ca-note').value = p.cfg.caNote;
+      document.getElementById('sh-ca-note').value = cleanCaNote;
       document.getElementById('sh-reimb-amt').value = p.cfg.reimbAmt;
       document.getElementById('sh-reimb-note').value = p.cfg.reimbNote;
 
@@ -2882,20 +2913,21 @@
       document.getElementById('sh-days-tbody').innerHTML = p.dayBreakdown.map(d => {
         const hasTimeIn = Boolean(d.rec?.timeIn && d.rec.timeIn !== '00:00');
         const dowLabel = shortDow[new Date(d.date + 'T00:00:00').getDay()] || d.label;
-        const noteVal = escHtml(d.rec?.note || (hasTimeIn ? 'PRESENT' : 'ABSENT'));
+        const rawNote = String(d.rec?.note || '').trim();
+        const noteVal = escHtml(rawNote === 'PRESENT' && !hasTimeIn ? '' : rawNote);
         const noteClass = hasTimeIn ? 'text-zinc-900 font-semibold' : 'text-rose-700 font-bold';
         return `
           <tr data-date="${d.date}">
-            <td class="p-1.5 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="ABSENT" /></td>
-            <td class="p-1.5 border border-zinc-300 font-bold">${dowLabel} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
-            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-in outline-none" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-out outline-none" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1.5 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
-            <td class="p-1.5 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
-            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otin outline-none" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1.5 border border-zinc-300"><input type="time" class="sh-otout outline-none" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1.5 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
-            <td class="p-1.5 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
+            <td class="p-1 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="${hasTimeIn ? 'Project / Note' : 'ABSENT'}" /></td>
+            <td class="p-1 border border-zinc-300 font-bold whitespace-nowrap">${dowLabel} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
+            <td class="p-1 border border-zinc-300"><input type="time" class="sh-in outline-none bg-transparent text-[11px]" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-zinc-300"><input type="time" class="sh-out outline-none bg-transparent text-[11px]" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
+            <td class="p-1 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
+            <td class="p-1 border border-zinc-300"><input type="time" class="sh-otin outline-none bg-transparent text-[11px]" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-zinc-300"><input type="time" class="sh-otout outline-none bg-transparent text-[11px]" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="p-1 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
+            <td class="p-1 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
           </tr>`;
       }).join('');
 
@@ -3364,7 +3396,8 @@
         const timeOut = tr.querySelector('.sh-out')?.value || '';
         const otIn = tr.querySelector('.sh-otin')?.value || '';
         const otOut = tr.querySelector('.sh-otout')?.value || '';
-        const note = tr.querySelector('.sh-event')?.value || '';
+        const rawNote = (tr.querySelector('.sh-event')?.value || '').trim();
+        const note = (!timeIn && rawNote.toUpperCase() === 'PRESENT') ? '' : rawNote;
         if (!timeIn && !timeOut && !otIn && !otOut && !note) return;
 
         let rec = appState.attendance.find(a => a.staff.toLowerCase() === activeSheetStaff.toLowerCase() && a.date === date);
