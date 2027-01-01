@@ -786,8 +786,8 @@
           <div><label class="font-bold text-zinc-600">Notes</label><input id="f-notes" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
         </div>
         <div class="border border-[#dcd5c7] rounded-xl overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[640px]">
-            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Price</th><th class="p-2 w-28">Cost (COGS)</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead><tr class="bmi-table-head text-[10px] font-bold uppercase"><th class="p-2">Item</th><th class="p-2 w-20">Qty</th><th class="p-2 w-28">Price</th><th class="p-2 w-28 text-right">Total</th><th class="p-2 w-10"></th></tr></thead>
             <tbody id="invoice-items-tbody" class="divide-y divide-[#e6dfd2]"></tbody>
           </table>
         </div>
@@ -1058,6 +1058,7 @@
           </label>
           <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
+          <button type="button" onclick="openApparelRatesModal()" class="bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
           <button type="button" onclick="syncLineupQtyToInvoice()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#14532d] bg-emerald-50 text-[#14532d] font-bold">Sync Qty → Inv</button>
           <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
           <button type="button" onclick="printLineupModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print / PDF</button>
@@ -2299,11 +2300,11 @@
 
     function addInvoiceLineRow(it = {}) {
       const tr = document.createElement('tr');
+      tr.dataset.cost = String(Number(it.cost ?? 0));
       tr.innerHTML = `
         <td class="p-1.5"><input class="bmi-input w-full rounded px-2 py-1.5 item-desc" value="${escHtml(it.desc || '')}" placeholder="Item description" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="1" class="bmi-input w-full rounded px-2 py-1.5 item-qty" value="${Number(it.qty ?? 1)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${Number(it.rate ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
-        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-cost" value="${Number(it.cost ?? 0)}" oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">₱0.00</td>
         <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
@@ -3769,15 +3770,51 @@
       { label: 'Hoodie', rate: 750, cost: 420 }
     ];
 
+    function getApparelTypesWithRates() {
+      appState.apparelRates = appState.apparelRates || {};
+      return APPAREL_TYPE_PRESETS.map(p => ({
+        label: p.label,
+        rate: appState.apparelRates[p.label] != null ? Number(appState.apparelRates[p.label]) : p.rate,
+        cost: p.cost
+      }));
+    }
+
     function getApparelPreset(typeLabel) {
       const clean = String(typeLabel || '').trim();
-      const found = APPAREL_TYPE_PRESETS.find(p => p.label.toLowerCase() === clean.toLowerCase());
+      const list = getApparelTypesWithRates();
+      const found = list.find(p => p.label.toLowerCase() === clean.toLowerCase());
       if (found) return found;
-      const customRates = appState.apparelRates || {};
-      if (clean && customRates[clean] != null) {
-        return { label: clean, rate: Number(customRates[clean]) || 0, cost: 0 };
-      }
-      return { label: clean || 'Jersey Set', rate: 550, cost: 280 };
+      return { label: clean || '', rate: 0, cost: 0 };
+    }
+
+    function openApparelRatesModal() {
+      if (!isAdminSession()) return showToast('Admin only');
+      const list = getApparelTypesWithRates();
+      const lines = list.map((p, i) => `${i + 1}. ${p.label}: ₱${p.rate}`).join('\n');
+      const pick = prompt(`Edit Apparel Type Price (enter # or exact name):\n\n${lines}`, '1');
+      if (!pick) return;
+      const idx = Number(pick) - 1;
+      const target = list[idx] || list.find(p => p.label.toLowerCase() === pick.trim().toLowerCase());
+      if (!target) return showToast('Apparel type not found');
+      const rawRate = prompt(`New price for ${target.label} (₱):`, String(target.rate));
+      if (rawRate === null) return;
+      const nextRate = Math.max(0, Number(rawRate) || 0);
+      appState.apparelRates[target.label] = nextRate;
+      persistState();
+      refreshLineupTypeSelects();
+      showToast(`${target.label}: ₱${nextRate}`);
+    }
+
+    function refreshLineupTypeSelects() {
+      const list = getApparelTypesWithRates();
+      document.querySelectorAll('#lu-rows-tbody .lu-type').forEach(sel => {
+        const cur = sel.value || '';
+        const hasCustom = cur && !list.some(p => p.label.toLowerCase() === cur.toLowerCase());
+        sel.innerHTML =
+          `<option value="" ${cur === '' ? 'selected' : ''}>— Select Type —</option>` +
+          list.map(p => `<option value="${escHtml(p.label)}" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`).join('') +
+          (hasCustom ? `<option value="${escHtml(cur)}" selected>${escHtml(cur)}</option>` : '');
+      });
     }
 
     function addLineupRow(data = {}, idx = null) {
@@ -3786,12 +3823,13 @@
       const tr = document.createElement('tr');
       tr.className = 'border-b border-[#0b1de8]/60 hover:bg-blue-50/40';
       const isSet = String(data.qty || '').toUpperCase() === 'SET';
-      const defaultType = data.apparelType || (appState.orders.find(x => x.id === activeLineupOrderId)?.items?.[0]?.desc) || 'Jersey Set';
-      const optionsHtml = APPAREL_TYPE_PRESETS.map(p =>
-        `<option value="${escHtml(p.label)}" ${defaultType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`
-      ).join('') + (APPAREL_TYPE_PRESETS.some(p => p.label.toLowerCase() === defaultType.toLowerCase())
-        ? ''
-        : `<option value="${escHtml(defaultType)}" selected>${escHtml(defaultType)}</option>`);
+      const curType = String(data.apparelType || '').trim();
+      const list = getApparelTypesWithRates();
+      const hasCustom = curType && !list.some(p => p.label.toLowerCase() === curType.toLowerCase());
+      const optionsHtml =
+        `<option value="" ${curType === '' ? 'selected' : ''}>— Select Type —</option>` +
+        list.map(p => `<option value="${escHtml(p.label)}" ${curType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`).join('') +
+        (hasCustom ? `<option value="${escHtml(curType)}" selected>${escHtml(curType)}</option>` : '');
 
       tr.innerHTML = `
         <td class="p-1 border-r border-[#0b1de8]/60 text-center font-black lu-row-idx">${rowNum}.</td>
@@ -3903,7 +3941,8 @@ function saveLineupForm() {
       }
     }
 
-    return { name, num, upper, short: shortSz, qty: qtyRaw, print, press, cut };
+    const apparelType = tr.querySelector('.lu-type')?.value.trim() || '';
+    return { name, num, apparelType, upper, short: shortSz, qty: qtyRaw, print, press, cut };
   });
 
   o.lineup = {
