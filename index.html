@@ -898,6 +898,29 @@
     </div>
   </div>
 
+  <!-- APPAREL TYPE PRICES MODAL -->
+  <div id="apparel-rates-modal" class="no-print fixed inset-0 z-[60] hidden bg-zinc-950/60 p-4 overflow-y-auto">
+    <div class="max-w-lg mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
+      <div class="px-5 py-3.5 bg-[#faf8f4] border-b border-[#dcd5c7] flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-zinc-900 text-sm">Apparel Type Prices</h3>
+          <p class="text-[11px] text-zinc-500">I-edit agad ang presyo per type, tapos i-save</p>
+        </div>
+        <button type="button" onclick="closeApparelRatesModal()" class="text-xl font-bold text-zinc-500 hover:text-zinc-900">&times;</button>
+      </div>
+      <form onsubmit="saveApparelRatesModal(event)" class="p-5 space-y-3 text-xs">
+        <div id="apparel-rates-list" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+        <div class="flex items-center justify-between pt-2 border-t border-[#e6dfd2]">
+          <button type="button" onclick="addApparelRateRow()" class="bmi-pressable px-3 py-2 rounded-xl border border-[#cfc7b8] bg-[#faf8f4] font-semibold text-zinc-800">+ Add Type</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeApparelRatesModal()" class="bmi-pressable px-4 py-2 rounded-xl border border-[#cfc7b8] font-semibold text-zinc-700">Cancel</button>
+            <button type="submit" class="bmi-pressable px-4 py-2 rounded-xl bg-zinc-900 hover:bg-red-800 text-white font-semibold">Save Prices</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- PAYROLL RULES MODAL -->
   <div id="payroll-settings-modal" class="no-print fixed inset-0 z-50 hidden bg-zinc-950/60 p-4 overflow-y-auto">
     <div class="max-w-md mx-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-2xl overflow-hidden bmi-tab-enter">
@@ -3772,11 +3795,21 @@
 
     function getApparelTypesWithRates() {
       appState.apparelRates = appState.apparelRates || {};
-      return APPAREL_TYPE_PRESETS.map(p => ({
+      const baseLabels = APPAREL_TYPE_PRESETS.map(p => p.label);
+      const customLabels = Object.keys(appState.apparelRates).filter(
+        k => !baseLabels.some(b => b.toLowerCase() === k.toLowerCase())
+      );
+      const baseMapped = APPAREL_TYPE_PRESETS.map(p => ({
         label: p.label,
         rate: appState.apparelRates[p.label] != null ? Number(appState.apparelRates[p.label]) : p.rate,
         cost: p.cost
       }));
+      const customMapped = customLabels.map(label => ({
+        label,
+        rate: Number(appState.apparelRates[label]) || 0,
+        cost: 0
+      }));
+      return [...baseMapped, ...customMapped];
     }
 
     function getApparelPreset(typeLabel) {
@@ -3787,22 +3820,55 @@
       return { label: clean || '', rate: 0, cost: 0 };
     }
 
+    function renderApparelRateRow(label = '', rate = 0) {
+      const wrap = document.getElementById('apparel-rates-list');
+      if (!wrap) return;
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 bg-[#faf8f4] border border-[#e6dfd2] rounded-xl p-2 ar-row';
+      row.innerHTML = `
+        <input class="bmi-input flex-1 rounded-lg px-2.5 py-1.5 font-semibold ar-label" value="${escHtml(label)}" placeholder="Apparel type (e.g. Jersey Set)" required />
+        <div class="flex items-center gap-1">
+          <span class="font-bold text-zinc-500">₱</span>
+          <input type="number" min="0" step="1" class="bmi-input w-24 rounded-lg px-2.5 py-1.5 font-bold text-right ar-rate" value="${Number(rate) || 0}" required />
+        </div>
+        <button type="button" onclick="this.closest('.ar-row').remove()" class="px-2 py-1 text-rose-600 font-bold hover:bg-rose-50 rounded-lg">&times;</button>
+      `;
+      wrap.appendChild(row);
+    }
+
+    function addApparelRateRow() {
+      renderApparelRateRow('', 500);
+      const rows = document.querySelectorAll('#apparel-rates-list .ar-label');
+      rows[rows.length - 1]?.focus();
+    }
+
     function openApparelRatesModal() {
       if (!isAdminSession()) return showToast('Admin only');
-      const list = getApparelTypesWithRates();
-      const lines = list.map((p, i) => `${i + 1}. ${p.label}: ₱${p.rate}`).join('\n');
-      const pick = prompt(`Edit Apparel Type Price (enter # or exact name):\n\n${lines}`, '1');
-      if (!pick) return;
-      const idx = Number(pick) - 1;
-      const target = list[idx] || list.find(p => p.label.toLowerCase() === pick.trim().toLowerCase());
-      if (!target) return showToast('Apparel type not found');
-      const rawRate = prompt(`New price for ${target.label} (₱):`, String(target.rate));
-      if (rawRate === null) return;
-      const nextRate = Math.max(0, Number(rawRate) || 0);
-      appState.apparelRates[target.label] = nextRate;
+      const wrap = document.getElementById('apparel-rates-list');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      getApparelTypesWithRates().forEach(p => renderApparelRateRow(p.label, p.rate));
+      document.getElementById('apparel-rates-modal').classList.remove('hidden');
+    }
+
+    function closeApparelRatesModal() {
+      document.getElementById('apparel-rates-modal').classList.add('hidden');
+    }
+
+    function saveApparelRatesModal(e) {
+      e.preventDefault();
+      if (!isAdminSession()) return showToast('Admin only');
+      const nextRates = {};
+      document.querySelectorAll('#apparel-rates-list .ar-row').forEach(row => {
+        const label = (row.querySelector('.ar-label')?.value || '').trim();
+        const rate = Math.max(0, Number(row.querySelector('.ar-rate')?.value || 0));
+        if (label) nextRates[label] = rate;
+      });
+      appState.apparelRates = nextRates;
       persistState();
       refreshLineupTypeSelects();
-      showToast(`${target.label}: ₱${nextRate}`);
+      closeApparelRatesModal();
+      showToast('Apparel type prices saved');
     }
 
     function refreshLineupTypeSelects() {
