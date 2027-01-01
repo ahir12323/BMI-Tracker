@@ -1579,7 +1579,16 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function getWeekDates(weekStart) {
+    function getWeekDates(weekStart, cycleStart = 'monday') {
+      if (cycleStart === 'saturday') {
+        const satOffsets = [0, 2, 3, 4, 5, 6]; // Sat, Mon, Tue, Wed, Thu, Fri (no Sun)
+        const satLabels = ['Sat', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        return DAY_KEYS.map((k, i) => ({
+          key: k,
+          label: satLabels[i],
+          date: addDaysISO(weekStart, satOffsets[i])
+        }));
+      }
       return DAY_KEYS.map((k, i) => ({ key: k, label: DAY_LABELS[i], date: addDaysISO(weekStart, i) }));
     }
 
@@ -1607,7 +1616,8 @@
     }
 
     function computeStaffWeekPayroll(staffName, weekStart) {
-      const days = getWeekDates(weekStart);
+      const cycleStart = getStaffCycleStartDay(staffName);
+      const days = getWeekDates(weekStart, cycleStart);
       const cfg = getStaffRateConfig(staffName, weekStart);
       const rules = appState.payrollRules || getDefaultState().payrollRules;
       const regHours = Number(rules.regularHoursPerDay || 8);
