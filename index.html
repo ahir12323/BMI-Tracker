@@ -155,11 +155,7 @@
       transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), visibility 600ms ease;
     }
     #bmi-preloader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
-    @keyframes bmiPreloaderAutoHide {
-      0%, 88% { opacity: 1; visibility: visible; }
-      100% { opacity: 0; visibility: hidden; pointer-events: none; }
-    }
-    #bmi-preloader { animation: bmiPreloaderAutoHide 4.5s ease forwards; }
+    /* Preloader dismissal is controlled solely by JS dismissPreloader() */
     .bmi-preloader-stage {
       position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
       opacity: 0; transform: translateY(12px) scale(0.97);
@@ -203,7 +199,9 @@
         border-radius: 0 !important;
       }
       body.print-payslip #payslip-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
-      body.print-staff-sheet #staff-sheet-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+      body.print-staff-sheet #staff-sheet-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
+      body.print-staff-sheet #staff-sheet-modal .overflow-x-auto { overflow: visible !important; }
+      body.print-staff-sheet #staff-sheet-modal table { min-width: 0 !important; width: 100% !important; font-size: 9px !important; }
       body.print-lineup #lineup-modal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; overflow: visible !important; }
       body.print-lineup #lineup-modal > div { border: none !important; box-shadow: none !important; max-width: 100% !important; width: 100% !important; border-radius: 0 !important; }
       body.print-lineup #printable-lineup-area { padding: 4px !important; }
@@ -404,6 +402,9 @@
         <button type="button" id="desk-nav-expenses" onclick="switchTab('expenses')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
           <i data-lucide="receipt" class="w-4 h-4"></i><span>Expenses</span>
         </button>
+        <button type="button" id="desk-nav-clients" onclick="switchTab('clients')" class="nav-btn staff-money-hide w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
+          <i data-lucide="users" class="w-4 h-4"></i><span>Clients</span>
+        </button>
         <button type="button" id="desk-nav-attendance" onclick="switchTab('attendance')" class="nav-btn w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-zinc-600 hover:bg-white/80 hover:text-zinc-900 transition">
           <i data-lucide="clock" class="w-4 h-4"></i><span>Attendance &amp; Pay</span>
         </button>
@@ -458,8 +459,8 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="filter-year" onchange="applyFiltersAndRender()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold">
-              <option value="ALL">All Years</option>
-              <option value="2027" selected>2027</option>
+              <option value="ALL" selected>All Years</option>
+              <option value="2027">2027</option>
               <option value="2026">2026</option>
               <option value="2025">2025</option>
             </select>
@@ -588,7 +589,7 @@
         </form>
         <div class="bmi-card rounded-2xl p-4 space-y-3">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <select id="exp-filter-year" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Years</option><option value="2027" selected>2027</option><option value="2026">2026</option><option value="2025">2025</option></select>
+            <select id="exp-filter-year" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL" selected>All Years</option><option value="2027">2027</option><option value="2026">2026</option><option value="2025">2025</option></select>
             <select id="exp-filter-month" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Months</option><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select>
             <select id="exp-filter-cat" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Categories</option><option>Ink &amp; Paper</option><option>Blank Shirts</option><option>DTF Film &amp; Powder</option><option>Rent &amp; Utilities</option><option>Shipping</option><option>Equipment</option><option>Misc</option></select>
             <input id="exp-search" type="text" oninput="renderExpenses()" placeholder="Search expense..." class="bmi-input rounded-xl px-3 py-2 text-xs" />
@@ -1257,6 +1258,11 @@
     let activeDetailsOrderId = null;
     let draftInvoicePayments = [];
 
+    async function hashPin(pin) {
+      const data = new TextEncoder().encode('bmi_salt_' + String(pin || ''));
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+    }
     function loadAccounts() {
       try {
         const raw = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]');
@@ -1296,39 +1302,42 @@
       if (wrap) wrap.classList.toggle('hidden', role !== 'Owner • Admin');
     }
 
-    function handleSignIn(e) {
+    async function handleSignIn(e) {
       e.preventDefault();
       const username = document.getElementById('auth-email').value.trim();
       const pin = document.getElementById('auth-password').value;
+      const pinHash = await hashPin(pin);
       const role = document.getElementById('auth-role').value;
       const errEl = document.getElementById('auth-error');
 
       const accounts = loadAccounts();
       const matched = accounts.find(a => a.name.toLowerCase() === username.toLowerCase());
+      const matchesPin = (stored, raw, hashed) => stored === hashed || stored === raw;
 
       if (role === 'Owner • Admin') {
         const savedAdminPin = localStorage.getItem(ADMIN_PIN_KEY);
         if (matched && matched.role === 'Owner • Admin') {
-          if (matched.pin !== pin) {
+          if (!matchesPin(matched.pin, pin, pinHash)) {
             errEl.textContent = 'Invalid Owner PIN.';
             errEl.classList.remove('hidden');
             return;
           }
+          if (matched.pin !== pinHash) { matched.pin = pinHash; saveAccounts(accounts); }
         } else if (savedAdminPin) {
-          if (pin !== savedAdminPin) {
+          if (!matchesPin(savedAdminPin, pin, pinHash)) {
             errEl.textContent = 'Admin PIN required for Owner • Admin access.';
             errEl.classList.remove('hidden');
             return;
           }
+          if (savedAdminPin !== pinHash) localStorage.setItem(ADMIN_PIN_KEY, pinHash);
         } else if (pin.length < 4) {
           errEl.textContent = 'Enter at least 4 characters for PIN.';
           errEl.classList.remove('hidden');
           return;
         } else {
-          localStorage.setItem(ADMIN_PIN_KEY, pin);
+          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
         }
       } else {
-        // Require a registered account when accounts exist; if none exist yet, bootstrap first staff account
         if (!matched) {
           if (accounts.length > 0) {
             errEl.textContent = 'Staff account not found. Ask Admin to create your account or use Create Account.';
@@ -1340,12 +1349,15 @@
             errEl.classList.remove('hidden');
             return;
           }
-          accounts.push({ name: username, station: 'Layout Artist', role: 'Staff • Time Clock', pin });
+          accounts.push({ name: username, station: 'Layout Artist', role: 'Staff • Time Clock', pin: pinHash });
           saveAccounts(accounts);
-        } else if (matched.pin !== pin) {
+        } else if (!matchesPin(matched.pin, pin, pinHash)) {
           errEl.textContent = 'Incorrect PIN for this account.';
           errEl.classList.remove('hidden');
           return;
+        } else if (matched.pin !== pinHash) {
+          matched.pin = pinHash;
+          saveAccounts(accounts);
         }
       }
       currentSession = {
@@ -1358,7 +1370,7 @@
       enterApp();
     }
 
-    function handleRegister(e) {
+    async function handleRegister(e) {
   e.preventDefault();
   const name = document.getElementById('reg-name').value.trim();
   const station = document.getElementById('reg-station').value;
@@ -1379,8 +1391,10 @@
     return;
   }
 
+  const pinHash = await hashPin(pin);
   if (role === 'Owner • Admin') {
     const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
+    const enteredGateHash = await hashPin(enteredGate);
     const savedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
     if (!savedGate) {
       if (enteredGate.length < 4) {
@@ -1388,15 +1402,15 @@
         errEl.classList.remove('hidden');
         return;
       }
-      localStorage.setItem(ADMIN_PIN_KEY, enteredGate);
-    } else if (enteredGate !== savedGate) {
+      localStorage.setItem(ADMIN_PIN_KEY, enteredGateHash);
+    } else if (enteredGate !== savedGate && enteredGateHash !== savedGate) {
       errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
       errEl.classList.remove('hidden');
       return;
     }
   }
 
-  accounts.push({ name, station, role, pin });
+  accounts.push({ name, station, role, pin: pinHash });
   saveAccounts(accounts);
   currentSession = { name, role, station };
   localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
@@ -2282,7 +2296,7 @@
       document.getElementById('f-notes').value = o.notes || '';
       document.getElementById('f-discount').value = o.discount || 0;
       document.getElementById('f-shipping').value = o.shipping || 0;
-      document.getElementById('f-paid').value = o.paid || 0;
+      document.getElementById('f-paid').value = getEffectivePaid(o);
       document.getElementById('f-mop').value = o.mop || 'GCash';
       draftInvoicePayments = Array.isArray(o.payments) ? JSON.parse(JSON.stringify(o.payments)) : [];
       document.getElementById('paylog-date').value = todayISO();
@@ -2386,9 +2400,9 @@
         notes: document.getElementById('f-notes').value.trim(),
         discount: Number(document.getElementById('f-discount').value || 0),
         shipping: Number(document.getElementById('f-shipping').value || 0),
-        paid: Number(document.getElementById('f-paid').value || 0),
+        paid: effectivePaid,
         mop: document.getElementById('f-mop').value,
-        payments: [...draftInvoicePayments],
+        payments: paymentsClean,
         items,
         archived: false
       };
@@ -2414,7 +2428,7 @@
         });
       }
 
-      persistState();
+      persistState(true);
       closeAddModal();
       renderAll();
       logActivity(currentSession?.name || 'Admin', `Saved invoice ${payload.invoiceNo}`, 'Invoices');
@@ -2747,7 +2761,7 @@
         showToast(`${staff} OT Out (${timeNow})`);
       }
 
-      persistState();
+      persistState(true);
       logActivity(currentSession?.name || staff, `Attendance ${type}: ${staff} @ ${timeNow}`, 'Attendance');
       renderAttendance();
       renderWeeklyPayroll();
@@ -3072,11 +3086,7 @@
       document.getElementById('payslip-modal').classList.remove('hidden');
     }
     function closePayslipModal() { document.getElementById('payslip-modal').classList.add('hidden'); }
-    function printPayslipModal() {
-      document.body.classList.add('print-payslip');
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-payslip'), 400);
-    }
+    
     function downloadPayslipJPG() { showToast('Use Print → Save as PDF/JPG for crisp slip'); }
 
     // ==================== PER-STAFF PAYROLL SHEET ====================
@@ -3621,11 +3631,7 @@
       showToast('Sheet saved');
     }
 
-    function printStaffSheetModal() {
-      document.body.classList.add('print-staff-sheet');
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-staff-sheet'), 400);
-    }
+    
     function downloadStaffSheetJPG() { showToast('Use Print → Save as PDF/JPG for export'); }
   // ==================== LINE UP FORM ====================
     let activeLineupOrderId = null;
@@ -4075,12 +4081,7 @@ function saveLineupForm() {
   }
 }
 
-    function printLineupModal() {
-      document.body.classList.add('print-lineup');
-      window.print();
-      setTimeout(() => document.body.classList.remove('print-lineup'), 400);
-    }
-
+    
     // ==================== WORKFLOW SHORTCUTS (7 FEATURES) ====================
     function openDueSoonLogbook() {
       const btn = document.getElementById('logbook-due-btn');
