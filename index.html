@@ -3772,41 +3772,7 @@ function normalizeLuSize(raw) {
       wrap.innerHTML = chips.length ? chips.join('') : '<span class="text-zinc-400 font-normal">No size entries yet</span>';
     }
   
-    function saveLineupForm() {
-      const o = appState.orders.find(x => x.id === activeLineupOrderId);
-      if (!o) return;
-      const rows = [...document.querySelectorAll('#lu-rows-tbody tr')].map(tr => ({
-        name: tr.querySelector('.lu-name')?.value.trim() || '',
-        num: tr.querySelector('.lu-num')?.value.trim() || '',
-        upper: tr.querySelector('.lu-upper')?.value.trim() || '',
-        short: tr.querySelector('.lu-short')?.value.trim() || '',
-        qty: tr.querySelector('.lu-qty')?.value.trim() || '',
-        print: !!tr.querySelector('.lu-chk-print')?.checked,
-        press: !!tr.querySelector('.lu-chk-press')?.checked,
-        cut: !!tr.querySelector('.lu-chk-cut')?.checked
-      }));
-
-      o.lineup = {
-        bannerTitle: document.getElementById('lu-banner-title').value.trim(),
-        previewTitle: document.getElementById('lu-preview-title').value.trim(),
-        job: document.getElementById('lu-job').value.trim(),
-        dateStart: document.getElementById('lu-date-start').value.trim(),
-        deadline: document.getElementById('lu-deadline').value.trim(),
-        artist: document.getElementById('lu-artist').value.trim(),
-        printCheck: document.getElementById('lu-print-check').value.trim(),
-        prodCheck: document.getElementById('lu-prod-check').value.trim(),
-        cols: {
-          name: document.getElementById('lu-col-name').value.trim() || 'NAME',
-          num: document.getElementById('lu-col-num').value.trim() || '#',
-          upper: document.getElementById('lu-col-upper').value.trim() || 'UPPER',
-          short: document.getElementById('lu-col-short').value.trim() || 'SHORT',
-          qty: document.getElementById('lu-col-qty').value.trim() || 'QTY'
-        },
-        imageData: activeLineupImageData,
-        rows
-      };
-
-      function syncOrderQtyToInvoice(order, lineupQty) {
+    function syncOrderQtyToInvoice(order, lineupQty) {
   if (!order) return false;
   const targetQty = Math.max(0, Number(lineupQty) || 0);
   if (!Array.isArray(order.items) || !order.items.length) return false;
@@ -3825,32 +3791,83 @@ function normalizeLuSize(raw) {
   const subtotal = order.items.reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.rate) || 0), 0);
   const discount = Number(order.discount || 0);
   const shipping = Number(order.shipping || 0);
-  const total = Math.max(0, subtotal - discount + shipping);
-  const amountPaid = Number(order.amountPaid || 0);
-  const balance = Math.max(0, total - amountPaid);
+  const grandTotal = Math.max(0, subtotal - discount + shipping);
+  const paid = Number(order.paid ?? order.amountPaid ?? 0);
+  const balance = Math.max(0, grandTotal - paid);
 
+  order.paid = paid;
   order.subtotal = subtotal;
-  order.total = total;
+  order.total = grandTotal;
   order.balance = balance;
-  order.status = balance <= 0 && total > 0 ? 'Paid' : (amountPaid > 0 ? 'Partial' : 'Unpaid');
+  order.status = balance <= 0.01 && grandTotal > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
   return true;
 }
-      
-      persistState();
-      logActivity(currentSession?.name || 'Staff', `Saved Line Up for ${o.invoiceNo}`, 'Logbook');
-      const synced = syncOrderQtyToInvoice(o, lineupQty);
-      const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
-      if (synced) {
-        persistState();
-        renderOrders();
-        renderInvoices();
-        renderDashboard();
-        showToast(`Line Up saved & Invoice updated (${lineupQty} pcs)`);
-      } else if (invoiceQty > 0 && lineupQty !== invoiceQty) {
-        showToast(`Saved with mismatch: Line Up ${lineupQty} vs Invoice ${invoiceQty} pcs`);
-      } else {
-        showToast('Line Up saved & synced!');
+
+function saveLineupForm() {
+  const o = appState.orders.find(x => x.id === activeLineupOrderId);
+  if (!o) return showToast('Order not found');
+
+  let lineupQty = 0;
+  const rows = [...document.querySelectorAll('#lu-rows-tbody tr')].map(tr => {
+    const name = tr.querySelector('.lu-name')?.value.trim() || '';
+    const num = tr.querySelector('.lu-num')?.value.trim() || '';
+    const upper = tr.querySelector('.lu-upper')?.value.trim() || '';
+    const shortSz = tr.querySelector('.lu-short')?.value.trim() || '';
+    const qtyRaw = tr.querySelector('.lu-qty')?.value.trim() || '';
+    const print = !!tr.querySelector('.lu-chk-print')?.checked;
+    const press = !!tr.querySelector('.lu-chk-press')?.checked;
+    const cut = !!tr.querySelector('.lu-chk-cut')?.checked;
+
+    const qtyUpper = qtyRaw.toUpperCase();
+    if (name || num || upper || shortSz || qtyUpper) {
+      if (qtyUpper === 'SET') lineupQty += 1;
+      else {
+        const parsed = parseFloat(qtyUpper);
+        lineupQty += Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
       }
+    }
+
+    return { name, num, upper, short: shortSz, qty: qtyRaw, print, press, cut };
+  });
+
+  o.lineup = {
+    bannerTitle: document.getElementById('lu-banner-title').value.trim(),
+    previewTitle: document.getElementById('lu-preview-title').value.trim(),
+    job: document.getElementById('lu-job').value.trim(),
+    dateStart: document.getElementById('lu-date-start').value.trim(),
+    deadline: document.getElementById('lu-deadline').value.trim(),
+    artist: document.getElementById('lu-artist').value.trim(),
+    printCheck: document.getElementById('lu-print-check').value.trim(),
+    prodCheck: document.getElementById('lu-prod-check').value.trim(),
+    cols: {
+      name: document.getElementById('lu-col-name').value.trim() || 'NAME',
+      num: document.getElementById('lu-col-num').value.trim() || '#',
+      upper: document.getElementById('lu-col-upper').value.trim() || 'UPPER',
+      short: document.getElementById('lu-col-short').value.trim() || 'SHORT',
+      qty: document.getElementById('lu-col-qty').value.trim() || 'QTY'
+    },
+    imageData: activeLineupImageData,
+    rows
+  };
+
+  const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+  const synced = lineupQty > 0 ? syncOrderQtyToInvoice(o, lineupQty) : false;
+
+  persistState();
+  logActivity(currentSession?.name || 'Staff', `Saved Line Up for ${o.invoiceNo}`, 'Logbook');
+  renderOrders();
+  renderInvoiceTracker();
+  renderDashboard();
+  updateLineupQtyCheck();
+
+  if (synced) {
+    showToast(`Line Up saved & Invoice updated (${lineupQty} pcs)`);
+  } else if (invoiceQty > 0 && lineupQty !== invoiceQty) {
+    showToast(`Saved: Line Up ${lineupQty} vs Invoice ${invoiceQty} pcs`);
+  } else {
+    showToast('Line Up saved & synced!');
+  }
+}
     }
 
     function printLineupModal() {
