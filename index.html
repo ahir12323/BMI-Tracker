@@ -917,75 +917,83 @@
           <button type="button" onclick="closeStaffSheetModal()" class="px-2.5 py-1 text-lg font-bold text-zinc-600">&times;</button>
         </div>
       </div>
-      <div id="printable-staff-sheet-area" class="p-3 md:p-5 text-xs space-y-3 text-zinc-900">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-[#faf8f4] border border-zinc-800 px-3 py-1.5">
-          <div class="flex items-center gap-2">
-            <span id="sh-cycle-badge" class="px-2 py-0.5 rounded bg-zinc-900 text-white text-[10px] font-black uppercase">Mon–Sat</span>
+      <div id="printable-staff-sheet-area" class="p-4 md:p-6 text-xs space-y-4 bg-[#faf8f4] text-zinc-900">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-white border border-[#dcd5c7] rounded-2xl px-4 py-2.5 shadow-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="sh-cycle-badge" class="px-2.5 py-0.5 rounded-full bg-zinc-900 text-white text-[10px] font-extrabold uppercase tracking-wide">Mon–Sat</span>
             <span class="text-zinc-600">12pm / 1-hr break deducted on normal shifts (&gt;5h)</span>
           </div>
-          <span id="sh-ca-status" class="text-[11px] font-bold text-zinc-700"></span>
+          <span id="sh-ca-status" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800"></span>
         </div>
-        <div class="sheet-top-grid grid grid-cols-3 border border-zinc-800">
-          <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">DEPARTMENT</span><input id="sh-dept" class="w-full font-bold uppercase outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">POSITION</span><input id="sh-pos" class="w-full font-bold uppercase outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-red-700">DATE RANGE</span><input id="sh-range" class="w-full font-bold outline-none bg-transparent" readonly /></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="sheet-top-grid grid grid-cols-3 bg-white border border-[#dcd5c7] rounded-2xl overflow-hidden shadow-sm">
+            <div class="p-3 border-r border-[#ece6da]"><span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Department</span><input id="sh-dept" class="mt-0.5 w-full font-bold uppercase text-zinc-900 outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
+            <div class="p-3 border-r border-[#ece6da]"><span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Position</span><input id="sh-pos" class="mt-0.5 w-full font-bold uppercase text-zinc-900 outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
+            <div class="p-3"><span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Date Range</span><input id="sh-range" class="mt-0.5 w-full font-bold text-zinc-900 outline-none bg-transparent" readonly /></div>
+          </div>
+          <div class="sheet-meta-grid grid grid-cols-4 bg-white border border-[#dcd5c7] rounded-2xl overflow-hidden shadow-sm">
+            <div class="p-3 border-r border-[#ece6da]"><span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Name</span><p id="sh-name" class="mt-0.5 font-extrabold text-sm uppercase text-zinc-900 truncate"></p></div>
+            <div class="p-3 border-r border-[#ece6da]"><span class="block text-[10px] font-bold uppercase tracking-wider text-red-700">Daily Rate</span><input id="sh-daily-rate" type="number" step="0.01" class="mt-0.5 w-full font-bold text-zinc-900 outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
+            <div class="p-3 border-r border-[#ece6da]"><span class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400">Hour Rate</span><input id="sh-hour-rate" type="number" step="0.01" class="mt-0.5 w-full font-bold text-zinc-900 outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
+            <div class="p-3"><span class="block text-[10px] font-bold uppercase tracking-wider text-amber-700">OT / Hr</span><input id="sh-ot-rate" type="number" step="0.01" placeholder="Auto" class="mt-0.5 w-full font-bold text-amber-800 outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
+          </div>
         </div>
-        <div class="sheet-meta-grid grid grid-cols-4 border border-zinc-800">
-          <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-zinc-500">NAME</span><p id="sh-name" class="font-extrabold text-sm uppercase"></p></div>
-          <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">DAILY RATE (₱)</span><input id="sh-daily-rate" type="number" step="0.01" class="w-full font-bold outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2 border-r border-zinc-800"><span class="text-[10px] font-bold text-red-700">HOUR RATE (₱)</span><input id="sh-hour-rate" type="number" step="0.01" class="w-full font-bold outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
-          <div class="p-2"><span class="text-[10px] font-bold text-amber-700">OT RATE / HR (₱)</span><input id="sh-ot-rate" type="number" step="0.01" placeholder="Auto" class="w-full font-bold outline-none bg-transparent" oninput="recalcStaffSheet()" /></div>
-        </div>
-        <div class="w-full overflow-x-auto border border-zinc-800">
+
+        <div class="w-full overflow-x-auto bg-white border border-[#dcd5c7] rounded-2xl shadow-sm">
           <table class="w-full text-center border-collapse min-w-[820px] text-[11px]">
             <thead>
-              <tr class="bg-zinc-900 text-white text-[10px] uppercase">
-                <th class="p-1.5 border border-zinc-700">Event / Project</th>
-                <th class="p-1.5 border border-zinc-700">Day</th>
-                <th class="p-1.5 border border-zinc-700">Time In</th>
-                <th class="p-1.5 border border-zinc-700">Time Out</th>
-                <th class="p-1.5 border border-zinc-700">Daily Hrs</th>
-                <th class="p-1.5 border border-zinc-700 bg-emerald-900">Day Earn</th>
-                <th class="p-1.5 border border-zinc-700 bg-amber-700">OT In</th>
-                <th class="p-1.5 border border-zinc-700 bg-amber-700">OT Out</th>
-                <th class="p-1.5 border border-zinc-700 bg-amber-700">OT Hrs</th>
-                <th class="p-1.5 border border-zinc-700 bg-amber-800">OT Earn</th>
+              <tr class="bg-[#18181b] text-white text-[10px] uppercase tracking-wider">
+                <th class="py-2.5 px-2 text-left border-r border-zinc-700">Event / Project</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700">Day</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700">Time In</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700">Time Out</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700">Daily Hrs</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700 bg-[#14532d]">Day Earn</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700 bg-zinc-800">OT In</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700 bg-zinc-800">OT Out</th>
+                <th class="py-2.5 px-2 border-r border-zinc-700 bg-zinc-800">OT Hrs</th>
+                <th class="py-2.5 px-2 bg-amber-900">OT Earn</th>
               </tr>
             </thead>
-            <tbody id="sh-days-tbody"></tbody>
+            <tbody id="sh-days-tbody" class="divide-y divide-[#ece6da]"></tbody>
           </table>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#f6f4ef] border border-zinc-800 px-3 py-2 font-bold">
-          <span>Total Daily Hrs: <strong id="sh-total-daily-hrs">0.0h</strong></span>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-[#dcd5c7] rounded-2xl px-4 py-2.5 font-semibold shadow-sm">
+          <span>Total Daily Hrs: <strong id="sh-total-daily-hrs" class="text-zinc-900">0.0h</strong></span>
           <span class="text-rose-700">Total Late: <strong id="sh-total-late-hrs">0.00h</strong> (<span id="sh-late-deduction">-₱0.00</span>)</span>
           <span class="text-amber-700">Total OT Hrs: <strong id="sh-total-ot-hrs">0.0h</strong></span>
         </div>
-        <div class="sheet-deductions-grid grid grid-cols-2 border border-zinc-800">
-          <div class="p-2.5 border-r border-zinc-800 space-y-1">
-            <p class="text-[10px] font-bold text-red-700 uppercase">Cash Advance &amp; Details</p>
+
+        <div class="sheet-deductions-grid grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 bg-white border border-[#dcd5c7] rounded-2xl space-y-2 shadow-sm">
+            <p class="text-[10px] font-bold text-rose-700 uppercase tracking-wider">Cash Advance &amp; Details</p>
             <div class="flex gap-2">
-              <input id="sh-ca-amt" type="number" step="0.01" class="bmi-input w-28 rounded px-2 py-1 font-bold" oninput="recalcStaffSheet()" />
-              <input id="sh-ca-note" placeholder="Notes" class="bmi-input flex-1 rounded px-2 py-1" oninput="recalcStaffSheet()" />
+              <input id="sh-ca-amt" type="number" step="0.01" class="bmi-input w-28 rounded-xl px-2.5 py-1.5 font-bold" oninput="recalcStaffSheet()" />
+              <input id="sh-ca-note" placeholder="Notes" class="bmi-input flex-1 rounded-xl px-2.5 py-1.5" oninput="recalcStaffSheet()" />
             </div>
           </div>
-          <div class="p-2.5 space-y-1">
-            <p class="text-[10px] font-bold text-red-700 uppercase">Reimbursement &amp; Details</p>
+          <div class="p-3.5 bg-white border border-[#dcd5c7] rounded-2xl space-y-2 shadow-sm">
+            <p class="text-[10px] font-bold text-[#14532d] uppercase tracking-wider">Reimbursement &amp; Details</p>
             <div class="flex gap-2">
-              <input id="sh-reimb-amt" type="number" step="0.01" class="bmi-input w-28 rounded px-2 py-1 font-bold" oninput="recalcStaffSheet()" />
-              <input id="sh-reimb-note" placeholder="Notes" class="bmi-input flex-1 rounded px-2 py-1" oninput="recalcStaffSheet()" />
+              <input id="sh-reimb-amt" type="number" step="0.01" class="bmi-input w-28 rounded-xl px-2.5 py-1.5 font-bold" oninput="recalcStaffSheet()" />
+              <input id="sh-reimb-note" placeholder="Notes" class="bmi-input flex-1 rounded-xl px-2.5 py-1.5" oninput="recalcStaffSheet()" />
             </div>
           </div>
         </div>
-        <div class="sheet-totals-grid grid grid-cols-4 border border-zinc-800 text-center">
-          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">DAYS OF DUTY</p><p id="sh-days-duty" class="text-base font-extrabold mt-0.5">0 DAYS</p></div>
-          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">OVERTIME AMT</p><p id="sh-ot-amt" class="text-base font-extrabold text-amber-700 mt-0.5">₱0.00</p></div>
-          <div class="p-2 border-r border-zinc-800"><p class="text-[10px] font-bold text-red-700">TOTAL EARN</p><p id="sh-total-earn" class="text-base font-extrabold text-[#14532d] mt-0.5">₱0.00</p></div>
-          <div class="p-2"><p class="text-[10px] font-bold text-red-700">TOTAL SALARY</p><p id="sh-total-salary" class="text-base font-extrabold text-zinc-900 mt-0.5">₱0.00</p></div>
+
+        <div class="sheet-totals-grid grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+          <div class="p-3 bg-white border border-[#dcd5c7] rounded-2xl shadow-sm"><p class="text-[10px] font-bold uppercase text-zinc-400">Days of Duty</p><p id="sh-days-duty" class="text-base font-extrabold text-zinc-900 mt-1">0 DAYS</p></div>
+          <div class="p-3 bg-white border border-[#dcd5c7] rounded-2xl shadow-sm"><p class="text-[10px] font-bold uppercase text-amber-700">Overtime Amt</p><p id="sh-ot-amt" class="text-base font-extrabold text-amber-700 mt-1">₱0.00</p></div>
+          <div class="p-3 bg-white border border-[#dcd5c7] rounded-2xl shadow-sm"><p class="text-[10px] font-bold uppercase text-[#14532d]">Total Earn</p><p id="sh-total-earn" class="text-base font-extrabold text-[#14532d] mt-1">₱0.00</p></div>
+          <div class="p-3 bg-[#14532d]/5 border border-[#14532d]/30 rounded-2xl shadow-sm"><p class="text-[10px] font-bold uppercase text-[#14532d]">Total Salary</p><p id="sh-total-salary" class="text-lg font-black text-[#14532d] mt-0.5">₱0.00</p></div>
         </div>
-        <div class="sheet-sig-grid grid grid-cols-3 border border-zinc-800 text-center text-[10px] text-zinc-500">
-          <div class="p-4 border-r border-zinc-800">EMPLOYEE NAME &amp; SIGNATURE</div>
-          <div class="p-4 border-r border-zinc-800">SUPERVISOR PRINT NAME &amp; SIGNATURE</div>
-          <div class="p-4">ACCOUNTANT NAME &amp; SIGNATURE</div>
+
+        <div class="sheet-sig-grid grid grid-cols-3 gap-4 bg-white border border-[#dcd5c7] rounded-2xl px-4 py-5 text-center text-[10px] text-zinc-500 shadow-sm">
+          <div class="pt-6 border-b border-dashed border-zinc-400 pb-1">EMPLOYEE NAME &amp; SIGNATURE</div>
+          <div class="pt-6 border-b border-dashed border-zinc-400 pb-1">SUPERVISOR PRINT NAME &amp; SIGNATURE</div>
+          <div class="pt-6 border-b border-dashed border-zinc-400 pb-1">ACCOUNTANT NAME &amp; SIGNATURE</div>
         </div>
       </div>
     </div>
@@ -2916,18 +2924,22 @@
         const rawNote = String(d.rec?.note || '').trim();
         const noteVal = escHtml(rawNote === 'PRESENT' && !hasTimeIn ? '' : rawNote);
         const noteClass = hasTimeIn ? 'text-zinc-900 font-semibold' : 'text-rose-700 font-bold';
+        const rowBg = hasTimeIn ? 'bg-white hover:bg-[#faf8f4]' : 'bg-rose-50/35 hover:bg-rose-50/60';
+        const statusTag = hasTimeIn
+          ? `<input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="Project / Note" />`
+          : `<span class="inline-flex px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">ABSENT</span><input type="hidden" class="sh-event" value="${noteVal}" />`;
         return `
-          <tr data-date="${d.date}">
-            <td class="p-1 border border-zinc-300"><input class="w-full bg-transparent outline-none sh-event ${noteClass}" value="${noteVal}" placeholder="${hasTimeIn ? 'Project / Note' : 'ABSENT'}" /></td>
-            <td class="p-1 border border-zinc-300 font-bold whitespace-nowrap">${dowLabel} <span class="text-[10px] text-zinc-400">${d.date.slice(5)}</span></td>
-            <td class="p-1 border border-zinc-300"><input type="time" class="sh-in outline-none bg-transparent text-[11px]" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-zinc-300"><input type="time" class="sh-out outline-none bg-transparent text-[11px]" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-zinc-300 font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
-            <td class="p-1 border border-zinc-300 font-bold text-[#14532d] sh-day-earn">₱0.00</td>
-            <td class="p-1 border border-zinc-300"><input type="time" class="sh-otin outline-none bg-transparent text-[11px]" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-zinc-300"><input type="time" class="sh-otout outline-none bg-transparent text-[11px]" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
-            <td class="p-1 border border-zinc-300 font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
-            <td class="p-1 border border-zinc-300 font-bold text-amber-800 sh-ot-earn">₱0.00</td>
+          <tr data-date="${d.date}" class="${rowBg} transition-colors">
+            <td class="py-2 px-2 border-r border-[#ece6da] text-left">${statusTag}</td>
+            <td class="py-2 px-2 border-r border-[#ece6da] font-bold whitespace-nowrap">${dowLabel} <span class="text-[10px] text-zinc-400 font-medium">${d.date.slice(5)}</span></td>
+            <td class="py-2 px-1.5 border-r border-[#ece6da]"><input type="time" class="sh-in outline-none bg-transparent text-[11px]" value="${d.rec?.timeIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="py-2 px-1.5 border-r border-[#ece6da]"><input type="time" class="sh-out outline-none bg-transparent text-[11px]" value="${d.rec?.timeOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="py-2 px-2 border-r border-[#ece6da] font-bold sh-daily-hrs">${d.dayHrs.toFixed(1)}h</td>
+            <td class="py-2 px-2 border-r border-[#ece6da] font-bold text-[#14532d] bg-emerald-50/40 sh-day-earn">₱0.00</td>
+            <td class="py-2 px-1.5 border-r border-[#ece6da]"><input type="time" class="sh-otin outline-none bg-transparent text-[11px]" value="${d.rec?.otIn || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="py-2 px-1.5 border-r border-[#ece6da]"><input type="time" class="sh-otout outline-none bg-transparent text-[11px]" value="${d.rec?.otOut || ''}" oninput="recalcStaffSheet()" /></td>
+            <td class="py-2 px-2 border-r border-[#ece6da] font-bold text-amber-700 sh-ot-hrs">${d.otHrs.toFixed(1)}h</td>
+            <td class="py-2 px-2 font-bold text-amber-800 bg-amber-50/40 sh-ot-earn">₱0.00</td>
           </tr>`;
       }).join('');
 
