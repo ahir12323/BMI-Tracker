@@ -1089,7 +1089,7 @@
           </label>
           <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
-          <button type="button" onclick="openApparelRatesModal()" class="bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
+          <button type="button" onclick="openApparelRatesModal()" class="staff-money-hide bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
           <button type="button" onclick="applyFirstTypeToAllRows()" class="bmi-pressable px-2.5 py-1.5 rounded border border-blue-500 bg-blue-50 text-blue-900 font-bold">Apply Row 1 Type → All</button>
           <button type="button" onclick="syncLineupQtyToInvoice()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#14532d] bg-emerald-50 text-[#14532d] font-bold">Sync Qty → Inv</button>
           <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
@@ -1153,9 +1153,24 @@
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-upper" value="UPPER" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-short" value="SHORT" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
                   <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-qty" value="QTY" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1.5 border-r border-slate-700 w-10 text-[10px] whitespace-nowrap">PRINT</th>
-                  <th class="p-1.5 border-r border-slate-700 w-10 text-[10px] whitespace-nowrap">PRESS</th>
-                  <th class="p-1.5 border-r border-slate-700 w-9 text-[10px] whitespace-nowrap">CUT</th>
+                  <th class="p-1.5 border-r border-slate-700 w-12 text-[10px] whitespace-nowrap">
+                    <div class="flex flex-col items-center gap-0.5">
+                      <span>PRINT</span>
+                      <input type="checkbox" id="lu-all-print" title="Select all PRINT" onclick="toggleAllLineupChecks('print', this.checked)" class="no-print w-3.5 h-3.5 accent-sky-400 cursor-pointer" />
+                    </div>
+                  </th>
+                  <th class="p-1.5 border-r border-slate-700 w-12 text-[10px] whitespace-nowrap">
+                    <div class="flex flex-col items-center gap-0.5">
+                      <span>PRESS</span>
+                      <input type="checkbox" id="lu-all-press" title="Select all PRESS" onclick="toggleAllLineupChecks('press', this.checked)" class="no-print w-3.5 h-3.5 accent-sky-400 cursor-pointer" />
+                    </div>
+                  </th>
+                  <th class="p-1.5 border-r border-slate-700 w-11 text-[10px] whitespace-nowrap">
+                    <div class="flex flex-col items-center gap-0.5">
+                      <span>CUT</span>
+                      <input type="checkbox" id="lu-all-cut" title="Select all CUT" onclick="toggleAllLineupChecks('cut', this.checked)" class="no-print w-3.5 h-3.5 accent-sky-400 cursor-pointer" />
+                    </div>
+                  </th>
                   <th class="no-print p-1.5 w-7"></th>
                 </tr>
               </thead>
@@ -3748,7 +3763,9 @@
       rows.forEach((r, i) => addLineupRow(r, i + 1));
 
       document.getElementById('lineup-modal').classList.remove('hidden');
+      refreshLineupTypeSelects();
       autoFitAllLuHeaders();
+      syncLineupHeaderChecks();
       updateLineupQtyCheck();
     }
   
@@ -3968,12 +3985,13 @@
 
     function refreshLineupTypeSelects() {
       const list = getApparelTypesWithRates();
+      const showPrice = isAdminSession();
       document.querySelectorAll('#lu-rows-tbody .lu-type').forEach(sel => {
         const cur = sel.value || '';
         const hasCustom = cur && !list.some(p => p.label.toLowerCase() === cur.toLowerCase());
         sel.innerHTML =
           `<option value="" ${cur === '' ? 'selected' : ''}>— Select Type —</option>` +
-          list.map(p => `<option value="${escHtml(p.label)}" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`).join('') +
+          list.map(p => `<option value="${escHtml(p.label)}" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}${showPrice ? ` (₱${p.rate})` : ''}</option>`).join('') +
           (hasCustom ? `<option value="${escHtml(cur)}" selected>${escHtml(cur)}</option>` : '');
       });
     }
@@ -3998,10 +4016,11 @@
       const isSet = String(data.qty || '').toUpperCase() === 'SET';
       const curType = String(data.apparelType || '').trim();
       const list = getApparelTypesWithRates();
+      const showPrice = isAdminSession();
       const hasCustom = curType && !list.some(p => p.label.toLowerCase() === curType.toLowerCase());
       const optionsHtml =
         `<option value="" ${curType === '' ? 'selected' : ''}>— Select Type —</option>` +
-        list.map(p => `<option value="${escHtml(p.label)}" ${curType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)} (₱${p.rate})</option>`).join('') +
+        list.map(p => `<option value="${escHtml(p.label)}" ${curType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}${showPrice ? ` (₱${p.rate})` : ''}</option>`).join('') +
         (hasCustom ? `<option value="${escHtml(curType)}" selected>${escHtml(curType)}</option>` : '');
 
       tr.innerHTML = `
@@ -4019,8 +4038,52 @@
       `;
       tr.querySelectorAll('input, select').forEach(inp => inp.addEventListener('input', updateLineupQtyCheck));
       tr.querySelector('.lu-type')?.addEventListener('change', updateLineupQtyCheck);
+      tr.querySelectorAll('.lu-chk-print, .lu-chk-press, .lu-chk-cut').forEach(chk => {
+        chk.addEventListener('change', syncLineupHeaderChecks);
+      });
       tbody.appendChild(tr);
       updateLineupQtyCheck();
+    }
+  function toggleAllLineupChecks(kind, checked) {
+      const cls = kind === 'print' ? '.lu-chk-print' : kind === 'press' ? '.lu-chk-press' : '.lu-chk-cut';
+      document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
+        const hasData = [
+          tr.querySelector('.lu-name')?.value,
+          tr.querySelector('.lu-num')?.value,
+          tr.querySelector('.lu-upper')?.value,
+          tr.querySelector('.lu-short')?.value,
+          tr.querySelector('.lu-qty')?.value
+        ].some(v => String(v || '').trim());
+        const chk = tr.querySelector(cls);
+        if (!chk) return;
+        chk.checked = checked ? hasData : false;
+      });
+      syncLineupHeaderChecks();
+      updateLineupQtyCheck();
+    }
+
+    function syncLineupHeaderChecks() {
+      const map = [
+        { id: 'lu-all-print', cls: '.lu-chk-print' },
+        { id: 'lu-all-press', cls: '.lu-chk-press' },
+        { id: 'lu-all-cut', cls: '.lu-chk-cut' }
+      ];
+      map.forEach(({ id, cls }) => {
+        const head = document.getElementById(id);
+        if (!head) return;
+        const boxes = [...document.querySelectorAll(`#lu-rows-tbody ${cls}`)];
+        const filledBoxes = boxes.filter(chk => {
+          const tr = chk.closest('tr');
+          return tr && [
+            tr.querySelector('.lu-name')?.value,
+            tr.querySelector('.lu-num')?.value,
+            tr.querySelector('.lu-upper')?.value,
+            tr.querySelector('.lu-short')?.value,
+            tr.querySelector('.lu-qty')?.value
+          ].some(v => String(v || '').trim());
+        });
+        head.checked = filledBoxes.length > 0 && filledBoxes.every(c => c.checked);
+      });
     }
 function normalizeLuSize(raw) {
       const s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
