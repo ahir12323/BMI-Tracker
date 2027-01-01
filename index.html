@@ -780,9 +780,13 @@
           </div>
           <div><label class="font-bold text-zinc-600">Stage</label><select id="f-status" class="bmi-input mt-1 w-full rounded-xl px-3 py-2"><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select></div>
           <div>
-            <label class="font-bold text-zinc-600">Assigned Sewer</label>
-            <input id="f-sewer" list="sewer-datalist" placeholder="e.g. Kuya Ben, Ate..." class="bmi-input mt-1 w-full rounded-xl px-3 py-2" />
-            <datalist id="sewer-datalist"></datalist>
+            <div class="flex items-center justify-between gap-1">
+              <label class="font-bold text-zinc-600">Assigned Sewer</label>
+              <button type="button" onclick="addCustomSewerPrompt()" class="text-[10px] font-bold text-red-700 hover:underline">+ Add Sewer</button>
+            </div>
+            <select id="f-sewer" class="bmi-input mt-1 w-full rounded-xl px-3 py-2">
+              <option value="">— Unassigned —</option>
+            </select>
           </div>
           <div><label class="font-bold text-zinc-600">Notes</label><input id="f-notes" class="bmi-input mt-1 w-full rounded-xl px-3 py-2" /></div>
         </div>
@@ -2261,7 +2265,7 @@
       document.getElementById('f-contact').value = '';
       populateArtistSelect(currentSession?.name || 'EJ');
       document.getElementById('f-status').value = 'Pending';
-      document.getElementById('f-sewer').value = '';
+      populateSewerSelect('');
       document.getElementById('f-notes').value = '';
       document.getElementById('f-discount').value = 0;
       document.getElementById('f-shipping').value = 0;
@@ -2295,7 +2299,7 @@
       document.getElementById('f-contact').value = o.contact || '';
       populateArtistSelect(o.staff || 'EJ');
       document.getElementById('f-status').value = o.stage || 'Pending';
-      document.getElementById('f-sewer').value = o.sewer || '';
+      populateSewerSelect(o.sewer || '');
       document.getElementById('f-notes').value = o.notes || '';
       document.getElementById('f-discount').value = o.discount || 0;
       document.getElementById('f-shipping').value = o.shipping || 0;
@@ -2337,6 +2341,36 @@
       persistState();
       populateArtistSelect(name);
       showToast(`Added artist: ${name}`);
+    }
+  function getSewerOptions() {
+      const set = new Set();
+      (appState.orders || []).forEach(o => { if (o.sewer) set.add(o.sewer.trim()); });
+      (appState.customSewers || []).forEach(n => { if (n) set.add(n.trim()); });
+      (appState.sewerRates ? Object.keys(appState.sewerRates) : []).forEach(n => { if (n) set.add(n.trim()); });
+      return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b));
+    }
+
+    function populateSewerSelect(selected = '') {
+      const sel = document.getElementById('f-sewer');
+      if (!sel) return;
+      const cleanSelected = String(selected || '').trim();
+      const list = getSewerOptions();
+      if (cleanSelected && !list.some(n => n.toLowerCase() === cleanSelected.toLowerCase())) {
+        list.unshift(cleanSelected);
+      }
+      sel.innerHTML =
+        '<option value="">— Unassigned —</option>' +
+        list.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+      sel.value = cleanSelected;
+    }
+
+    function addCustomSewerPrompt() {
+      const name = (prompt('Enter new sewer name:') || '').trim();
+      if (!name) return;
+      appState.customSewers = Array.from(new Set([...(appState.customSewers || []), name]));
+      persistState();
+      populateSewerSelect(name);
+      showToast(`Added sewer: ${name}`);
     }
 
     function addInvoiceLineRow(it = {}) {
@@ -2425,7 +2459,7 @@
         contact: document.getElementById('f-contact').value.trim(),
         staff: document.getElementById('f-staff').value.trim(),
         stage: document.getElementById('f-status').value,
-        sewer: document.getElementById('f-sewer').value.trim(),
+        sewer: (document.getElementById('f-sewer')?.value || '').trim(),
         notes: document.getElementById('f-notes').value.trim(),
         discount: Number(document.getElementById('f-discount').value || 0),
         shipping: Number(document.getElementById('f-shipping').value || 0),
