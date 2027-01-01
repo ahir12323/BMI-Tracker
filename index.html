@@ -1082,6 +1082,7 @@
           <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
           <button type="button" onclick="openApparelRatesModal()" class="bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
+          <button type="button" onclick="applyFirstTypeToAllRows()" class="bmi-pressable px-2.5 py-1.5 rounded border border-blue-500 bg-blue-50 text-blue-900 font-bold">Apply Row 1 Type → All</button>
           <button type="button" onclick="syncLineupQtyToInvoice()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#14532d] bg-emerald-50 text-[#14532d] font-bold">Sync Qty → Inv</button>
           <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
           <button type="button" onclick="printLineupModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print / PDF</button>
@@ -3869,6 +3870,30 @@
       refreshLineupTypeSelects();
       closeApparelRatesModal();
       showToast('Apparel type prices saved');
+    }
+
+    function applyFirstTypeToAllRows() {
+      const firstSel = document.querySelector('#lu-rows-tbody .lu-type');
+      const selectedType = firstSel ? firstSel.value : '';
+      if (!selectedType) return showToast('Pumili muna ng Type sa Row 1!');
+
+      let count = 0;
+      document.querySelectorAll('#lu-rows-tbody tr').forEach(tr => {
+        const name = (tr.querySelector('.lu-name')?.value || '').trim();
+        const upper = (tr.querySelector('.lu-upper')?.value || '').trim();
+        const shortSz = (tr.querySelector('.lu-short')?.value || '').trim();
+        const qty = (tr.querySelector('.lu-qty')?.value || '').trim();
+        const sel = tr.querySelector('.lu-type');
+
+        // I-apply lang sa mga row na may laman (name/size/qty) para malinis
+        if (sel && (name || upper || shortSz || qty)) {
+          sel.value = selectedType;
+          count++;
+        }
+      });
+
+      updateLineupQtyCheck();
+      showToast(`Applied "${selectedType}" to ${count} row(s)!`);
     }
 
     function refreshLineupTypeSelects() {
