@@ -159,7 +159,7 @@
       0%, 75% { opacity: 1; visibility: visible; }
       100% { opacity: 0; visibility: hidden; pointer-events: none; }
     }
-    #bmi-preloader { animation: bmiPreloaderAutoHide 3.2s ease forwards; }
+    #bmi-preloader { animation: bmiPreloaderAutoHide 2.4s ease forwards; }
     .bmi-preloader-stage {
       position: absolute; display: flex; flex-direction: column; align-items: center; gap: 14px;
       opacity: 0; transform: translateY(12px) scale(0.97);
@@ -431,7 +431,8 @@
           <div class="flex flex-wrap items-center gap-2">
             <select id="filter-year" onchange="applyFiltersAndRender()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold">
               <option value="ALL">All Years</option>
-              <option value="2026" selected>2026</option>
+              <option value="2027" selected>2027</option>
+              <option value="2026">2026</option>
               <option value="2025">2025</option>
             </select>
             <select id="filter-month" onchange="applyFiltersAndRender()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold">
@@ -557,7 +558,7 @@
         </form>
         <div class="bmi-card rounded-2xl p-4 space-y-3">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <select id="exp-filter-year" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Years</option><option value="2026" selected>2026</option><option value="2025">2025</option></select>
+            <select id="exp-filter-year" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Years</option><option value="2027" selected>2027</option><option value="2026">2026</option><option value="2025">2025</option></select>
             <select id="exp-filter-month" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Months</option><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select>
             <select id="exp-filter-cat" onchange="renderExpenses()" class="bmi-input rounded-xl px-3 py-2 text-xs"><option value="ALL">All Categories</option><option>Ink &amp; Paper</option><option>Blank Shirts</option><option>DTF Film &amp; Powder</option><option>Rent &amp; Utilities</option><option>Shipping</option><option>Equipment</option><option>Misc</option></select>
             <input id="exp-search" type="text" oninput="renderExpenses()" placeholder="Search expense..." class="bmi-input rounded-xl px-3 py-2 text-xs" />
@@ -714,6 +715,7 @@
   <div id="mob-more-menu" class="no-print md:hidden hidden fixed bottom-14 inset-x-3 z-40 bg-white border border-[#dcd5c7] rounded-2xl shadow-xl p-2 grid grid-cols-2 gap-1.5 text-xs font-semibold">
     <button type="button" onclick="switchTab('invoices'); toggleMobileMoreMenu(false);" class="staff-money-hide flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800 whitespace-nowrap"><i data-lucide="file-text" class="w-4 h-4 text-red-700 shrink-0"></i><span>Invoices</span></button>
     <button type="button" onclick="switchTab('expenses'); toggleMobileMoreMenu(false);" class="staff-money-hide flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800 whitespace-nowrap"><i data-lucide="receipt" class="w-4 h-4 text-red-700 shrink-0"></i><span>Expenses</span></button>
+    <button type="button" onclick="switchTab('clients'); toggleMobileMoreMenu(false);" class="staff-money-hide flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800 whitespace-nowrap"><i data-lucide="users" class="w-4 h-4 text-red-700 shrink-0"></i><span>Clients</span></button>
     <button type="button" onclick="switchTab('activity'); toggleMobileMoreMenu(false);" class="staff-money-hide flex items-center gap-2 px-3 py-2.5 rounded-xl hover:bg-[#f6f4ef] text-left text-zinc-800 whitespace-nowrap"><i data-lucide="activity" class="w-4 h-4 text-red-700 shrink-0"></i><span>Activity</span></button>
   </div>
 
@@ -1328,7 +1330,6 @@
     }
 
     function switchTab(tab) {
-      if (tab === 'clients') tab = 'orders';
       activeTab = tab;
       if (!isAdminSession() && ['dashboard', 'invoices', 'expenses', 'activity'].includes(tab)) {
         showToast('Locked • Admin PIN required for money tabs');
@@ -1446,7 +1447,7 @@
       }
     }
 
-    function logActivity(user, action, section) {
+    function logActivity(user, action, section, options = {}) {
       appState.activity.unshift({
         id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         time: new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
@@ -1456,7 +1457,9 @@
         section
       });
       appState.activity = appState.activity.slice(0, 200);
-      persistState();
+      appState._updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (options.sync) persistState();
     }
 
     // ==================== TIME & PAYROLL ENGINE ====================
@@ -2575,7 +2578,7 @@
             <button type="button" onclick="openStaffSheetModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded bg-zinc-900 text-white text-[11px] font-semibold">Sheet</button>
             <button type="button" onclick="openCaCarryoverPrompt('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-amber-500 text-amber-800 bg-amber-50 text-[11px] font-semibold">CA Bal</button>
             <button type="button" onclick="openPayslipModal('${escHtml(staff)}','${weekStart}')" class="px-2 py-1 rounded border border-[#cfc7b8] text-[11px] font-semibold">Slip</button>
-            <button type="button" onclick="deleteStaffAccount('${escHtml(staff)}')" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Del</button>
+            <button type="button" data-staff="${escHtml(staff)}" onclick="deleteStaffAccount(this.dataset.staff)" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Del</button>
           </td>
         </tr>`;
       }).join('') : '<tr><td colspan="12" class="py-5 text-center text-zinc-400">No staff logs for this week.</td></tr>';
