@@ -1333,46 +1333,51 @@
     }
 
     function handleRegister(e) {
-      e.preventDefault();
-      const name = document.getElementById('reg-name').value.trim();
-      const station = document.getElementById('reg-station').value;
-      const role = document.getElementById('reg-role').value;
-      const pin = document.getElementById('reg-password').value;
-      const adminPin = (document.getElementById('reg-admin-pin')?.value || '0107').trim() || '0107';
-      const errEl = document.getElementById('reg-error');
+  e.preventDefault();
+  const name = document.getElementById('reg-name').value.trim();
+  const station = document.getElementById('reg-station').value;
+  const role = document.getElementById('reg-role').value;
+  const pin = document.getElementById('reg-password').value;
+  const errEl = document.getElementById('reg-error');
 
-      if (!name || pin.length < 4) {
-        errEl.textContent = 'Name and 4+ character PIN are required.';
+  if (!name || pin.length < 4) {
+    errEl.textContent = 'Name and 4+ character PIN are required.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const accounts = loadAccounts();
+  if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
+    errEl.textContent = 'Account name already exists.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  if (role === 'Owner • Admin') {
+    const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
+    const savedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
+    if (!savedGate) {
+      if (enteredGate.length < 4) {
+        errEl.textContent = 'Set a 4+ digit Admin Gate PIN first.';
         errEl.classList.remove('hidden');
         return;
       }
-
-      const accounts = loadAccounts();
-      if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
-        errEl.textContent = 'Account name already exists.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      if (role === 'Owner • Admin') {
-        const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
-        const expectedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '0107').trim();
-        if (enteredGate !== expectedGate) {
-          errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        localStorage.setItem(ADMIN_PIN_KEY, expectedGate);
-      }
-
-      accounts.push({ name, station, role, pin });
-      saveAccounts(accounts);
-      currentSession = { name, role, station };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
-      errEl.classList.add('hidden');
-      showToast('Account created');
-      enterApp();
+      localStorage.setItem(ADMIN_PIN_KEY, enteredGate);
+    } else if (enteredGate !== savedGate) {
+      errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
+      errEl.classList.remove('hidden');
+      return;
     }
+  }
+
+  accounts.push({ name, station, role, pin });
+  saveAccounts(accounts);
+  currentSession = { name, role, station };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+  errEl.classList.add('hidden');
+  showToast('Account created');
+  enterApp();
+}
 
     function signOutApp() {
       currentSession = null;
@@ -3868,7 +3873,6 @@ function saveLineupForm() {
     showToast('Line Up saved & synced!');
   }
 }
-    }
 
     function printLineupModal() {
       document.body.classList.add('print-lineup');
