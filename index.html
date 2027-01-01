@@ -211,28 +211,47 @@
       body.print-lineup input { border: none !important; background: transparent !important; }
       @page { size: landscape; margin: 6mm; }
     }
-    /* Line Up Modal UI */
+    /* Line Up Modal UI (Refined Light Hub) */
+    #lineup-modal > div {
+      border-color: #1e293b;
+      border-radius: 18px;
+    }
+    #printable-lineup-area {
+      background: #fcfbf8;
+    }
+    #printable-lineup-area .lu-banner {
+      background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 65%, #0b1de8 100%);
+      border-radius: 12px;
+      box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.55);
+    }
+    #printable-lineup-area .lu-meta-card {
+      background: #ffffff;
+      border: 1px solid #dcd5c7;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
     #printable-lineup-area .lu-head-input {
       background: transparent;
       border: 1px dashed transparent;
       text-align: center;
       color: #ffffff;
-      font-weight: 900;
+      font-weight: 800;
       text-transform: uppercase;
       width: 100%;
       min-width: 28px;
       outline: none;
+      border-radius: 4px;
     }
     #printable-lineup-area .lu-head-input.lu-auto-fit {
       width: auto;
       field-sizing: content;
       min-width: 34px;
       max-width: 140px;
-      padding: 0 2px;
+      padding: 0 4px;
     }
     #printable-lineup-area .lu-head-input:focus {
-      background: rgba(255,255,255,0.18);
-      border-color: #fff;
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.75);
     }
     #printable-lineup-area .lu-cell-input {
       width: 100%;
@@ -240,12 +259,21 @@
       border: none;
       text-align: center;
       outline: none;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
-      padding: 4px 2px;
+      padding: 5px 4px;
+      color: #18181b;
     }
     #printable-lineup-area .lu-cell-input:focus {
       background: #eff6ff;
+      box-shadow: inset 0 0 0 1px #2563eb;
+      border-radius: 4px;
+    }
+    #lu-rows-tbody tr:nth-child(even) {
+      background-color: #faf8f4;
+    }
+    #lu-rows-tbody tr:hover {
+      background-color: #eff6ff;
     }
   </style>
 </head>
@@ -665,7 +693,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#cbd5e1] pb-2">
             <div>
               <h2 id="self-sh-title" class="text-base font-extrabold text-[#1e3a8a]">My Payroll Sheet</h2>
-              <p id="self-sh-range" class="text-xs text-zinc-500">Read-only summary • Sarili mong earnings lang</p>
+              <p id="self-sh-range" class="text-xs text-zinc-500">Read-only summary • Your own earnings only</p>
             </div>
             <span class="px-2.5 py-1 rounded-full bg-[#f3efe6] text-zinc-700 text-[11px] font-bold">View Only</span>
           </div>
@@ -1039,65 +1067,65 @@
 
       <!-- Printable Area -->
       <div id="printable-lineup-area" class="p-3 md:p-4 bg-white text-zinc-900 space-y-3">
-        <!-- Blue Header Banner -->
-        <div class="bg-[#0b1de8] text-white px-4 py-2.5 flex items-center justify-between gap-3 rounded-sm">
+        <!-- Header Banner -->
+        <div class="lu-banner text-white px-4 py-3 flex items-center justify-between gap-3">
           <input id="lu-banner-title" value="BASTA MONG ISUOT SPORTS APPAREL"
             class="bg-transparent text-white font-black italic tracking-wide uppercase text-lg sm:text-2xl md:text-3xl outline-none flex-1 min-w-0" />
-          <div class="w-10 h-10 md:w-12 md:h-12 rounded-full border-2 border-white flex items-center justify-center font-black italic text-xs md:text-sm shrink-0">
+          <div class="w-11 h-11 md:w-12 md:h-12 rounded-full border-2 border-white/90 bg-white/10 flex items-center justify-center font-black italic text-xs md:text-sm shrink-0">
             BMI
           </div>
         </div>
 
         <!-- Job / Customer / Dates Row -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 text-xs font-extrabold items-center">
+        <div class="lu-meta-card grid grid-cols-1 md:grid-cols-12 gap-3 text-xs font-bold items-center">
           <div class="md:col-span-6 flex items-center gap-2">
-            <span class="whitespace-nowrap text-zinc-800">JOB / CUSTOMER:</span>
-            <input id="lu-job" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+            <span class="whitespace-nowrap text-[10px] uppercase tracking-wider text-zinc-500">Job / Customer</span>
+            <input id="lu-job" class="flex-1 min-w-0 border-b border-[#cfc7b8] focus:border-[#1d4ed8] bg-transparent px-1.5 py-0.5 font-extrabold uppercase text-red-700 outline-none" />
           </div>
           <div class="md:col-span-3 flex items-center gap-2">
-            <span class="whitespace-nowrap text-zinc-800">DATE START:</span>
-            <input id="lu-date-start" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+            <span class="whitespace-nowrap text-[10px] uppercase tracking-wider text-zinc-500">Start</span>
+            <input id="lu-date-start" class="flex-1 min-w-0 border-b border-[#cfc7b8] focus:border-[#1d4ed8] bg-transparent px-1.5 py-0.5 font-extrabold uppercase text-zinc-900 outline-none" />
           </div>
           <div class="md:col-span-3 flex items-center gap-2">
-            <span class="whitespace-nowrap text-zinc-800">DEADLINE:</span>
-            <input id="lu-deadline" class="flex-1 min-w-0 border-b-2 border-zinc-800 bg-transparent px-1 py-0.5 font-black uppercase text-red-600 outline-none" />
+            <span class="whitespace-nowrap text-[10px] uppercase tracking-wider text-zinc-500">Deadline</span>
+            <input id="lu-deadline" class="flex-1 min-w-0 border-b border-[#cfc7b8] focus:border-[#1d4ed8] bg-transparent px-1.5 py-0.5 font-extrabold uppercase text-red-700 outline-none" />
           </div>
         </div>
 
         <!-- Main Grid: Preview (Left) + Table (Right) -->
         <div class="lu-grid grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
           <!-- Left: Design Preview -->
-          <div class="lg:col-span-4 border-2 border-[#0b1de8] flex flex-col">
-            <div class="bg-[#0b1de8] text-white text-center font-black uppercase py-1.5 text-sm md:text-base tracking-wide">
-              <input id="lu-preview-title" value="DESIGN PREVIEW" class="lu-head-input text-sm md:text-base" />
+          <div class="lg:col-span-4 bg-white border border-[#dcd5c7] rounded-xl overflow-hidden flex flex-col shadow-sm">
+            <div class="bg-[#0f172a] text-white text-center font-extrabold uppercase py-2 text-xs md:text-sm tracking-wider">
+              <input id="lu-preview-title" value="DESIGN PREVIEW" class="lu-head-input text-xs md:text-sm" />
             </div>
-            <div class="p-2 flex flex-col items-center justify-center min-h-[260px] md:min-h-[380px] bg-slate-50 relative">
-              <img id="lu-preview-img" src="" alt="Design Preview" class="hidden max-h-[360px] w-full object-contain" />
-              <div id="lu-preview-placeholder" class="text-center text-xs text-zinc-400 p-4 space-y-1">
-                <p class="font-bold text-zinc-500">Walang Design Preview pa</p>
-                <p class="no-print">I-click ang <strong>Upload Preview</strong> sa taas para maglagay ng mockup.</p>
+            <div class="p-3 flex flex-col items-center justify-center min-h-[260px] md:min-h-[380px] bg-[#faf8f4] relative">
+              <img id="lu-preview-img" src="" alt="Design Preview" class="hidden max-h-[360px] w-full object-contain rounded-lg" />
+              <div id="lu-preview-placeholder" class="text-center text-xs text-zinc-500 p-4 space-y-1">
+                <p class="font-bold text-zinc-700">No design preview uploaded</p>
+                <p class="no-print text-[11px]">Click <strong>Upload Preview</strong> above to attach a mockup.</p>
               </div>
             </div>
           </div>
 
           <!-- Right: Editable Line Up Table -->
-          <div class="lg:col-span-8 w-full overflow-x-auto border-2 border-[#0b1de8]">
+          <div class="lg:col-span-8 w-full overflow-x-auto bg-white border border-[#dcd5c7] rounded-xl shadow-sm">
             <table class="w-full border-collapse min-w-[540px] text-[11px] md:text-xs">
               <thead>
-                <tr class="bg-[#0b1de8] text-white uppercase font-black">
-                  <th class="p-1.5 border border-[#0b1de8] w-7 whitespace-nowrap">#</th>
-                  <th class="p-1 border border-white/40 w-[34%] min-w-[110px]"><input id="lu-col-name" value="NAME" class="lu-head-input" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-num" value="#" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-upper" value="UPPER" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-short" value="SHORT" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1 border border-white/40 whitespace-nowrap"><input id="lu-col-qty" value="QTY" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
-                  <th class="p-1 border border-white/40 w-10 text-[10px] whitespace-nowrap">PRINT</th>
-                  <th class="p-1 border border-white/40 w-10 text-[10px] whitespace-nowrap">PRESS</th>
-                  <th class="p-1 border border-white/40 w-9 text-[10px] whitespace-nowrap">CUT</th>
-                  <th class="no-print p-1 border border-white/40 w-7"></th>
+                <tr class="bg-[#0f172a] text-white uppercase font-extrabold">
+                  <th class="p-2 border-r border-slate-700 w-8 whitespace-nowrap">#</th>
+                  <th class="p-1.5 border-r border-slate-700 w-[34%] min-w-[110px]"><input id="lu-col-name" value="NAME" class="lu-head-input" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-num" value="#" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-upper" value="UPPER" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-short" value="SHORT" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 whitespace-nowrap"><input id="lu-col-qty" value="QTY" class="lu-head-input lu-auto-fit" oninput="autoFitLuInput(this)" /></th>
+                  <th class="p-1.5 border-r border-slate-700 w-10 text-[10px] whitespace-nowrap">PRINT</th>
+                  <th class="p-1.5 border-r border-slate-700 w-10 text-[10px] whitespace-nowrap">PRESS</th>
+                  <th class="p-1.5 border-r border-slate-700 w-9 text-[10px] whitespace-nowrap">CUT</th>
+                  <th class="no-print p-1.5 w-7"></th>
                 </tr>
               </thead>
-              <tbody id="lu-rows-tbody"></tbody>
+              <tbody id="lu-rows-tbody" class="divide-y divide-[#ece6da]"></tbody>
             </table>
           </div>
         </div>
@@ -1274,13 +1302,26 @@
           localStorage.setItem(ADMIN_PIN_KEY, pin);
         }
       } else {
-        if (matched && matched.pin !== pin) {
+        // Require a registered account when accounts exist; if none exist yet, bootstrap first staff account
+        if (!matched) {
+          if (accounts.length > 0) {
+            errEl.textContent = 'Staff account not found. Ask Admin to create your account or use Create Account.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (pin.length < 4) {
+            errEl.textContent = 'Create a 4+ character PIN for your staff account.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          accounts.push({ name: username, station: 'Layout Artist', role: 'Staff • Time Clock', pin });
+          saveAccounts(accounts);
+        } else if (matched.pin !== pin) {
           errEl.textContent = 'Incorrect PIN for this account.';
           errEl.classList.remove('hidden');
           return;
         }
       }
-
       currentSession = {
         name: matched?.name || username,
         role,
@@ -1485,6 +1526,47 @@
           }
         } catch {}
       }
+    }
+
+    function mergeEntityList(localArr = [], remoteArr = [], key = 'id') {
+      const map = new Map();
+      (Array.isArray(remoteArr) ? remoteArr : []).forEach((item, idx) => {
+        if (item && typeof item === 'object') map.set(item[key] || `r_${idx}`, item);
+      });
+      (Array.isArray(localArr) ? localArr : []).forEach((item, idx) => {
+        if (!item || typeof item !== 'object') return;
+        const k = item[key] || `l_${idx}`;
+        const prev = map.get(k);
+        map.set(k, prev ? { ...prev, ...item } : item);
+      });
+      return [...map.values()];
+    }
+
+    function mergeAppStates(localState, remoteState, remoteTs = Date.now()) {
+      const base = getDefaultState();
+      const loc = localState || base;
+      const rem = remoteState || {};
+      const localTs = Number(loc._updatedAt || 0);
+      const preferLocal = localTs > remoteTs;
+
+      return {
+        ...base,
+        ...(preferLocal ? rem : {}),
+        ...(preferLocal ? loc : rem),
+        _updatedAt: Math.max(localTs, remoteTs),
+        orders: mergeEntityList(loc.orders, rem.orders, 'id'),
+        expenses: mergeEntityList(loc.expenses, rem.expenses, 'id'),
+        clients: mergeEntityList(loc.clients, rem.clients, 'id'),
+        attendance: mergeEntityList(loc.attendance, rem.attendance, 'id'),
+        activity: mergeEntityList(loc.activity, rem.activity, 'id').slice(0, 200),
+        payrollHistory: mergeEntityList(loc.payrollHistory, rem.payrollHistory, 'id'),
+        staffRates: { ...(rem.staffRates || {}), ...(loc.staffRates || {}) },
+        staffSheets: { ...(rem.staffSheets || {}), ...(loc.staffSheets || {}) },
+        caLedgers: { ...(rem.caLedgers || {}), ...(loc.caLedgers || {}) },
+        sewerRates: { ...(rem.sewerRates || {}), ...(loc.sewerRates || {}) },
+        presence: { ...(rem.presence || {}), ...(loc.presence || {}) },
+        payrollRules: { ...base.payrollRules, ...(rem.payrollRules || {}), ...(loc.payrollRules || {}) }
+      };
     }
 
     function logActivity(user, action, section, options = {}) {
@@ -1906,9 +1988,11 @@
               ? `${activeOrders.length} ord`
               : `${batchMap[sw].orders} ord • ${batchMap[sw].pcs} pcs`;
             return `<button type="button" data-sewer="${escHtml(sw)}" onclick="toggleSewerFilter(this.dataset.sewer)" class="px-2.5 py-0.5 rounded-full font-bold border ${active ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-700 border-[#cfc7b8]'}">${sw === 'ALL' ? 'All Sewers' : escHtml(sw)} (${info})</button>`;
-          }).join('');
+          }).join('') +
+          (isAdminSession() && sewers.filter(s => s !== 'Unassigned').length
+            ? `<button type="button" onclick="openSewerPayoutSummary()" class="staff-money-hide ml-auto px-2.5 py-0.5 rounded-full font-bold border border-emerald-700 bg-emerald-50 text-[#14532d]">Sewer Payout</button>`
+            : '');
       }
-
       const chipsEl = document.getElementById('artist-project-chips');
       if (chipsEl) {
         chipsEl.innerHTML = ['ALL', ...artists].map(a => {
@@ -2629,9 +2713,9 @@
     function deleteStaffAccount(staffName) {
       if (!isAdminSession()) return showToast('Admin only');
       if (currentSession?.name && staffName.toLowerCase() === currentSession.name.toLowerCase()) {
-        return showToast('Hindi pwedeng i-delete ang sariling naka-login na account');
+        return showToast('Cannot delete your currently signed-in account');
       }
-      if (!confirm(`I-delete si "${staffName}"? Mabubura ang account, rates, at attendance logs niya.`)) return;
+      if (!confirm(`Delete "${staffName}"? This removes their account, rates, and attendance logs.`)) return;
 
       const target = staffName.toLowerCase();
 
@@ -3279,14 +3363,7 @@
 
         if (!force && localTs > remoteTs) return;
 
-        const prevPresence = appState.presence;
-        const nextState = {
-          ...getDefaultState(),
-          ...data.payload,
-          _updatedAt: remoteTs || Date.now(),
-          payrollRules: { ...getDefaultState().payrollRules, ...(data.payload.payrollRules || {}) }
-        };
-        if (prevPresence && !nextState.presence) nextState.presence = prevPresence;
+        const nextState = mergeAppStates(appState, data.payload, remoteTs || Date.now());
         appState = nextState;
 
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
@@ -3692,7 +3769,7 @@ function normalizeLuSize(raw) {
       const chips = [];
       if (setCount > 0) chips.push(`<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-black">SET: ${setCount}</span>`);
       entries.forEach(([k, v]) => chips.push(`<span class="px-2 py-0.5 rounded bg-white border border-[#0b1de8]/30">${escHtml(k)} <strong>${v}</strong></span>`));
-      wrap.innerHTML = chips.length ? chips.join('') : '<span class="text-zinc-400 font-normal">Walang size entries pa</span>';
+      wrap.innerHTML = chips.length ? chips.join('') : '<span class="text-zinc-400 font-normal">No size entries yet</span>';
     }
   
     function saveLineupForm() {
@@ -3741,7 +3818,7 @@ function normalizeLuSize(raw) {
         return sum + (Number.isFinite(parsed) && parsed > 0 ? parsed : 1);
       }, 0);
       if (invoiceQty > 0 && lineupQty !== invoiceQty) {
-        showToast(`Saved, pero mismatch: Line Up ${lineupQty} vs Invoice ${invoiceQty} pcs`);
+        showToast(`Saved with mismatch: Line Up ${lineupQty} vs Invoice ${invoiceQty} pcs`);
       } else {
         showToast('Line Up saved & synced!');
       }
@@ -3899,6 +3976,41 @@ function normalizeLuSize(raw) {
       const totalSal = document.getElementById('sh-total-salary')?.textContent || fmtPeso(p.netPay, true);
       const text = `${activeSheetStaff} (${range}) • Duty: ${p.dutyDays}d • OT: ${p.totalOtHrs}h • Net: ${totalSal} • CA Bal Next Wk: ${fmtPeso(ledger.remainingCa, true)}`;
       navigator.clipboard?.writeText(text).then(() => showToast('Payroll summary copied')).catch(() => showToast(text));
+    }
+
+    // ==================== SEWER PAYOUT TRACKER ====================
+    function openSewerPayoutSummary() {
+      if (!isAdminSession()) return showToast('Admin only');
+      appState.sewerRates = appState.sewerRates || {};
+      const activeOrders = (appState.orders || []).filter(o => !o.archived);
+      const map = {};
+      activeOrders.forEach(o => {
+        const sewer = (o.sewer || '').trim();
+        if (!sewer) return;
+        const pcs = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        if (!map[sewer]) map[sewer] = { orders: 0, pcs: 0 };
+        map[sewer].orders += 1;
+        map[sewer].pcs += pcs;
+      });
+      const names = Object.keys(map).sort((a, b) => a.localeCompare(b));
+      if (!names.length) return showToast('No assigned sewers yet');
+
+      const target = prompt(`Set rate/pc for which sewer? (${names.join(', ')})`, names[0]);
+      if (!target) return;
+      const matched = names.find(n => n.toLowerCase() === target.trim().toLowerCase()) || target.trim();
+      const curRate = Number(appState.sewerRates[matched] || 120);
+      const rawRate = prompt(`Rate per piece for ${matched} (₱):`, String(curRate));
+      if (rawRate === null) return;
+      const rate = Math.max(0, Number(rawRate) || 0);
+      appState.sewerRates[matched] = rate;
+      persistState();
+
+      const summary = names.map(n => {
+        const r = Number(appState.sewerRates[n] || 0);
+        const est = map[n].pcs * r;
+        return `${n}: ${map[n].pcs} pcs × ₱${r} = ₱${est.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }).join('\n');
+      alert(`Sewer Payout Estimate (Active Orders)\n\n${summary}`);
     }
 
     // ==================== ACTIVITY ====================
