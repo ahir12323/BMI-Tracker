@@ -274,6 +274,12 @@
     #lu-rows-tbody tr:hover {
       background-color: #eff6ff;
     }
+    #lu-rows-tbody select.lu-type,
+    #lu-rows-tbody select.lu-type option {
+      text-align: center;
+      text-align-last: center;
+    }
+    
     @media print {
       * {
         -webkit-print-color-adjust: exact !important;
@@ -4557,7 +4563,7 @@
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-num text-zinc-900" value="${escHtml(data.num || '')}" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-upper text-zinc-900" value="${escHtml(data.upper || '')}" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-short text-zinc-900" value="${escHtml(data.short || '')}" /></td>
-        <td class="p-0.5 border-r border-[#0b1de8]/60"><select class="w-full bg-transparent text-[11px] font-bold text-zinc-900 px-1 py-1 outline-none lu-type">${optionsHtml}</select></td>
+        <td class="p-0.5 border-r border-[#0b1de8]/60"><select class="w-full bg-transparent text-[11px] font-bold text-zinc-900 px-1 py-1 outline-none text-center lu-type" style="text-align-last:center;">${optionsHtml}</select></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-qty ${isSet ? 'text-red-600' : 'text-zinc-900'}" value="${escHtml(data.qty || '')}" oninput="this.classList.toggle('text-red-600', this.value.trim().toUpperCase()==='SET')" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-notes text-left text-zinc-900" value="${escHtml(data.notes || '')}" placeholder="Note..." /></td>
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-print w-4 h-4 accent-[#0b1de8]" ${data.print ? 'checked' : ''} /></td>
