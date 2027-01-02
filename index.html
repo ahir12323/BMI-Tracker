@@ -2926,6 +2926,162 @@
           setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
           showToast('JPG downloaded');
         }, 'image/jpeg', 0.92);
+      async function downloadLineupJPG() {
+      const area = document.getElementById('printable-lineup-area');
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!area || typeof html2canvas !== 'function') {
+        showToast('html2canvas not loaded — gamitin ang Print / PDF');
+        return;
+      }
+
+      showToast('Generating JPG...');
+      let host = null;
+      try {
+        const width = 1240;
+
+        host = document.createElement('div');
+        host.style.cssText = [
+          'position:fixed',
+          'left:-99999px',
+          'top:0',
+          `width:${width}px`,
+          'background:#ffffff',
+          'padding:16px',
+          'z-index:-1'
+        ].join(';');
+
+        const clone = area.cloneNode(true);
+        clone.querySelectorAll('.no-print, button').forEach(el => el.remove());
+
+        // I-lock ang layout gaya ng print/save view
+        clone.style.width = '100%';
+        clone.style.background = '#ffffff';
+
+        const luGrid = clone.querySelector('.lu-grid');
+        if (luGrid) {
+          luGrid.style.display = 'flex';
+          luGrid.style.flexDirection = 'column';
+          luGrid.style.gap = '12px';
+          luGrid.style.width = '100%';
+        }
+
+        clone.querySelectorAll('.overflow-x-auto').forEach(box => {
+          box.style.overflow = 'visible';
+          box.style.width = '100%';
+        });
+
+        const liveFields = [...area.querySelectorAll('input, select')];
+        const cloneFields = [...clone.querySelectorAll('input, select')];
+
+        liveFields.forEach((src, i) => {
+          const dst = cloneFields[i];
+          if (!dst) return;
+
+          if (src.type === 'checkbox') {
+            const box = document.createElement('span');
+            box.textContent = src.checked ? '✓' : '';
+            box.style.cssText = [
+              'display:inline-flex',
+              'align-items:center',
+              'justify-content:center',
+              'width:16px',
+              'height:16px',
+              'border:1.5px solid #0b1de8',
+              'border-radius:3px',
+              'font-size:12px',
+              'font-weight:900',
+              'color:#0b1de8',
+              `background:${src.checked ? '#eff6ff' : '#ffffff'}`
+            ].join(';');
+            dst.replaceWith(box);
+            return;
+          }
+
+          let textVal = '';
+          let cellBg = '';
+          let cellColor = '';
+          if (src.tagName === 'SELECT') {
+            const opt = src.options[src.selectedIndex];
+            textVal = (opt ? opt.textContent : src.value || '').replace(/\s*\(₱[^)]+\)\s*$/, '').trim();
+            const palette = getApparelTypeColors(src.value);
+            if (src.value) {
+              cellBg = palette.bg;
+              cellColor = palette.text;
+            }
+          } else {
+            textVal = String(src.value || '').trim();
+          }
+
+          const computed = getComputedStyle(src);
+          const span = document.createElement('div');
+          span.textContent = textVal || ' ';
+          span.style.cssText = [
+            `color:${cellColor || computed.color}`,
+            `background:${cellBg || 'transparent'}`,
+            `font-size:${src.id === 'lu-banner-title' ? '26px' : '12px'}`,
+            `font-weight:${computed.fontWeight || '700'}`,
+            `font-style:${computed.fontStyle || 'normal'}`,
+            `text-align:${src.id === 'lu-banner-title' ? 'left' : (computed.textAlign || 'center')}`,
+            `text-transform:${computed.textTransform || 'uppercase'}`,
+            'padding:4px 6px',
+            'line-height:1.3',
+            'white-space:nowrap',
+            'overflow:hidden',
+            'text-overflow:ellipsis',
+            'border-radius:4px'
+          ].join(';');
+
+          if (src.id === 'lu-banner-title') {
+            span.style.color = '#ffffff';
+            span.style.background = 'transparent';
+          }
+          dst.replaceWith(span);
+        });
+
+        clone.querySelectorAll('table').forEach(tbl => {
+          tbl.style.minWidth = '0';
+          tbl.style.width = '100%';
+          tbl.style.tableLayout = 'fixed';
+          tbl.style.borderCollapse = 'collapse';
+        });
+
+        // Tanggalin ang huling column (delete button column) sa clone para hindi may extra blank space
+        clone.querySelectorAll('tr').forEach(tr => {
+          const cells = tr.children;
+          if (cells.length === 12) {
+            cells[cells.length - 1].remove();
+          }
+        });
+
+        const colWidths = ['4%', '18%', '6%', '7%', '7%', '16%', '6%', '18%', '6%', '6%', '6%'];
+        clone.querySelectorAll('tr').forEach(tr => {
+          [...tr.children].forEach((cell, idx) => {
+            if (colWidths[idx]) cell.style.width = colWidths[idx];
+            cell.style.overflow = 'hidden';
+          });
+        });
+
+        host.appendChild(clone);
+        document.body.appendChild(host);
+
+        const canvas = await html2canvas(clone, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          backgroundColor: '#ffffff',
+          width: host.scrollWidth,
+          windowWidth: host.scrollWidth
+        });
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        const a = document.createElement('a');
+        const safeName = (o?.invoiceNo || o?.client || 'lineup').replace(/[^a-z0-9-_]+/gi, '_');
+        a.href = dataUrl;
+        a.download = `${safeName}-lineup.jpg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('JPG downloaded');
       } catch (err) {
         console.error('JPG export error:', err);
         showToast('JPG export failed — gamitin ang Print / PDF');
