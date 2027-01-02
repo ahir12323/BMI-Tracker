@@ -344,6 +344,31 @@
         font-weight: 700 !important;
       }
     }
+    /* Ilagay sa taas ang Design Preview sa Line Up */
+#printable-lineup-area .grid,
+#printable-lineup-area [class*="grid-cols"],
+#printable-lineup-area .flex.gap-3,
+#printable-lineup-area .flex.gap-4,
+#printable-lineup-area .flex.gap-6 {
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#printable-lineup-area img[id*="preview"],
+#printable-lineup-area #lu-preview-img {
+  max-height: 320px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  margin: 0 auto !important;
+}
+
+@media print {
+  #printable-lineup-area img[id*="preview"],
+  #printable-lineup-area #lu-preview-img {
+    max-height: 220px !important;
+  }
+}
   </style>
 </head>
 <body class="min-h-screen staff-mode">
@@ -4110,7 +4135,7 @@
 
     function refreshLineupTypeSelects() {
       const list = getApparelTypesWithRates();
-      const showPrice = isAdminSession();
+      const showPrice = false;
       document.querySelectorAll('#lu-rows-tbody .lu-type').forEach(sel => {
         const cur = sel.value || '';
         const hasCustom = cur && !list.some(p => p.label.toLowerCase() === cur.toLowerCase());
@@ -4684,6 +4709,19 @@ function saveLineupForm() {
         setTimeout(() => dismissPreloader(), 900);
       }
     });
+  // Alisin ang (₱rate) sa Line Up TYPE dropdowns kahit naka-admin
+(function stripLineupPrices() {
+  const cleanOptions = () => {
+    document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
+      opt.textContent = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
+    });
+  };
+  const observer = new MutationObserver(cleanOptions);
+  document.addEventListener('DOMContentLoaded', () => {
+    cleanOptions();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+})();
   </script>
 </body>
 </html>
