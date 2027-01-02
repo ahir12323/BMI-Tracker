@@ -2921,25 +2921,6 @@
         if (host && host.parentNode) host.parentNode.removeChild(host);
       }
     }
-        canvas.toBlob(jpgBlob => {
-          if (!jpgBlob) {
-            showToast('JPG export failed');
-            return;
-          }
-          const dlUrl = URL.createObjectURL(jpgBlob);
-          const a = document.createElement('a');
-          const safeName = (o?.invoiceNo || o?.client || 'lineup').replace(/[^a-z0-9-_]+/gi, '_');
-          a.href = dlUrl;
-          a.download = `${safeName}-lineup.jpg`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
-          showToast('JPG downloaded');
-        }, 'image/jpeg', 0.9);
-      } catch (err) {
-        console.error('JPG export error:', err);
-        showToast('JPG export failed — gamitin ang Print / PDF');
-      }
-    }
     // ==================== EXPENSES ====================
     function addExpenseEntry(e) {
       e.preventDefault();
@@ -4980,6 +4961,15 @@ function saveLineupForm() {
   });
 })();
 
+  </script>
+  <script>
+    setTimeout(() => {
+      const pre = document.getElementById('bmi-preloader');
+      if (pre) {
+        pre.classList.add('is-leaving');
+        setTimeout(() => pre.remove(), 400);
+      }
+    }, 3500);
   </script>
 </body>
 </html>
