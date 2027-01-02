@@ -1292,11 +1292,6 @@
           <span id="lu-modal-title">Production Line Up Form</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <label class="bmi-pressable cursor-pointer px-2.5 py-1.5 rounded bg-[#0b1de8] hover:bg-blue-800 text-white font-bold">
-            Upload Preview
-            <input id="lu-image-input" type="file" accept="image/*" class="hidden" onchange="handleLineupImageUpload(event)" />
-          </label>
-          <button type="button" onclick="clearLineupImage()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-300 bg-white text-zinc-700 font-bold">Clear Img</button>
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
           <button type="button" onclick="openApparelRatesModal()" class="staff-money-hide bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
           <button type="button" onclick="applyFirstTypeToAllRows()" class="bmi-pressable px-2.5 py-1.5 rounded border border-blue-500 bg-blue-50 text-blue-900 font-bold">Apply Row 1 Type → All</button>
@@ -1337,14 +1332,29 @@
         <div class="lu-grid grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
           <!-- Left: Design Preview -->
           <div class="lg:col-span-4 bg-white border border-[#dcd5c7] rounded-xl overflow-hidden flex flex-col shadow-sm">
-            <div class="bg-[#0f172a] text-white text-center font-extrabold uppercase py-2 text-xs md:text-sm tracking-wider">
-              <input id="lu-preview-title" value="DESIGN PREVIEW" class="lu-head-input text-xs md:text-sm" />
+            <div class="bg-[#0f172a] text-white px-3 py-2 flex items-center justify-between gap-2 text-xs md:text-sm tracking-wider">
+              <input id="lu-preview-title" value="DESIGN PREVIEW" class="lu-head-input text-xs md:text-sm text-left" />
+              <div class="no-print flex items-center gap-1.5 shrink-0 text-[11px]">
+                <label class="cursor-pointer px-2 py-0.5 rounded bg-[#0b1de8] hover:bg-blue-700 text-white font-bold">
+                  Upload
+                  <input id="lu-image-input" type="file" accept="image/*" class="hidden" onchange="handleLineupImageUpload(event)" />
+                </label>
+                <button type="button" id="lu-clear-img-btn" onclick="clearLineupImage()" class="hidden px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-bold">
+                  Clear
+                </button>
+              </div>
             </div>
-            <div class="p-3 flex flex-col items-center justify-center min-h-[260px] md:min-h-[380px] bg-[#faf8f4] relative">
+            <div
+              id="lu-preview-dropzone"
+              onclick="if (!activeLineupImageData) document.getElementById('lu-image-input')?.click();"
+              ondragover="handleLineupDragOver(event)"
+              ondragleave="handleLineupDragLeave(event)"
+              ondrop="handleLineupDrop(event)"
+              class="p-3 flex flex-col items-center justify-center min-h-[260px] md:min-h-[380px] bg-[#faf8f4] relative cursor-pointer transition">
               <img id="lu-preview-img" src="" alt="Design Preview" class="hidden max-h-[360px] w-full object-contain rounded-lg" />
               <div id="lu-preview-placeholder" class="text-center text-xs text-zinc-500 p-4 space-y-1">
                 <p class="font-bold text-zinc-700">No design preview uploaded</p>
-                <p class="no-print text-[11px]">Click <strong>Upload Preview</strong> above to attach a mockup.</p>
+                <p class="no-print text-[11px]">I-click ang kahon o <strong>Upload</strong> sa taas, o i-drag ang mockup dito.</p>
               </div>
             </div>
           </div>
@@ -4225,14 +4235,20 @@
     function renderLineupPreviewImg() {
       const img = document.getElementById('lu-preview-img');
       const ph = document.getElementById('lu-preview-placeholder');
+      const clearBtn = document.getElementById('lu-clear-img-btn');
+      const zone = document.getElementById('lu-preview-dropzone');
       if (activeLineupImageData) {
         img.src = activeLineupImageData;
         img.classList.remove('hidden');
         ph.classList.add('hidden');
+        clearBtn?.classList.remove('hidden');
+        zone?.classList.remove('cursor-pointer');
       } else {
         img.src = '';
         img.classList.add('hidden');
         ph.classList.remove('hidden');
+        clearBtn?.classList.add('hidden');
+        zone?.classList.add('cursor-pointer');
       }
     }
 
@@ -4240,6 +4256,23 @@
       activeLineupImageData = '';
       document.getElementById('lu-image-input').value = '';
       renderLineupPreviewImg();
+    }
+
+    function handleLineupDragOver(e) {
+      e.preventDefault();
+      document.getElementById('lu-preview-dropzone')?.classList.add('ring-2', 'ring-[#0b1de8]', 'bg-blue-50/50');
+    }
+
+    function handleLineupDragLeave() {
+      document.getElementById('lu-preview-dropzone')?.classList.remove('ring-2', 'ring-[#0b1de8]', 'bg-blue-50/50');
+    }
+
+    function handleLineupDrop(e) {
+      e.preventDefault();
+      handleLineupDragLeave();
+      const file = e.dataTransfer?.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      handleLineupImageUpload({ target: { files: [file] } });
     }
 
     // Auto-resize & compress to JPEG (para magaan sa Supabase free tier)
