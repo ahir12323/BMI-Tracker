@@ -302,8 +302,8 @@
       }
 
       body.print-lineup #lineup-modal {
-        position: fixed !important;
-        inset: 0 !important;
+        position: static !important;
+        inset: auto !important;
         width: 100% !important;
         max-width: 100% !important;
         height: auto !important;
@@ -312,7 +312,6 @@
         margin: 0 !important;
         overflow: visible !important;
       }
-
       #lineup-modal > div {
         width: 100% !important;
         max-width: 100% !important;
@@ -388,8 +387,8 @@
       #printable-lineup-area th,
       #printable-lineup-area td {
         padding: 2px 2px !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
         white-space: nowrap !important;
       }
 
@@ -484,8 +483,25 @@
 
   #printable-lineup-area img[id*="preview"],
   #printable-lineup-area #lu-preview-img {
-    max-height: 210px !important;
+    max-height: 120px !important;
     margin: 0 auto !important;
+  }
+  #printable-lineup-area .lu-banner {
+    padding: 5px 10px !important;
+  }
+  #printable-lineup-area .lu-meta-card {
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+  }
+  #printable-lineup-area th,
+  #printable-lineup-area td {
+    padding: 1px 2px !important;
+    font-size: 8px !important;
+    line-height: 1.15 !important;
+  }
+  #printable-lineup-area .lu-cell-input {
+    padding: 1px 2px !important;
+    font-size: 8px !important;
   }
 }
   </style>
