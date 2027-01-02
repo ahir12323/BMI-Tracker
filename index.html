@@ -282,7 +282,7 @@
 
       @page {
         size: A4 portrait;
-        margin: 8mm;
+        margin: 6mm;
       }
 
       body * {
@@ -298,11 +298,61 @@
         position: fixed !important;
         inset: 0 !important;
         width: 100% !important;
+        max-width: 100% !important;
         height: auto !important;
         background: #ffffff !important;
         padding: 0 !important;
         margin: 0 !important;
         overflow: visible !important;
+      }
+
+      #lineup-modal > div {
+        width: 100% !important;
+        max-width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+
+      #printable-lineup-area,
+      #printable-lineup-area .overflow-x-auto {
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+
+      #printable-lineup-area .lu-banner {
+        padding: 8px 12px !important;
+      }
+
+      #lu-banner-title {
+        font-size: 16px !important;
+        line-height: 1.15 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      #printable-lineup-area .lu-meta-card {
+        display: grid !important;
+        grid-template-columns: 2fr 1fr 1fr !important;
+        gap: 8px !important;
+        padding: 6px 8px !important;
+      }
+
+      #printable-lineup-area .lu-grid {
+        display: grid !important;
+        grid-template-columns: 28% 72% !important;
+        gap: 8px !important;
+        align-items: start !important;
+      }
+
+      #printable-lineup-area img[id*="preview"],
+      #printable-lineup-area #lu-preview-img {
+        max-height: 220px !important;
+        width: auto !important;
+        max-width: 100% !important;
       }
 
       .no-print,
@@ -319,10 +369,19 @@
         border-color: #0b1de8 !important;
       }
 
-      table {
+      #printable-lineup-area table {
         width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed !important;
         border-collapse: collapse !important;
+        font-size: 8.5px !important;
         page-break-inside: auto !important;
+      }
+
+      #printable-lineup-area th,
+      #printable-lineup-area td {
+        padding: 2px 3px !important;
+        word-break: break-word !important;
       }
 
       thead {
@@ -339,8 +398,9 @@
       select.lu-type {
         appearance: none !important;
         -webkit-appearance: none !important;
-        border-radius: 6px !important;
-        padding: 2px 6px !important;
+        border-radius: 4px !important;
+        padding: 1px 4px !important;
+        font-size: 8px !important;
         font-weight: 700 !important;
       }
     }
