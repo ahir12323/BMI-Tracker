@@ -4709,17 +4709,35 @@ function saveLineupForm() {
         setTimeout(() => dismissPreloader(), 900);
       }
     });
-  // Alisin ang (₱rate) sa Line Up TYPE dropdowns kahit naka-admin
+  // Alisin ang (₱rate) sa Line Up TYPE dropdowns kahit naka-admin (loop-safe)
 (function stripLineupPrices() {
+  let observer = null;
+  let scheduled = false;
+
   const cleanOptions = () => {
-    document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
-      opt.textContent = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
-    });
+    scheduled = false;
+    if (observer) observer.disconnect();
+    try {
+      document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
+        const cleaned = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
+        if (opt.textContent !== cleaned) opt.textContent = cleaned;
+      });
+    } finally {
+      if (observer && document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    }
   };
-  const observer = new MutationObserver(cleanOptions);
+
+  const scheduleClean = () => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(cleanOptions);
+  };
+
+  observer = new MutationObserver(scheduleClean);
   document.addEventListener('DOMContentLoaded', () => {
     cleanOptions();
-    observer.observe(document.body, { childList: true, subtree: true });
   });
 })();
   </script>
