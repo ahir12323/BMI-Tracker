@@ -1492,9 +1492,137 @@
     let draftInvoicePayments = [];
 
     async function hashPin(pin) {
-      const data = new TextEncoder().encode('bmi_salt_' + String(pin || ''));
-      const buf = await crypto.subtle.digest('SHA-256', data);
-      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      const clean = 'bmi_salt_' + String(pin || '').trim();
+      try {
+        if (window.crypto?.subtle) {
+          const data = new TextEncoder().encode(clean);
+          const buf = await crypto.subtle.digest('SHA-256', data);
+          return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_) {}
+      let h = 2166136261;
+      for (let i = 0; i < clean.length; i++) {
+        h ^= clean.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return 'fnv_' + (h >>> 0).toString(16);
+    }
+
+    async function handleSignIn(e) {
+      e.preventDefault();
+      const username = document.getElementById('auth-email').value.trim();
+      const pin = document.getElementById('auth-password').value.trim();
+      const pinHash = await hashPin(pin);
+      const role = document.getElementById('auth-role').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      if (!username || pin.length < 4) {
+        errEl.textContent = 'Enter username and at least 4-character PIN.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const accounts = loadAccounts();
+      const matched = accounts.find(a => a.name.toLowerCase() === username.toLowerCase());
+      const matchesPin = (stored, raw, hashed) => Boolean(stored) && (stored === hashed || stored === raw);
+
+      if (role === 'Owner • Admin') {
+        const savedAdminPin = localStorage.getItem(ADMIN_PIN_KEY);
+        if (matched && matched.role === 'Owner • Admin') {
+          if (!matchesPin(matched.pin, pin, pinHash)) {
+            errEl.textContent = 'Invalid Owner PIN.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          matched.pin = pinHash;
+          saveAccounts(accounts);
+          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
+        } else if (savedAdminPin) {
+          if (!matchesPin(savedAdminPin, pin, pinHash)) {
+            errEl.textContent = 'Admin PIN required for Owner • Admin access.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
+        } else {
+          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
+        }
+      } else {
+        if (!matched) {
+          if (accounts.length > 0) {
+            errEl.textContent = 'Staff account not found. Ask Admin to create your account or use Create Account.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          accounts.push({ name: username, station: 'Layout Artist', role: 'Staff • Time Clock', pin: pinHash });
+          saveAccounts(accounts);
+        } else if (!matchesPin(matched.pin, pin, pinHash)) {
+          errEl.textContent = 'Incorrect PIN for this account.';
+          errEl.classList.remove('hidden');
+          return;
+        } else {
+          matched.pin = pinHash;
+          saveAccounts(accounts);
+        }
+      }
+
+      currentSession = {
+        name: matched?.name || username,
+        role,
+        station: matched?.station || (role === 'Owner • Admin' ? 'Admin' : 'Layout Artist')
+      };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+      enterApp();
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const station = document.getElementById('reg-station').value;
+      const role = document.getElementById('reg-role').value;
+      const pin = document.getElementById('reg-password').value.trim();
+      const errEl = document.getElementById('reg-error');
+      errEl.classList.add('hidden');
+
+      if (!name || pin.length < 4) {
+        errEl.textContent = 'Name and 4+ character PIN are required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const accounts = loadAccounts();
+      if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
+        errEl.textContent = 'Account name already exists.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const pinHash = await hashPin(pin);
+      if (role === 'Owner • Admin') {
+        const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
+        const enteredGateHash = await hashPin(enteredGate);
+        const savedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
+        if (!savedGate) {
+          if (enteredGate.length < 4) {
+            errEl.textContent = 'Set a 4+ digit Admin Gate PIN first.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          localStorage.setItem(ADMIN_PIN_KEY, enteredGateHash);
+        } else if (enteredGate !== savedGate && enteredGateHash !== savedGate) {
+          errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
+      accounts.push({ name, station, role, pin: pinHash });
+      saveAccounts(accounts);
+      currentSession = { name, role, station };
+      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+      showToast('Account created');
+      enterApp();
     }
     function loadAccounts() {
       try {
