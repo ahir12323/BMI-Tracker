@@ -1508,73 +1508,7 @@
       return 'fnv_' + (h >>> 0).toString(16);
     }
 
-    async function handleSignIn(e) {
-      e.preventDefault();
-      const username = document.getElementById('auth-email').value.trim();
-      const pin = document.getElementById('auth-password').value.trim();
-      const pinHash = await hashPin(pin);
-      const role = document.getElementById('auth-role').value;
-      const errEl = document.getElementById('auth-error');
-      errEl.classList.add('hidden');
-
-      if (!username || pin.length < 4) {
-        errEl.textContent = 'Enter username and at least 4-character PIN.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      const accounts = loadAccounts();
-      const matched = accounts.find(a => a.name.toLowerCase() === username.toLowerCase());
-      const matchesPin = (stored, raw, hashed) => Boolean(stored) && (stored === hashed || stored === raw);
-
-      if (role === 'Owner • Admin') {
-        const savedAdminPin = localStorage.getItem(ADMIN_PIN_KEY);
-        if (matched && matched.role === 'Owner • Admin') {
-          if (!matchesPin(matched.pin, pin, pinHash)) {
-            errEl.textContent = 'Invalid Owner PIN.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          matched.pin = pinHash;
-          saveAccounts(accounts);
-          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
-        } else if (savedAdminPin) {
-          if (!matchesPin(savedAdminPin, pin, pinHash)) {
-            errEl.textContent = 'Admin PIN required for Owner • Admin access.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
-        } else {
-          localStorage.setItem(ADMIN_PIN_KEY, pinHash);
-        }
-      } else {
-        if (!matched) {
-          if (accounts.length > 0) {
-            errEl.textContent = 'Staff account not found. Ask Admin to create your account or use Create Account.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          accounts.push({ name: username, station: 'Layout Artist', role: 'Staff • Time Clock', pin: pinHash });
-          saveAccounts(accounts);
-        } else if (!matchesPin(matched.pin, pin, pinHash)) {
-          errEl.textContent = 'Incorrect PIN for this account.';
-          errEl.classList.remove('hidden');
-          return;
-        } else {
-          matched.pin = pinHash;
-          saveAccounts(accounts);
-        }
-      }
-
-      currentSession = {
-        name: matched?.name || username,
-        role,
-        station: matched?.station || (role === 'Owner • Admin' ? 'Admin' : 'Layout Artist')
-      };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
-      enterApp();
-    }
+    
 
     async function handleRegister(e) {
       e.preventDefault();
@@ -1731,54 +1665,7 @@
       enterApp();
     }
 
-    async function handleRegister(e) {
-  e.preventDefault();
-  const name = document.getElementById('reg-name').value.trim();
-  const station = document.getElementById('reg-station').value;
-  const role = document.getElementById('reg-role').value;
-  const pin = document.getElementById('reg-password').value;
-  const errEl = document.getElementById('reg-error');
-
-  if (!name || pin.length < 4) {
-    errEl.textContent = 'Name and 4+ character PIN are required.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  const accounts = loadAccounts();
-  if (accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) {
-    errEl.textContent = 'Account name already exists.';
-    errEl.classList.remove('hidden');
-    return;
-  }
-
-  const pinHash = await hashPin(pin);
-  if (role === 'Owner • Admin') {
-    const enteredGate = (document.getElementById('auth-admin-pin')?.value || '').trim();
-    const enteredGateHash = await hashPin(enteredGate);
-    const savedGate = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
-    if (!savedGate) {
-      if (enteredGate.length < 4) {
-        errEl.textContent = 'Set a 4+ digit Admin Gate PIN first.';
-        errEl.classList.remove('hidden');
-        return;
-      }
-      localStorage.setItem(ADMIN_PIN_KEY, enteredGateHash);
-    } else if (enteredGate !== savedGate && enteredGateHash !== savedGate) {
-      errEl.textContent = 'Invalid Admin Gate PIN for Owner • Admin registration.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-  }
-
-  accounts.push({ name, station, role, pin: pinHash });
-  saveAccounts(accounts);
-  currentSession = { name, role, station };
-  localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
-  errEl.classList.add('hidden');
-  showToast('Account created');
-  enterApp();
-}
+    
 
     function signOutApp() {
       currentSession = null;
@@ -2947,113 +2834,7 @@
     function printStaffSheetModal() { printWithMode('print-staff-sheet'); }
     function printLineupModal() { printWithMode('print-lineup'); }
 
-    async function downloadLineupJPG() {
-      const area = document.getElementById('printable-lineup-area');
-      const o = appState.orders.find(x => x.id === activeLineupOrderId);
-      if (!area || typeof html2canvas !== 'function') {
-        showToast('html2canvas not loaded — gamitin ang Print / PDF');
-        return;
-      }
-
-      showToast('Generating JPG...');
-      let host = null;
-      try {
-        const rect = area.getBoundingClientRect();
-        const width = Math.max(960, Math.round(rect.width || 1100));
-
-        host = document.createElement('div');
-        host.style.cssText = `position:fixed;left:-99999px;top:0;width:${width}px;background:#ffffff;z-index:-1;`;
-
-        const clone = area.cloneNode(true);
-        clone.querySelectorAll('.no-print, button').forEach(el => el.remove());
-
-        const liveFields = [...area.querySelectorAll('input, select')];
-        const cloneFields = [...clone.querySelectorAll('input, select')];
-
-        liveFields.forEach((src, i) => {
-          const dst = cloneFields[i];
-          if (!dst) return;
-
-          if (src.type === 'checkbox') {
-            const box = document.createElement('span');
-            box.textContent = src.checked ? '✓' : '';
-            box.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border:1.5px solid #0b1de8;border-radius:2px;font-size:11px;font-weight:900;color:#0b1de8;background:${src.checked ? '#eff6ff' : '#ffffff'};`;
-            dst.replaceWith(box);
-            return;
-          }
-
-          let textVal = '';
-          if (src.tagName === 'SELECT') {
-            const opt = src.options[src.selectedIndex];
-            textVal = (opt ? opt.textContent : src.value || '').replace(/\s*\(₱[^)]+\)\s*$/, '').trim();
-          } else {
-            textVal = String(src.value || '').trim();
-          }
-
-          const computed = getComputedStyle(src);
-          const span = document.createElement('div');
-          span.textContent = textVal || ' ';
-          span.style.cssText = [
-            `color:${computed.color}`,
-            `font-size:${computed.fontSize}`,
-            `font-weight:${computed.fontWeight}`,
-            `font-style:${computed.fontStyle}`,
-            `text-align:${computed.textAlign || 'center'}`,
-            `text-transform:${computed.textTransform || 'none'}`,
-            `padding:2px 4px`,
-            `min-height:18px`,
-            `line-height:1.25`,
-            `white-space:nowrap`,
-            `overflow:hidden`,
-            `text-overflow:ellipsis`
-          ].join(';');
-
-          if (src.id === 'lu-banner-title') {
-            span.style.color = '#ffffff';
-            span.style.textAlign = 'left';
-            span.style.fontSize = '24px';
-          }
-          dst.replaceWith(span);
-        });
-
-        clone.querySelectorAll('.overflow-x-auto').forEach(box => {
-          box.style.overflow = 'visible';
-          box.style.width = '100%';
-        });
-        clone.querySelectorAll('table').forEach(tbl => {
-          tbl.style.minWidth = '0';
-          tbl.style.width = '100%';
-          tbl.style.tableLayout = 'auto';
-        });
-
-        host.appendChild(clone);
-        document.body.appendChild(host);
-
-        const captureWidth = Math.max(width, clone.scrollWidth || width);
-        host.style.width = `${captureWidth}px`;
-
-        const canvas = await html2canvas(clone, {
-          scale: 1.5,
-          useCORS: true,
-          allowTaint: true,
-          backgroundColor: '#ffffff',
-          width: captureWidth,
-          windowWidth: captureWidth
-        });
-        canvas.toBlob(jpgBlob => {
-          if (!jpgBlob) {
-            showToast('JPG export failed');
-            return;
-          }
-          const dlUrl = URL.createObjectURL(jpgBlob);
-          const a = document.createElement('a');
-          const safeName = (o?.invoiceNo || o?.client || 'lineup').replace(/[^a-z0-9-_]+/gi, '_');
-          a.href = dlUrl;
-          a.download = `${safeName}-lineup.jpg`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
-          showToast('JPG downloaded');
-        }, 'image/jpeg', 0.92);
+    
       async function downloadLineupJPG() {
       const area = document.getElementById('printable-lineup-area');
       const o = appState.orders.find(x => x.id === activeLineupOrderId);
@@ -5257,15 +5038,7 @@ function saveLineupForm() {
 })();
 
   </script>
-  <script>
-    setTimeout(() => {
-      const pre = document.getElementById('bmi-preloader');
-      if (pre) {
-        pre.classList.add('is-leaving');
-        setTimeout(() => pre.remove(), 400);
-      }
-    }, 3500);
-  </script>
+  
 </body>
 </html>
 
