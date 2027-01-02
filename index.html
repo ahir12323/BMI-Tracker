@@ -5074,6 +5074,43 @@ function saveLineupForm() {
         setTimeout(() => dismissPreloader(), 900);
       }
     });
+  (function initEscapeModalClose() {
+    const MODAL_CLOSE_MAP = [
+      { id: 'apparel-rates-modal', close: () => closeApparelRatesModal() },
+      { id: 'lineup-modal', close: () => closeLineupModal() },
+      { id: 'staff-sheet-modal', close: () => closeStaffSheetModal() },
+      { id: 'payslip-modal', close: () => closePayslipModal() },
+      { id: 'payroll-settings-modal', close: () => closePayrollSettingsModal() },
+      { id: 'att-edit-modal', close: () => closeAttendanceEditModal() },
+      { id: 'details-modal', close: () => closeDetailsModal() },
+      { id: 'client-modal', close: () => closeClientModal() },
+      { id: 'add-modal', close: () => closeAddModal() }
+    ];
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+
+      const moreMenu = document.getElementById('mob-more-menu');
+      if (moreMenu && !moreMenu.classList.contains('hidden')) {
+        e.preventDefault();
+        toggleMobileMoreMenu(false);
+        return;
+      }
+
+      const openModal = MODAL_CLOSE_MAP.find(({ id }) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+
+      if (!openModal) return;
+      e.preventDefault();
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+      openModal.close();
+    });
+  })();
+
   // Alisin ang (₱rate) sa Line Up TYPE dropdowns nang walang MutationObserver loop
 (function stripLineupPrices() {
   let rafId = null;
