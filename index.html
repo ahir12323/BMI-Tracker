@@ -1602,6 +1602,33 @@
       }
     }
 
+    function hasLineupData(lu) {
+      if (!lu || typeof lu !== 'object') return false;
+      const hasImage = Boolean(lu.imageData);
+      const hasRows = Array.isArray(lu.rows) && lu.rows.some(r =>
+        r && [r.name, r.num, r.upper, r.short, r.qty].some(v => String(v || '').trim() !== '')
+      );
+      return hasImage || hasRows;
+    }
+
+    function mergeLineupSafe(existingLu, incomingLu) {
+      const hasExisting = hasLineupData(existingLu);
+      const hasIncoming = hasLineupData(incomingLu);
+      if (hasExisting && !hasIncoming) return existingLu;
+      if (!hasExisting && hasIncoming) return incomingLu;
+      if (!hasExisting && !hasIncoming) return incomingLu || existingLu || undefined;
+      return {
+        ...(existingLu || {}),
+        ...(incomingLu || {}),
+        imageData: (incomingLu && incomingLu.imageData) || (existingLu && existingLu.imageData) || '',
+        rows: (Array.isArray(incomingLu?.rows) && incomingLu.rows.some(r =>
+          r && [r.name, r.num, r.upper, r.short, r.qty].some(v => String(v || '').trim() !== '')
+        ))
+          ? incomingLu.rows
+          : (existingLu?.rows || [])
+      };
+    }
+
     function mergeEntityList(localArr = [], remoteArr = [], key = 'id') {
       const map = new Map();
       (Array.isArray(remoteArr) ? remoteArr : []).forEach((item, idx) => {
@@ -1617,13 +1644,15 @@
         }
         const prevTs = Number(prev._updatedAt || prev.updatedAt || 0);
         const nextTs = Number(item._updatedAt || item.updatedAt || 0);
-        if (nextTs >= prevTs) {
-          map.set(k, { ...prev, ...item });
+        const merged = nextTs >= prevTs ? { ...prev, ...item } : { ...item, ...prev };
+        if (key === 'id' && ('lineup' in prev || 'lineup' in item)) {
+          const safeLineup = mergeLineupSafe(prev.lineup, item.lineup);
+          if (safeLineup !== undefined) merged.lineup = safeLineup;
         }
+        map.set(k, merged);
       });
       return [...map.values()];
     }
-
     function mergeAppStates(localState, remoteState, remoteTs = Date.now()) {
       const base = getDefaultState();
       const loc = localState || base;
@@ -2485,10 +2514,16 @@
         archived: false
       };
 
+      const nowTs = Date.now();
+      payload._updatedAt = nowTs;
       const idx = appState.orders.findIndex(o => o.id === id);
       if (idx >= 0) {
-        payload.archived = !!appState.orders[idx].archived;
-        appState.orders[idx] = payload;
+        const prevOrder = appState.orders[idx];
+        payload.archived = !!prevOrder.archived;
+        if (prevOrder.lineup && !payload.lineup) {
+          payload.lineup = prevOrder.lineup;
+        }
+        appState.orders[idx] = { ...prevOrder, ...payload };
       } else {
         appState.orders.unshift(payload);
       }
@@ -3424,9 +3459,9 @@
 
     let bmiPresencePeers = {};
     let bmiPresenceLastWrite = 0;
+    let bmiPresenceDisabledUntil = 0;
     let bmiStateChannel = null;
     let bmiLastRemotePull = 0;
-
     function getActiveSessionInfo() {
       const s =
         (typeof currentSession !== 'undefined' && currentSession) ||
@@ -3448,6 +3483,12 @@
       );
     }
 
+    function isPresenceAuthBlocked(err) {
+      const status = Number(err?.status || err?.code || 0);
+      const msg = String(err?.message || '').toLowerCase();
+      return status === 401 || status === 403 || msg.includes('401') || msg.includes('unauthorized') || msg.includes('permission denied');
+    }
+
     async function touchPresenceHeartbeat(forceWrite = false) {
       const info = getActiveSessionInfo();
       if (!info) return;
@@ -3459,20 +3500,25 @@
 
       const client = getSupabaseClientInstance();
       if (!client || typeof client.from !== 'function') return;
+      if (now < bmiPresenceDisabledUntil) return;
 
       if (!forceWrite && now - bmiPresenceLastWrite < 55000) return;
       bmiPresenceLastWrite = now;
 
       try {
-        await client
+        const { error } = await client
           .from('bmi_presence')
           .upsert({ username: info.name, role: info.role, last_seen: now }, { onConflict: 'username' });
+        if (error && isPresenceAuthBlocked(error)) {
+          bmiPresenceDisabledUntil = Date.now() + 10 * 60 * 1000;
+        }
       } catch (_) {}
     }
 
     async function fetchRemotePresencePeers() {
       const client = getSupabaseClientInstance();
       if (!client || typeof client.from !== 'function') return;
+      if (Date.now() < bmiPresenceDisabledUntil) return;
 
       const cutoff = Date.now() - 120000;
       try {
@@ -3481,7 +3527,13 @@
           .select('username, role, last_seen')
           .gte('last_seen', cutoff);
 
-        if (error || !Array.isArray(data)) return;
+        if (error) {
+          if (isPresenceAuthBlocked(error)) {
+            bmiPresenceDisabledUntil = Date.now() + 10 * 60 * 1000;
+          }
+          return;
+        }
+        if (!Array.isArray(data)) return;
 
         const nextPeers = {};
         data.forEach(row => {
@@ -4181,6 +4233,13 @@ function saveLineupForm() {
     return { name, num, apparelType, upper, short: shortSz, qty: qtyRaw, print, press, cut };
   });
 
+  const prevLineup = o.lineup || {};
+  const hasAnyRowInput = rows.some(r => [r.name, r.num, r.upper, r.short, r.qty].some(v => String(v || '').trim() !== ''));
+  const nextImageData = activeLineupImageData || prevLineup.imageData || '';
+  const nextRows = hasAnyRowInput
+    ? rows
+    : (Array.isArray(prevLineup.rows) && prevLineup.rows.length ? prevLineup.rows : rows);
+
   o.lineup = {
     bannerTitle: document.getElementById('lu-banner-title').value.trim(),
     previewTitle: document.getElementById('lu-preview-title').value.trim(),
@@ -4197,14 +4256,15 @@ function saveLineupForm() {
       short: document.getElementById('lu-col-short').value.trim() || 'SHORT',
       qty: document.getElementById('lu-col-qty').value.trim() || 'QTY'
     },
-    imageData: activeLineupImageData,
-    rows
+    imageData: nextImageData,
+    rows: nextRows
   };
+  o._updatedAt = Date.now();
 
   const invoiceQty = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
   const synced = lineupQty > 0 ? syncOrderQtyToInvoice(o, lineupQty) : false;
 
-  persistState();
+  persistState(true);
   logActivity(currentSession?.name || 'Staff', `Saved Line Up for ${o.invoiceNo}`, 'Logbook');
   renderOrders();
   renderInvoiceTracker();
