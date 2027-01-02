@@ -273,6 +273,77 @@
     #lu-rows-tbody tr:hover {
       background-color: #eff6ff;
     }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+
+      body * {
+        visibility: hidden;
+      }
+
+      #lineup-modal,
+      #lineup-modal * {
+        visibility: visible;
+      }
+
+      #lineup-modal {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+
+      .no-print,
+      #lineup-modal button,
+      #lineup-modal .modal-toolbar {
+        display: none !important;
+      }
+
+      #lineup-sheet,
+      .lu-banner,
+      .lu-header-bar {
+        background: #0b1de8 !important;
+        color: #ffffff !important;
+        border-color: #0b1de8 !important;
+      }
+
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto !important;
+      }
+
+      thead {
+        display: table-header-group !important;
+      }
+
+      tr,
+      td,
+      th {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      select.lu-type {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        border-radius: 6px !important;
+        padding: 2px 6px !important;
+        font-weight: 700 !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen staff-mode">
@@ -3927,6 +3998,7 @@
       { label: 'Jersey Set', rate: 550, cost: 280 },
       { label: 'Chinese Collar w/ Zipper', rate: 600, cost: 320 },
       { label: 'Polo Shirt', rate: 480, cost: 250 },
+      { label: '2 Upper + 1 Short', rate: 650 },
       { label: 'Upper Only', rate: 350, cost: 180 },
       { label: 'Short Only', rate: 250, cost: 130 },
       { label: 'Hoodie', rate: 750, cost: 420 }
@@ -4068,6 +4140,7 @@
     function getApparelTypeColors(typeLabel) {
       const k = String(typeLabel || '').trim().toLowerCase();
       if (!k) return { bg: 'transparent', text: '#18181b', border: 'transparent' };
+      if (k.includes('2 upper') || k.includes('2u')) return { bg: '#e0e7ff', text: '#3730a3', border: '#a5b4fc' }; // Indigo
       if (k.includes('jersey')) return { bg: '#dbeafe', text: '#1e40af', border: '#93c5fd' };      // Blue
       if (k.includes('chinese') || k.includes('zipper')) return { bg: '#f3e8ff', text: '#6b21a8', border: '#d8b4fe' }; // Purple
       if (k.includes('polo')) return { bg: '#dcfce7', text: '#166534', border: '#86efac' };        // Green
