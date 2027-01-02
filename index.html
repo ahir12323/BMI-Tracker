@@ -292,16 +292,16 @@
         margin: 6mm;
       }
 
-      body * {
+      body.print-lineup * {
         visibility: hidden;
       }
 
-      #lineup-modal,
-      #lineup-modal * {
+      body.print-lineup #lineup-modal,
+      body.print-lineup #lineup-modal * {
         visibility: visible;
       }
 
-      #lineup-modal {
+      body.print-lineup #lineup-modal {
         position: fixed !important;
         inset: 0 !important;
         width: 100% !important;
@@ -1780,7 +1780,12 @@
       const now = Date.now();
       appState._updatedAt = now;
       bmiLocalDirtyUntil = now + 12000;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('[BMI] localStorage full — saving to Supabase only', err);
+        showToast('Warning: Storage Is FuLL. clear Old mockup images.');
+      }
       clearTimeout(bmiPersistTimer);
       if (immediate) {
         syncStateToSupabase();
@@ -1891,7 +1896,7 @@
         }
         map.set(k, merged);
       });
-      return [...map.values()];
+      return [...map.values()].filter(x => !x._deleted);
     }
     function mergeAppStates(localState, remoteState, remoteTs = Date.now()) {
       const base = getDefaultState();
@@ -2364,7 +2369,7 @@
         chipsEl.innerHTML = ['ALL', ...artists].map(a => {
           const count = a === 'ALL' ? activeOrders.length : activeOrders.filter(o => (o.staff || '').toLowerCase() === a.toLowerCase()).length;
           const active = artistFilter.toLowerCase() === a.toLowerCase();
-          return `<button type="button" onclick="document.getElementById('logbook-artist-filter').value='${escHtml(a)}'; renderOrders();" class="px-2.5 py-1 rounded-full font-bold border ${active ? 'bg-red-700 text-white border-red-700' : 'bg-[#faf8f4] text-zinc-700 border-[#cfc7b8]'}">${a === 'ALL' ? 'All' : escHtml(a)} (${count})</button>`;
+          return `<button type="button" data-artist="${escHtml(a)}" onclick="const el = document.getElementById('logbook-artist-filter'); if (el) el.value = this.dataset.artist; renderOrders();" class="px-2.5 py-1 rounded-full font-bold border ${active ? 'bg-red-700 text-white border-red-700' : 'bg-[#faf8f4] text-zinc-700 border-[#cfc7b8]'}">${a === 'ALL' ? 'All' : escHtml(a)} (${count})</button>`;
         }).join('');
       }
 
@@ -2707,7 +2712,17 @@
       });
       const disc = Number(document.getElementById('f-discount')?.value || 0);
       const ship = Number(document.getElementById('f-shipping')?.value || 0);
-      const paid = Number(document.getElementById('f-paid')?.value || 0);
+      const paidInput = document.getElementById('f-paid');
+      const hasLogs = Array.isArray(draftInvoicePayments) && draftInvoicePayments.length > 0;
+      const paid = hasLogs
+        ? draftInvoicePayments.reduce((s, p) => s + (Number(p.amount) || 0), 0)
+        : Number(paidInput?.value || 0);
+      if (paidInput) {
+        if (hasLogs) paidInput.value = paid.toFixed(2);
+        paidInput.readOnly = hasLogs;
+        paidInput.classList.toggle('bg-zinc-100', hasLogs);
+        paidInput.classList.toggle('cursor-not-allowed', hasLogs);
+      }
       const grand = Math.max(0, sub - disc + ship);
       const bal = Math.max(0, grand - paid);
       document.getElementById('inv-subtotal-label').textContent = fmtPeso(sub);
@@ -2804,8 +2819,10 @@
     function deleteCurrentOrder() {
       const id = document.getElementById('edit-order-id').value;
       if (!id) return;
+      const target = appState.orders.find(o => o.id === id);
+      if (target) { target._deleted = true; target._updatedAt = Date.now(); }
+      persistState(true);
       appState.orders = appState.orders.filter(o => o.id !== id);
-      persistState();
       closeAddModal();
       renderAll();
       showToast('Invoice deleted');
@@ -3076,8 +3093,10 @@
     }
 
     function deleteExpenseEntry(id) {
+      const target = appState.expenses.find(x => x.id === id);
+      if (target) { target._deleted = true; target._updatedAt = Date.now(); }
+      persistState(true);
       appState.expenses = appState.expenses.filter(x => x.id !== id);
-      persistState();
       renderExpenses();
       renderDashboard();
       showToast('Expense deleted');
@@ -3567,8 +3586,10 @@
 
     function deleteAttendanceFromModal() {
       const id = document.getElementById('att-edit-id').value;
+      const target = appState.attendance.find(x => x.id === id);
+      if (target) { target._deleted = true; target._updatedAt = Date.now(); }
+      persistState(true);
       appState.attendance = appState.attendance.filter(x => x.id !== id);
-      persistState();
       closeAttendanceEditModal();
       renderAttendance();
       renderWeeklyPayroll();
@@ -3975,7 +3996,8 @@
       // Huwag mag-overwrite habang may bukas na edit modal
       const anyModalOpen = [
         'add-modal', 'client-modal', 'details-modal', 'att-edit-modal',
-        'payroll-settings-modal', 'payslip-modal', 'staff-sheet-modal', 'lineup-modal'
+        'payroll-settings-modal', 'payslip-modal', 'staff-sheet-modal', 'lineup-modal',
+        'apparel-rates-modal'
       ].some(id => !document.getElementById(id)?.classList.contains('hidden'));
       if (anyModalOpen) return;
 
@@ -4110,7 +4132,7 @@
         return `<div class="p-3 rounded-xl bg-[#faf8f4] border border-[#e6dfd2] text-xs space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <strong class="text-zinc-900">Week ${escHtml(h.weekStart)} to ${escHtml(h.weekEnd)}</strong>
-            <button type="button" onclick="document.getElementById('payroll-week-start').value='${escHtml(h.weekStart)}'; renderWeeklyPayroll(); renderStaffSelfSheet();" class="px-2.5 py-1 rounded border border-[#cfc7b8] bg-white font-semibold">Load Week</button>
+            <button type="button" data-week="${escHtml(h.weekStart)}" onclick="document.getElementById('payroll-week-start').value = this.dataset.week; renderWeeklyPayroll(); renderStaffSelfSheet();" class="px-2.5 py-1 rounded border border-[#cfc7b8] bg-white font-semibold">Load Week</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left text-[11px]">
@@ -4302,14 +4324,14 @@
       reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          const maxW = 700;
+          const maxW = 560;
           const scale = Math.min(1, maxW / img.width);
           const canvas = document.createElement('canvas');
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          activeLineupImageData = canvas.toDataURL('image/jpeg', 0.72);
+          activeLineupImageData = canvas.toDataURL('image/jpeg', 0.6);
           renderLineupPreviewImg();
           showToast('Preview uploaded (compressed)');
         };
@@ -4487,7 +4509,7 @@
 
     function refreshLineupTypeSelects() {
       const list = getApparelTypesWithRates();
-      const showPrice = false;
+      const showPrice = isAdminSession();
       document.querySelectorAll('#lu-rows-tbody .lu-type').forEach(sel => {
         const cur = sel.value || '';
         const hasCustom = cur && !list.some(p => p.label.toLowerCase() === cur.toLowerCase());
@@ -4705,18 +4727,11 @@ function normalizeLuSize(raw) {
         const nextItems = buildInvoiceItemsFromLineup(o);
         const totalQty = nextItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
         if (totalQty > 0) {
+          const ok = confirm(`I-replace ang Invoice items ng ${o.invoiceNo} gamit ang ${nextItems.length} apparel type(s) (${totalQty} pcs) mula sa Line Up?\n\nPindutin ang Cancel kung gusto mo lang i-save ang Line Up nang hindi ginagalaw ang existing invoice items.`);
+          if (!ok) return;
+
           o.items = nextItems;
-          const lineupQty = o.lineup?.rows
-            ? o.lineup.rows.reduce((sum, r) => {
-                const hasData = [r.name, r.num, r.upper, r.short, r.qty].some(v => String(v || '').trim() !== '');
-                if (!hasData) return sum;
-                const q = String(r.qty || '').trim().toUpperCase();
-                if (q === 'SET') return sum + 1;
-                const n = parseFloat(q);
-                return sum + (Number.isFinite(n) && n > 0 ? n : 1);
-              }, 0)
-            : totalQty;
-          syncOrderQtyToInvoice(o, lineupQty);
+          syncOrderQtyToInvoice(o, totalQty);
           o._updatedAt = Date.now();
           persistState(true);
           renderAll();
