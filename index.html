@@ -2888,18 +2888,30 @@
           dst.replaceWith(span);
         });
 
+        clone.querySelectorAll('.overflow-x-auto').forEach(box => {
+          box.style.overflow = 'visible';
+          box.style.width = '100%';
+        });
+        clone.querySelectorAll('table').forEach(tbl => {
+          tbl.style.minWidth = '0';
+          tbl.style.width = '100%';
+          tbl.style.tableLayout = 'auto';
+        });
+
         host.appendChild(clone);
         document.body.appendChild(host);
+
+        const captureWidth = Math.max(width, clone.scrollWidth || width);
+        host.style.width = `${captureWidth}px`;
 
         const canvas = await html2canvas(clone, {
           scale: 1.5,
           useCORS: true,
           allowTaint: true,
           backgroundColor: '#ffffff',
-          width,
-          windowWidth: width
+          width: captureWidth,
+          windowWidth: captureWidth
         });
-
         canvas.toBlob(jpgBlob => {
           if (!jpgBlob) {
             showToast('JPG export failed');
@@ -4439,7 +4451,6 @@
         <td class="p-0.5 border-r border-[#0b1de8]/60"><select class="w-full bg-transparent text-[11px] font-bold text-zinc-900 px-1 py-1 outline-none lu-type">${optionsHtml}</select></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-qty ${isSet ? 'text-red-600' : 'text-zinc-900'}" value="${escHtml(data.qty || '')}" oninput="this.classList.toggle('text-red-600', this.value.trim().toUpperCase()==='SET')" /></td>
         <td class="p-0.5 border-r border-[#0b1de8]/60"><input class="lu-cell-input lu-notes text-left text-zinc-900" value="${escHtml(data.notes || '')}" placeholder="Note..." /></td>
-        <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-print w-4 h-4 accent-[#0b1de8]" ${data.print ? 'checked' : ''} /></td>
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-print w-4 h-4 accent-[#0b1de8]" ${data.print ? 'checked' : ''} /></td>
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-press w-4 h-4 accent-[#0b1de8]" ${data.press ? 'checked' : ''} /></td>
         <td class="p-1 border-r border-[#0b1de8]/60 text-center"><input type="checkbox" class="lu-chk-cut w-4 h-4 accent-[#0b1de8]" ${data.cut ? 'checked' : ''} /></td>
