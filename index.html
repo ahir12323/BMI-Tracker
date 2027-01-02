@@ -404,14 +404,24 @@
         font-weight: 700 !important;
       }
     }
-    /* Ilagay sa taas ang Design Preview sa Line Up */
-#printable-lineup-area .grid,
-#printable-lineup-area [class*="grid-cols"],
-#printable-lineup-area .flex.gap-3,
-#printable-lineup-area .flex.gap-4,
-#printable-lineup-area .flex.gap-6 {
+    /* Ilagay sa taas at i-center ang Design Preview sa Line Up (Screen + Print) */
+#printable-lineup-area .lu-grid {
   display: flex !important;
   flex-direction: column !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+
+#printable-lineup-area .lu-grid > div {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+#printable-lineup-area .lu-grid > div:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  margin: 0 auto !important;
 }
 
 #printable-lineup-area img[id*="preview"],
@@ -424,9 +434,24 @@
 }
 
 @media print {
+  #printable-lineup-area .lu-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  #printable-lineup-area .lu-grid > div,
+  #printable-lineup-area .lu-grid > div:first-child {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+  }
+
   #printable-lineup-area img[id*="preview"],
   #printable-lineup-area #lu-preview-img {
-    max-height: 220px !important;
+    max-height: 210px !important;
+    margin: 0 auto !important;
   }
 }
   </style>
