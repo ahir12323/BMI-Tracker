@@ -2839,7 +2839,6 @@
         const clone = area.cloneNode(true);
         clone.querySelectorAll('.no-print, button').forEach(el => el.remove());
 
-        // Kopyahin ang aktwal na values ng inputs/selects/checkboxes mula sa live DOM
         const liveFields = [...area.querySelectorAll('input, select')];
         const cloneFields = [...clone.querySelectorAll('input, select')];
 
