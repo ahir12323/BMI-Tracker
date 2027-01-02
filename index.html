@@ -413,7 +413,7 @@
       #printable-lineup-area th:nth-child(10),
       #printable-lineup-area td:nth-child(10),
       #printable-lineup-area th:nth-child(11),
-      #printable-lineup-area td:nth-child(11) { width: 5% !important; }
+      #printable-lineup-area td:nth-child(11) { width: 5.5% !important; text-align: center !important; }
       #printable-lineup-area th:nth-child(12),
       #printable-lineup-area td:nth-child(12) { width: 0 !important; display: none !important; }
 
@@ -483,25 +483,34 @@
 
   #printable-lineup-area img[id*="preview"],
   #printable-lineup-area #lu-preview-img {
-    max-height: 120px !important;
+    max-height: 240px !important;
+    width: auto !important;
+    max-width: 100% !important;
     margin: 0 auto !important;
   }
   #printable-lineup-area .lu-banner {
-    padding: 5px 10px !important;
+    padding: 8px 12px !important;
   }
   #printable-lineup-area .lu-meta-card {
-    padding: 4px 8px !important;
+    padding: 6px 10px !important;
+    font-size: 11px !important;
+  }
+  #printable-lineup-area table {
     font-size: 10px !important;
   }
   #printable-lineup-area th,
   #printable-lineup-area td {
-    padding: 1px 2px !important;
-    font-size: 8px !important;
-    line-height: 1.15 !important;
+    padding: 3px 4px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
   }
   #printable-lineup-area .lu-cell-input {
-    padding: 1px 2px !important;
-    font-size: 8px !important;
+    padding: 2px 3px !important;
+    font-size: 10px !important;
+  }
+  #lu-rows-tbody tr.lu-print-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
   }
 }
   </style>
@@ -2892,7 +2901,28 @@
     function printInvoiceModal() { printWithMode('print-invoice'); }
     function printPayslipModal() { printWithMode('print-payslip'); }
     function printStaffSheetModal() { printWithMode('print-staff-sheet'); }
-    function printLineupModal() { printWithMode('print-lineup'); }
+    function applyLineupPrintPageBreaks(perPage = 20) {
+      const rows = [...document.querySelectorAll('#lu-rows-tbody tr')];
+      rows.forEach((tr, idx) => {
+        tr.classList.remove('lu-print-page-break');
+        if (perPage > 0 && (idx + 1) % perPage === 0 && idx < rows.length - 1) {
+          tr.classList.add('lu-print-page-break');
+        }
+      });
+    }
+
+    function clearLineupPrintPageBreaks() {
+      document.querySelectorAll('#lu-rows-tbody tr.lu-print-page-break')
+        .forEach(tr => tr.classList.remove('lu-print-page-break'));
+    }
+
+    function printLineupModal() {
+      applyLineupPrintPageBreaks(20);
+      const cleanup = () => clearLineupPrintPageBreaks();
+      window.addEventListener('afterprint', cleanup, { once: true });
+      printWithMode('print-lineup');
+      setTimeout(cleanup, 2000);
+    }
 
     
       async function downloadLineupJPG() {
