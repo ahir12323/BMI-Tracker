@@ -772,6 +772,7 @@
             <select id="logbook-status-filter" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="ALL">All Stages</option><option>Pending</option><option>For Sizing</option><option>Layout</option><option>Ready to Print</option><option>Printing</option><option>Completed</option></select>
             <select id="logbook-sort-by" onchange="renderOrders()" class="bmi-input rounded-xl px-3 py-2 text-xs font-semibold"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="status">Stage</option><option value="client">Client</option><option value="staff">Artist</option></select>
             <button type="button" id="logbook-due-btn" data-active="0" onclick="toggleDueSoonFilter()" class="bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold">Due Soon</button>
+            <button type="button" onclick="resetOrderLogbookFilters()" class="bmi-pressable px-3 py-2 rounded-xl border border-[#cfc7b8] bg-white text-zinc-800 text-xs font-bold">All Logbook</button>
           </div>
           <div id="artist-project-chips" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
           <div id="sewer-batch-bar" class="flex flex-wrap items-center gap-1.5 text-xs pt-1 border-t border-[#e6dfd2]"></div>
@@ -2365,18 +2366,59 @@
       banner.classList.remove('hidden');
     }
 
-    function openReadyToPrintLogbook() {
+    function resetOrderLogbookFilters() {
+      const searchEl = document.getElementById('search-input');
+      if (searchEl) searchEl.value = '';
+      const artistEl = document.getElementById('logbook-artist-filter');
+      if (artistEl) artistEl.value = 'ALL';
+      const statusEl = document.getElementById('logbook-status-filter');
+      if (statusEl) statusEl.value = 'ALL';
+      const sortEl = document.getElementById('logbook-sort-by');
+      if (sortEl) sortEl.value = 'newest';
+      const sewerBar = document.getElementById('sewer-batch-bar');
+      if (sewerBar) sewerBar.dataset.sewer = 'ALL';
       const dueBtn = document.getElementById('logbook-due-btn');
       if (dueBtn) {
         dueBtn.dataset.active = '0';
         dueBtn.className = 'bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold';
       }
-      const statusSel = document.getElementById('logbook-status-filter');
-      if (statusSel) statusSel.value = 'Ready to Print';
       switchTab('orders');
       renderOrders();
     }
 
+    function openDueSoonLogbook() {
+      const statusSel = document.getElementById('logbook-status-filter');
+      const dueBtn = document.getElementById('logbook-due-btn');
+      const alreadyDue = activeTab === 'orders' && dueBtn?.dataset.active === '1';
+      if (alreadyDue) {
+        resetOrderLogbookFilters();
+        return;
+      }
+      if (statusSel) statusSel.value = 'ALL';
+      if (dueBtn) {
+        dueBtn.dataset.active = '1';
+        dueBtn.className = 'bmi-pressable px-3 py-2 rounded-xl bg-red-700 text-white text-xs font-bold';
+      }
+      switchTab('orders');
+      renderOrders();
+    }
+
+    function openReadyToPrintLogbook() {
+      const dueBtn = document.getElementById('logbook-due-btn');
+      const statusSel = document.getElementById('logbook-status-filter');
+      const alreadyRtp = activeTab === 'orders' && statusSel?.value === 'Ready to Print' && dueBtn?.dataset.active !== '1';
+      if (alreadyRtp) {
+        resetOrderLogbookFilters();
+        return;
+      }
+      if (dueBtn) {
+        dueBtn.dataset.active = '0';
+        dueBtn.className = 'bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold';
+      }
+      if (statusSel) statusSel.value = 'Ready to Print';
+      switchTab('orders');
+      renderOrders();
+    }
     function renderDueDateAlertBanner() {
       renderReadyToPrintBanner();
       const banner = document.getElementById('due-alert-banner');
