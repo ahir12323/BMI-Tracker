@@ -685,6 +685,14 @@
         </div>
         <button type="button" onclick="openDueSoonLogbook()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Due Soon</button>
       </div>
+      <!-- READY TO PRINT ALERT BANNER (Visible to all) -->
+      <div id="rtp-alert-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-600 text-white px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 font-bold">
+          <span class="px-2 py-0.5 rounded bg-white text-amber-800 font-black uppercase text-[10px]">Ready to Print</span>
+          <span id="rtp-alert-text"></span>
+        </div>
+        <button type="button" onclick="openReadyToPrintLogbook()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold">View Ready to Print</button>
+      </div>
       <div id="bmi-online-bar" class="mb-3 px-3 py-2 rounded-2xl bg-white border border-[#e6dfd2] flex flex-wrap items-center gap-2 text-xs">
         <span class="font-bold text-zinc-700">Online:</span>
         <div id="bmi-online-chips" class="flex flex-wrap items-center gap-1.5"></div>
@@ -2336,7 +2344,41 @@
       }
     }
 
+    function renderReadyToPrintBanner() {
+      const banner = document.getElementById('rtp-alert-banner');
+      const textEl = document.getElementById('rtp-alert-text');
+      if (!banner || !textEl) return;
+      const rtpOrders = (appState.orders || []).filter(o =>
+        !o.archived && o.stage === 'Ready to Print'
+      );
+      if (!rtpOrders.length) { banner.classList.add('hidden'); return; }
+      const totalPcs = rtpOrders.reduce((sum, o) =>
+        sum + (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0), 0
+      );
+      const preview = rtpOrders.slice(0, 4).map(o => {
+        const pcs = (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        const label = o.team ? o.team : (o.client || o.invoiceNo);
+        return `${label} (${pcs} pcs)`;
+      }).join(' | ');
+      const extra = rtpOrders.length > 4 ? ` +${rtpOrders.length - 4} more` : '';
+      textEl.textContent = `${rtpOrders.length} order(s) • ${totalPcs} pcs pending: ${preview}${extra}`;
+      banner.classList.remove('hidden');
+    }
+
+    function openReadyToPrintLogbook() {
+      const dueBtn = document.getElementById('logbook-due-btn');
+      if (dueBtn) {
+        dueBtn.dataset.active = '0';
+        dueBtn.className = 'bmi-pressable px-3 py-2 rounded-xl border border-red-300 bg-red-50 text-red-800 text-xs font-bold';
+      }
+      const statusSel = document.getElementById('logbook-status-filter');
+      if (statusSel) statusSel.value = 'Ready to Print';
+      switchTab('orders');
+      renderOrders();
+    }
+
     function renderDueDateAlertBanner() {
+      renderReadyToPrintBanner();
       const banner = document.getElementById('due-alert-banner');
       const textEl = document.getElementById('due-alert-text');
       if (!banner || !textEl) return;
