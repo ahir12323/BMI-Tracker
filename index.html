@@ -1300,9 +1300,7 @@
           <button type="button" onclick="addLineupRow()" class="bmi-pressable px-2.5 py-1.5 rounded border border-zinc-900 bg-white text-zinc-900 font-bold">+ Row</button>
           <button type="button" onclick="openApparelRatesModal()" class="staff-money-hide bmi-pressable px-2.5 py-1.5 rounded border border-amber-500 bg-amber-50 text-amber-900 font-bold">Edit Type Prices</button>
           <button type="button" onclick="applyFirstTypeToAllRows()" class="bmi-pressable px-2.5 py-1.5 rounded border border-blue-500 bg-blue-50 text-blue-900 font-bold">Apply Row 1 Type → All</button>
-          <button type="button" onclick="syncLineupQtyToInvoice()" class="bmi-pressable px-2.5 py-1.5 rounded border border-[#14532d] bg-emerald-50 text-[#14532d] font-bold">Sync Qty → Inv</button>
-          <button type="button" onclick="saveLineupForm()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save</button>
-          <button type="button" onclick="downloadLineupJPG()" class="bmi-pressable px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-600 text-zinc-950 font-bold">Save JPG</button>
+          <button type="button" onclick="saveAndSyncLineup()" class="bmi-pressable px-3 py-1.5 rounded bg-[#14532d] hover:bg-[#0f3f22] text-white font-bold">Save &amp; Sync</button>
           <button type="button" onclick="printLineupModal()" class="bmi-pressable px-3 py-1.5 rounded bg-zinc-900 hover:bg-red-800 text-white font-bold">Print / PDF</button>
           <button type="button" onclick="closeLineupModal()" class="px-2.5 py-1 text-xl font-bold text-zinc-600">&times;</button>
         </div>
@@ -4644,6 +4642,36 @@ function normalizeLuSize(raw) {
   order.status = balance <= 0.01 && grandTotal > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Unpaid');
   return true;
 }
+
+  function saveAndSyncLineup() {
+      const o = appState.orders.find(x => x.id === activeLineupOrderId);
+      if (!o) return showToast('Order not found');
+
+      saveLineupForm();
+
+      if (isAdminSession()) {
+        const nextItems = buildInvoiceItemsFromLineup(o);
+        const totalQty = nextItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        if (totalQty > 0) {
+          o.items = nextItems;
+          const lineupQty = o.lineup?.rows
+            ? o.lineup.rows.reduce((sum, r) => {
+                const hasData = [r.name, r.num, r.upper, r.short, r.qty].some(v => String(v || '').trim() !== '');
+                if (!hasData) return sum;
+                const q = String(r.qty || '').trim().toUpperCase();
+                if (q === 'SET') return sum + 1;
+                const n = parseFloat(q);
+                return sum + (Number.isFinite(n) && n > 0 ? n : 1);
+              }, 0)
+            : totalQty;
+          syncOrderQtyToInvoice(o, lineupQty);
+          o._updatedAt = Date.now();
+          persistState(true);
+          renderAll();
+          showToast(`Saved & synced (${totalQty} pcs) to ${o.invoiceNo}`);
+        }
+      }
+    }
 
 function saveLineupForm() {
   const o = appState.orders.find(x => x.id === activeLineupOrderId);
