@@ -3908,13 +3908,21 @@
       const tbody = document.getElementById('lu-rows-tbody');
       tbody.innerHTML = '';
       const rows = Array.isArray(lu.rows) && lu.rows.length ? lu.rows : Array.from({ length: 18 }, () => ({}));
-      rows.forEach((r, i) => addLineupRow(r, i + 1));
+      const frag = document.createDocumentFragment();
+      rows.forEach((r, i) => {
+        const prevTbody = document.getElementById('lu-rows-tbody');
+        addLineupRow(r, i + 1);
+        if (prevTbody?.lastElementChild) frag.appendChild(prevTbody.lastElementChild);
+      });
+      tbody.appendChild(frag);
 
       document.getElementById('lineup-modal').classList.remove('hidden');
-      refreshLineupTypeSelects();
-      autoFitAllLuHeaders();
-      syncLineupHeaderChecks();
-      updateLineupQtyCheck();
+      requestAnimationFrame(() => {
+        refreshLineupTypeSelects();
+        autoFitAllLuHeaders();
+        syncLineupHeaderChecks();
+        updateLineupQtyCheck();
+      });
     }
   
 
@@ -4709,37 +4717,30 @@ function saveLineupForm() {
         setTimeout(() => dismissPreloader(), 900);
       }
     });
-  // Alisin ang (₱rate) sa Line Up TYPE dropdowns kahit naka-admin (loop-safe)
+  // Alisin ang (₱rate) sa Line Up TYPE dropdowns nang walang MutationObserver loop
 (function stripLineupPrices() {
-  let observer = null;
-  let scheduled = false;
-
+  let rafId = null;
   const cleanOptions = () => {
-    scheduled = false;
-    if (observer) observer.disconnect();
-    try {
-      document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
-        const cleaned = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
-        if (opt.textContent !== cleaned) opt.textContent = cleaned;
-      });
-    } finally {
-      if (observer && document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
-      }
-    }
+    rafId = null;
+    document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
+      const cleaned = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
+      if (opt.textContent !== cleaned) opt.textContent = cleaned;
+    });
   };
-
   const scheduleClean = () => {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(cleanOptions);
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(cleanOptions);
   };
-
-  observer = new MutationObserver(scheduleClean);
   document.addEventListener('DOMContentLoaded', () => {
     cleanOptions();
+    const luModal = document.getElementById('lineup-modal');
+    if (luModal) {
+      luModal.addEventListener('click', scheduleClean);
+      luModal.addEventListener('change', scheduleClean);
+    }
   });
 })();
+
   </script>
 </body>
 </html>
