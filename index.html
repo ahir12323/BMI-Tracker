@@ -4305,9 +4305,12 @@
       });
       tbody.appendChild(frag);
 
+      refreshLineupTypeSelects();
+      document.querySelectorAll('#lu-rows-tbody select.lu-type option').forEach(opt => {
+        opt.textContent = opt.textContent.replace(/\s*\(₱[^)]+\)\s*$/, '');
+      });
       document.getElementById('lineup-modal').classList.remove('hidden');
       requestAnimationFrame(() => {
-        refreshLineupTypeSelects();
         autoFitAllLuHeaders();
         syncLineupHeaderChecks();
         updateLineupQtyCheck();
@@ -4555,7 +4558,6 @@
 
     function refreshLineupTypeSelects() {
       const list = getApparelTypesWithRates();
-      const showPrice = isAdminSession();
       document.querySelectorAll('#lu-rows-tbody .lu-type').forEach(sel => {
         const cur = sel.value || '';
         const hasCustom = cur && !list.some(p => p.label.toLowerCase() === cur.toLowerCase());
@@ -4563,7 +4565,7 @@
           `<option value="" style="background:#fff;color:#18181b;" ${cur === '' ? 'selected' : ''}>— Select Type —</option>` +
           list.map(p => {
             const c = getApparelTypeColors(p.label);
-            return `<option value="${escHtml(p.label)}" style="background:${c.bg};color:${c.text};font-weight:700;" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}${showPrice ? ` (₱${p.rate})` : ''}</option>`;
+            return `<option value="${escHtml(p.label)}" style="background:${c.bg};color:${c.text};font-weight:700;" ${cur.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}</option>`;
           }).join('') +
           (hasCustom ? `<option value="${escHtml(cur)}" selected>${escHtml(cur)}</option>` : '');
         applyTypeSelectColor(sel);
@@ -4615,13 +4617,12 @@
       const isSet = String(data.qty || '').toUpperCase() === 'SET';
       const curType = String(data.apparelType || '').trim();
       const list = getApparelTypesWithRates();
-      const showPrice = isAdminSession();
       const hasCustom = curType && !list.some(p => p.label.toLowerCase() === curType.toLowerCase());
       const optionsHtml =
         `<option value="" style="background:#fff;color:#18181b;" ${curType === '' ? 'selected' : ''}>— Select Type —</option>` +
         list.map(p => {
           const c = getApparelTypeColors(p.label);
-          return `<option value="${escHtml(p.label)}" style="background:${c.bg};color:${c.text};font-weight:700;" ${curType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}${showPrice ? ` (₱${p.rate})` : ''}</option>`;
+          return `<option value="${escHtml(p.label)}" style="background:${c.bg};color:${c.text};font-weight:700;" ${curType.toLowerCase() === p.label.toLowerCase() ? 'selected' : ''}>${escHtml(p.label)}</option>`;
         }).join('') +
         (hasCustom ? `<option value="${escHtml(curType)}" selected>${escHtml(curType)}</option>` : '');
 
