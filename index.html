@@ -4774,9 +4774,6 @@ function normalizeLuSize(raw) {
         const nextItems = buildInvoiceItemsFromLineup(o);
         const totalQty = nextItems.reduce((s, it) => s + (Number(it.qty) || 0), 0);
         if (totalQty > 0) {
-          const ok = confirm(`I-replace ang Invoice items ng ${o.invoiceNo} gamit ang ${nextItems.length} apparel type(s) (${totalQty} pcs) mula sa Line Up?\n\nPindutin ang Cancel kung gusto mo lang i-save ang Line Up nang hindi ginagalaw ang existing invoice items.`);
-          if (!ok) return;
-
           o.items = nextItems;
           syncOrderQtyToInvoice(o, totalQty);
           o._updatedAt = Date.now();
