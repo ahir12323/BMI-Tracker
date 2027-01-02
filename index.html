@@ -724,7 +724,7 @@
       <section id="tab-orders" class="hidden space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div><h1 class="text-2xl font-bold text-zinc-900">Order Logbook</h1><p class="text-xs text-zinc-500">Tap stage badge to advance production status</p></div>
-          <button type="button" onclick="openAddModal()" class="staff-money-hide bmi-pressable bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Invoice</button>
+          <button type="button" onclick="openAddModal()" class="bmi-pressable bg-zinc-900 hover:bg-red-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">+ New Invoice</button>
         </div>
         <div class="bmi-card rounded-2xl p-4 space-y-2.5">
           <div class="flex flex-wrap gap-2.5">
@@ -2672,7 +2672,7 @@
           </div>
         </td>
         <td class="p-1.5"><input type="number" min="0" step="1" class="bmi-input w-full rounded px-2 py-1.5 item-qty" value="${Number(it.qty ?? 1)}" oninput="recalcInvoiceBuilder()" /></td>
-        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate" value="${defaultRate}" oninput="recalcInvoiceBuilder()" /></td>
+        <td class="p-1.5"><input type="number" min="0" step="0.01" class="bmi-input w-full rounded px-2 py-1.5 item-rate ${!isAdminSession() ? 'bg-zinc-100 text-zinc-600 cursor-not-allowed' : ''}" value="${defaultRate}" ${!isAdminSession() ? 'readonly' : ''} oninput="recalcInvoiceBuilder()" /></td>
         <td class="p-1.5 text-right font-bold item-total">₱0.00</td>
         <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove(); recalcInvoiceBuilder();" class="text-rose-600 font-bold">&times;</button></td>`;
       document.getElementById('invoice-items-tbody').appendChild(tr);
@@ -2718,12 +2718,25 @@
         ? paymentsClean.reduce((s, p) => s + (Number(p.amount) || 0), 0)
         : formPaid;
 
-      const items = [...document.querySelectorAll('#invoice-items-tbody tr')].map(tr => ({
-        desc: tr.querySelector('.item-desc')?.value.trim() || 'Item',
-        qty: Number(tr.querySelector('.item-qty')?.value || 0),
-        rate: Number(tr.querySelector('.item-rate')?.value || 0),
-        cost: Number(tr.querySelector('.item-cost')?.value ?? tr.dataset.cost ?? 0)
-      }));
+      const isAdmin = isAdminSession();
+  const prevOrder = appState.orders.find(o => o.id === id);
+  const prevRateByDesc = new Map(
+    (prevOrder?.items || []).map(it => [String(it.desc || '').trim().toLowerCase(), it])
+  );
+  const items = [...document.querySelectorAll('#invoice-items-tbody tr')].map(tr => {
+    const desc = tr.querySelector('.item-desc')?.value.trim() || 'Item';
+    const qty = Number(tr.querySelector('.item-qty')?.value || 0);
+    const preset = getApparelPreset(desc);
+    const prevIt = prevRateByDesc.get(desc.toLowerCase());
+    const lockedRate = prevIt ? Number(prevIt.rate) || preset.rate : Number(preset.rate) || 0;
+    const lockedCost = prevIt ? Number(prevIt.cost) || preset.cost : Number(preset.cost) || 0;
+    return {
+      desc,
+      qty,
+      rate: isAdmin ? Number(tr.querySelector('.item-rate')?.value || 0) : lockedRate,
+      cost: isAdmin ? Number(tr.querySelector('.item-cost')?.value ?? tr.dataset.cost ?? 0) : lockedCost
+    };
+  });
 
       const payload = {
         id,
